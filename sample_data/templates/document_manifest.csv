@@ -1,0 +1,5 @@
+dataset_id,file_name,document_type,record_number,document_date,related_record_numbers,priority,notes
+LL-DEMO-001,PO-2026-041.pdf,purchase_order,PO-2026-041,2026-11-28,,P0,Buyer ABC orders 100 units from seller XYZ
+LL-DEMO-001,GRN-2026-088.pdf,grn,GRN-2026-088,2026-11-30,PO-2026-041,P0,100 units received and accepted
+LL-DEMO-001,INV-1042.pdf,invoice,INV-1042,2026-12-01,PO-2026-041;GRN-2026-088,P0,Invoice total INR 100000
+LL-DEMO-001,BANK-STATEMENT-2026-12.pdf,bank_statement,,2026-12-01 to 2026-12-31,INV-1042,P0,Contains two incoming credit rows

@@ -1,0 +1,26 @@
+{
+  "dataset_id": "LL-DEMO-001",
+  "invoice_number": "INV-1042",
+  "invoice_amount": "100000.00",
+  "currency": "INR",
+  "before_review": {
+    "confirmed_payment_ids": ["UTR-DEMO-AX9-001"],
+    "pending_payment_ids": ["UTR-DEMO-AX9-002"],
+    "confirmed_paid": "30000.00",
+    "pending_payment": "20000.00",
+    "confirmed_outstanding": "70000.00",
+    "projected_outstanding_if_pending_approved": "50000.00"
+  },
+  "after_approval": {
+    "confirmed_payment_ids": ["UTR-DEMO-AX9-001", "UTR-DEMO-AX9-002"],
+    "pending_payment": "0.00",
+    "confirmed_paid": "50000.00",
+    "confirmed_outstanding": "50000.00"
+  },
+  "after_rejection": {
+    "confirmed_payment_ids": ["UTR-DEMO-AX9-001"],
+    "rejected_payment_ids": ["UTR-DEMO-AX9-002"],
+    "confirmed_paid": "30000.00",
+    "confirmed_outstanding": "70000.00"
+  }
+}

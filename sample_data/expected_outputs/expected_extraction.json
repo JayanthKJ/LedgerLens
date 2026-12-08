@@ -1,0 +1,61 @@
+{
+  "dataset_id": "LL-DEMO-001",
+  "records": [
+    {
+      "source_file": "PO-2026-041.pdf",
+      "document_type": "purchase_order",
+      "record_number": "PO-2026-041",
+      "issue_date": "2026-11-28",
+      "buyer_name": "ABC Manufacturing Pvt Ltd",
+      "seller_name": "XYZ Components Pvt Ltd",
+      "currency": "INR",
+      "total_amount": "100000.00",
+      "line_items": [{"description": "Industrial Control Module", "quantity": "100", "unit_price": "1000.00", "line_total": "100000.00"}]
+    },
+    {
+      "source_file": "GRN-2026-088.pdf",
+      "document_type": "grn",
+      "record_number": "GRN-2026-088",
+      "issue_date": "2026-11-30",
+      "purchase_order_reference": "PO-2026-041",
+      "accepted_quantity": "100"
+    },
+    {
+      "source_file": "INV-1042.pdf",
+      "document_type": "invoice",
+      "record_number": "INV-1042",
+      "issue_date": "2026-12-01",
+      "due_date": "2026-12-31",
+      "purchase_order_reference": "PO-2026-041",
+      "buyer_name": "ABC Manufacturing Pvt Ltd",
+      "seller_name": "XYZ Components Pvt Ltd",
+      "currency": "INR",
+      "total_amount": "100000.00",
+      "line_items": [{"description": "Industrial Control Module", "quantity": "100", "unit_price": "1000.00", "line_total": "100000.00"}]
+    }
+  ],
+  "bank_transactions": [
+    {
+      "source_file": "BANK-STATEMENT-2026-12.pdf",
+      "external_reference": "UTR-DEMO-AX9-001",
+      "transaction_date": "2026-12-03",
+      "amount": "30000.00",
+      "currency": "INR",
+      "direction": "credit",
+      "sender_name": "ABC Manufacturing Pvt Ltd",
+      "receiver_name": "XYZ Components Pvt Ltd",
+      "reference_text": "INV-1042 PART PAYMENT"
+    },
+    {
+      "source_file": "BANK-STATEMENT-2026-12.pdf",
+      "external_reference": "UTR-DEMO-AX9-002",
+      "transaction_date": "2026-12-05",
+      "amount": "20000.00",
+      "currency": "INR",
+      "direction": "credit",
+      "sender_name": "ABC MFG",
+      "receiver_name": "XYZ Components",
+      "reference_text": "SETTLEMENT BATCH 7781"
+    }
+  ]
+}
