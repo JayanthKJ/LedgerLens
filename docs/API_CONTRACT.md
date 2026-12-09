@@ -1,5 +1,8 @@
 # LedgerLens - API Contract
 
+**Contract Status:** Agreed MVP Baseline (`v1.0-mvp`, Frozen 2026-12-09)  
+**Change Policy:** Future changes must be proposed and coordinated across all four work packages rather than independently modifying this contract.
+
 This is the shared contract between the React frontend and the Python FastAPI backend. Keep route names, request fields and response shapes stable. Any agreed changes must be reflected in this document and the frontend TypeScript types.
 
 ## 1. General conventions
@@ -151,25 +154,40 @@ Response `200`:
   "document_type": "invoice",
   "extraction_status": "extracted",
   "extracted_fields": {
-    "invoice_number": "INV-1042",
+    "record_type": "invoice",
+    "record_number": "INV-1042",
     "buyer_name": "ABC Manufacturing Pvt Ltd",
     "seller_name": "XYZ Components Pvt Ltd",
-    "amount": 100000.00,
+    "issue_date": "2026-12-01",
+    "due_date": "2026-12-31",
     "currency": "INR",
-    "invoice_date": "2026-12-01",
-    "due_date": "2026-12-31"
+    "total_amount": 100000.00,
+    "line_items": [
+      {
+        "description": "Industrial Control Module",
+        "quantity": "100",
+        "unit_price": 1000.00,
+        "line_total": 100000.00
+      }
+    ],
+    "extraction_data": {
+      "purchase_order_reference": "PO-2026-041"
+    }
   },
-  "source_evidence": [
+  "field_evidence": [
     {
-      "field": "invoice_number",
+      "field": "record_number",
       "page": 1,
+      "row": null,
       "text": "Invoice No: INV-1042"
     }
-  ]
+  ],
+  "records": [],
+  "bank_transactions": []
 }
 ```
 
-A field may be `null` when unreadable or absent. Never fill a missing field with a guessed value.
+A field may be `null` when unreadable or absent (including `currency` during initial extraction). Never fill a missing field with a guessed value. Multi-record documents (such as bank statements containing multiple transaction rows) return their extracted items in `records` and/or `bank_transactions` while preserving `field_evidence` per record/row.
 
 ## 5. Financial records
 
@@ -204,7 +222,7 @@ Response `200`:
 
 `GET /api/v1/records/{record_id}`
 
-Returns normalized fields, source document metadata, relevant links and extraction status.
+Returns normalized fields (`record_type`, `record_number`, `buyer_name`, `seller_name`, `issue_date`, `due_date`, `currency`, `total_amount`, `line_items`, `extraction_data`, `field_evidence`), source document metadata, relevant links and extraction status. Note that `currency` may be `null` in initial extraction results (`needs_review`) before being persisted as reconciliation-ready.
 
 ## 6. Record links
 
@@ -231,6 +249,8 @@ Response `200`:
   ]
 }
 ```
+
+Allowed `relationship_type` values are `po_to_invoice`, `po_to_grn`, and `invoice_to_delivery`. Indirect GRN-to-invoice relationships are traversed through the shared PO.
 
 ### 6.2 Review a link
 
@@ -264,7 +284,7 @@ Request:
 }
 ```
 
-Both fields may be omitted or set to `null` to mean all eligible records in the current demo dataset. An explicitly empty array means no records for that filter; document this consistently in implementation. The endpoint must be safe to run more than once and must not create duplicate allocations.
+Both fields may be omitted or set to `null` to mean all eligible records in the current demo dataset. An explicitly empty array means no records for that filter; document this consistently in implementation. The endpoint must be safe to run more than once and must not create duplicate allocations. Reconciliation matches invoice `record_number` against bank `reference_text` (not `external_reference`, which is used for transaction identification and duplicate prevention) and applies deterministic auto-confirmation only when all preconditions in `DATA_SCHEMA.md` hold.
 
 Response `200`:
 

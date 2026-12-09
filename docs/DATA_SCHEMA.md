@@ -1,5 +1,8 @@
 # LedgerLens - Shared Data Schema
 
+**Contract Status:** Agreed MVP Baseline (`v1.0-mvp`, Frozen 2026-12-09)  
+**Change Policy:** Future changes must be proposed and coordinated across all four work packages rather than independently modifying this contract.
+
 This document defines the shared data representation used by the FastAPI backend, extraction/reconciliation modules, frontend and reporting/QA work. All members must use these names and meanings. Any change must be agreed and reflected in the API contract.
 
 ## 1. General conventions
@@ -90,16 +93,16 @@ One row represents one extracted business record. A document may produce one or 
 - ``seller_party_id`` (UUID FK; optional) - Seller, if extracted
 - ``issue_date`` (DATE; optional) - Document date
 - ``due_date`` (DATE; optional) - Invoice due date
-- ``currency`` (CHAR(3); required) - Currency code
+- ``currency`` (CHAR(3); optional during initial extraction if absent/unreadable; required before persisting as reconciliation-ready) - Currency code
 - ``total_amount`` (NUMERIC(14,2); optional) - Document total; nullable if unreadable
 - ``extraction_status`` (VARCHAR(30); required) - `extracted`, `needs_review`, `verified`, `failed`
-- ``extraction_data`` (JSONB; required) - Full normalized document-specific fields
-- ``field_evidence`` (JSONB; optional) - Per-field page/region/text evidence where available
+- ``extraction_data`` (JSONB; required) - Full normalized document-specific fields (e.g. `purchase_order_reference`, `accepted_quantity`, `line_items`, and preserved original extracted values if corrected)
+- ``field_evidence`` (JSONB; optional) - Per-field source references (`field`, `page`, optional `row`, `text`, optional `region`) where available
 - ``created_at`` (TIMESTAMPTZ; required) - Creation time
 - ``updated_at`` (TIMESTAMPTZ; required) - Last update
 
 
-Do not use `0` to represent an unknown amount. Use `NULL` and a status/reason. Preserve original extracted text/evidence separately from normalized values where practical.
+Do not use `0` to represent an unknown amount or invent a missing `currency`. Use `NULL` and set `extraction_status = 'needs_review'` (with a reason) when required fields are absent or unreadable; a record with `currency IS NULL` must not enter payment reconciliation until resolved. Preserve original extracted text/values and `field_evidence` separately when users correct extracted fields.
 
 ### 3.4 `bank_transactions`
 
@@ -107,14 +110,14 @@ One row represents one statement transaction or separately uploaded payment rece
 
 - ``id`` (UUID; required) - Internal payment/transaction ID
 - ``document_id`` (UUID FK; required) - Statement or receipt source
-- ``external_reference`` (VARCHAR(120); optional) - UTR/bank transaction reference
+- ``external_reference`` (VARCHAR(120); optional) - UTR/bank transaction reference used primarily for transaction identification and duplicate prevention (not as the invoice-reference field)
 - ``transaction_date`` (DATE; optional) - Bank transaction date
 - ``amount`` (NUMERIC(14,2); required) - Transaction amount, positive magnitude
 - ``currency`` (CHAR(3); required) - Currency code
 - ``direction`` (VARCHAR(10); required) - `credit`, `debit`, `unknown`
 - ``sender_name`` (VARCHAR(255); optional) - Extracted sender/payer
 - ``receiver_name`` (VARCHAR(255); optional) - Extracted receiver/payee
-- ``reference_text`` (TEXT; optional) - Narration/memo/reference as printed
+- ``reference_text`` (TEXT; optional) - Narration/memo/reference as printed; primary text searched for invoice references
 - ``source_row_number`` (INTEGER; optional) - Statement row/page locator
 - ``created_at`` (TIMESTAMPTZ; required) - Creation time
 
@@ -136,7 +139,7 @@ Stores relationships between financial records, such as PO-to-invoice or PO-to-G
 - ``updated_at`` (TIMESTAMPTZ; required) - Last update
 
 
-Prevent duplicate active links for the same pair and relationship type. Validate that source and target record types make sense for the relationship.
+Prevent duplicate active links for the same pair and relationship type. Validate that source and target record types make sense for the relationship. Do not introduce a direct `grn_to_invoice` or `invoice_to_grn` relationship type; represent indirect GRN-to-invoice relationships through the shared Purchase Order (`po_to_grn` and `po_to_invoice`).
 
 ### 3.6 `payment_matches`
 
@@ -162,6 +165,7 @@ Rules:
 - A pending or rejected match is not included in confirmed paid totals.
 - Reconciliation reruns must update/reuse candidate matches rather than creating duplicate rows.
 - Enforce allocation constraints in transactional service logic; database constraints should be added where they can safely express the rule.
+- For one payment covering multiple invoices (split payment), generate candidates only when there is sufficient evidence; never distribute an amount equally or proportionally without evidence, and require `pending_review` if individual invoice allocation amounts are not explicit in the source evidence.
 
 ### 3.7 `verification_events`
 
@@ -198,11 +202,11 @@ Suggested discrepancy types: `unmatched_payment`, `missing_document`, `amount_mi
 
 ```json
 {
-  "document_type": "invoice",
-  "invoice_number": "INV-1042",
+  "record_type": "invoice",
+  "record_number": "INV-1042",
   "buyer_name": "ABC Manufacturing Pvt Ltd",
   "seller_name": "XYZ Components Pvt Ltd",
-  "invoice_date": "2026-12-01",
+  "issue_date": "2026-12-01",
   "due_date": "2026-12-31",
   "currency": "INR",
   "total_amount": "100000.00",
@@ -212,6 +216,17 @@ Suggested discrepancy types: `unmatched_payment`, `missing_document`, `amount_mi
       "quantity": "100",
       "unit_price": "1000.00",
       "line_total": "100000.00"
+    }
+  ],
+  "extraction_data": {
+    "purchase_order_reference": "PO-2026-041"
+  },
+  "field_evidence": [
+    {
+      "field": "record_number",
+      "page": 1,
+      "row": null,
+      "text": "Invoice No: INV-1042"
     }
   ]
 }
@@ -253,7 +268,19 @@ The UUIDs above are placeholders. Use actual database UUIDs in the application.
 
 `pending_review -> confirmed` or `rejected`; unmatched payments may remain `unmatched` until new data or a later reconciliation run.
 
-Do not treat a high confidence score as a human approval unless the team explicitly implements an exact-reference auto-confirm rule and documents it. For the demo scenario, the exact invoice-reference payment can be marked confirmed by the configured deterministic rule; the unclear-reference payment must remain pending.
+Do not treat a high confidence score as a human approval unless the explicit exact-reference auto-confirm rule applies. Deterministic auto-confirmation is allowed only when ALL of the following hold:
+
+1. Exact invoice `record_number` appears in the bank transaction's `reference_text`.
+2. Transaction `direction` is `credit` from the seller's account perspective.
+3. `currency` matches between payment and invoice.
+4. Payer (`sender_name`) is compatible with the invoice buyer (`buyer_name`).
+5. The payment is not duplicated or already allocated.
+6. `allocated_amount` does not exceed available payment amount.
+7. `allocated_amount` does not exceed remaining invoice payable balance.
+8. There is no conflicting or ambiguous invoice reference.
+9. The auto-confirm rule is enabled through configuration.
+
+Any failed condition must result in `pending_review` or a discrepancy. For the demo scenario, `UTR-DEMO-AX9-001` passes all conditions and is confirmed, while `UTR-DEMO-AX9-002` remains `pending_review`.
 
 ## 6. Balance calculation definitions
 
