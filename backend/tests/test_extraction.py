@@ -327,3 +327,18 @@ def test_gemini_client_retries_429_and_503_with_exponential_backoff() -> None:
     )
     assert "invoice" in out
     assert sleeps == [1.5, 3.0]
+
+
+def test_placeholder_api_key_ignored_and_markdown_fences_stripped(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "replace_me")
+    cfg = GeminiConfig.from_env()
+    assert cfg.api_key is None
+
+    fenced = '```json\n{"document_type": "invoice", "records": [{"record_type": "invoice", "record_number": "INV-1042", "currency": "INR", "total_amount": "100000.00"}], "bank_transactions": []}\n```'
+    res = validate_extraction_payload(
+        fenced,
+        raw_text="Invoice No: INV-1042\nTotal: INR 100000.00",
+    )
+    assert res.extraction_status == "extracted"
+    assert res.records[0].record_number == "INV-1042"
+    assert res.records[0].total_amount == Decimal("100000.00")

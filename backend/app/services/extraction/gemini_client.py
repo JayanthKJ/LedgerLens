@@ -10,7 +10,8 @@ from typing import Any, Callable, Optional, Protocol
 from pydantic import BaseModel
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-RETRYABLE_STATUS_CODES = frozenset({429, 503})
+RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
+_PLACEHOLDER_API_KEYS = frozenset({"", "replace_me", "your_api_key_here"})
 
 
 class GeminiExtractionError(Exception):
@@ -38,6 +39,22 @@ class StructuredLLMClient(Protocol):
         ...
 
 
+def _load_dotenv_files() -> None:
+    """Load repo-root / backend `.env` into process env without overriding existing vars."""
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+
+    here = os.path.abspath(os.path.dirname(__file__))
+    # .../backend/app/services/extraction -> repo root is parents[4]
+    backend_dir = os.path.abspath(os.path.join(here, "..", "..", "..", ".."))
+    repo_root = os.path.abspath(os.path.join(backend_dir, ".."))
+    for candidate in (os.path.join(repo_root, ".env"), os.path.join(backend_dir, ".env")):
+        if os.path.isfile(candidate):
+            load_dotenv(candidate, override=False)
+
+
 @dataclass(frozen=True)
 class GeminiConfig:
     """Configuration for Gemini API structured extraction."""
@@ -51,9 +68,12 @@ class GeminiConfig:
 
     @classmethod
     def from_env(cls) -> "GeminiConfig":
+        _load_dotenv_files()
+        raw_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+        resolved_key = None if raw_key.lower() in _PLACEHOLDER_API_KEYS else raw_key
         return cls(
-            api_key=os.getenv("GEMINI_API_KEY") or None,
-            model=os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
+            api_key=resolved_key,
+            model=(os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
         )
 
 
@@ -65,7 +85,10 @@ def _is_retryable_exception(exc: Exception) -> bool:
     if isinstance(status_code, int) and status_code in RETRYABLE_STATUS_CODES:
         return True
     msg = str(exc).upper()
-    return any(marker in msg for marker in ("429", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
+    return any(
+        marker in msg
+        for marker in ("429", "502", "503", "504", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "TIMED OUT", "TIMEOUT")
+    )
 
 
 class GeminiStructuredClient:
@@ -120,6 +143,12 @@ class GeminiStructuredClient:
                     "schema": json_schema,
                 },
             )
+            if getattr(interaction, "status", None) == "failed":
+                raise GeminiExtractionError(
+                    "Gemini interaction failed to complete extraction.",
+                    code="PROCESSING_FAILED",
+                    retryable=False,
+                )
             output_text = getattr(interaction, "output_text", None)
             if not output_text:
                 raise GeminiExtractionError(

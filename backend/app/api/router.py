@@ -1,0 +1,28 @@
+"""API v1 router registration."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from app.api.routes import (
+    dashboard,
+    discrepancies,
+    documents,
+    health,
+    links,
+    reconciliation,
+    records,
+    reports,
+    verification,
+)
+
+api_v1_router = APIRouter()
+api_v1_router.include_router(health.router)
+api_v1_router.include_router(documents.router)
+api_v1_router.include_router(records.router)
+api_v1_router.include_router(links.router)
+api_v1_router.include_router(reconciliation.router)
+api_v1_router.include_router(verification.router)
+api_v1_router.include_router(discrepancies.router)
+api_v1_router.include_router(dashboard.router)
+api_v1_router.include_router(reports.router)

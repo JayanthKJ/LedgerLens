@@ -210,6 +210,14 @@ def _convert_bank_transaction(
     )
 
 
+def _strip_json_code_fences(raw: str) -> str:
+    stripped = raw.strip()
+    if stripped.startswith("```"):
+        stripped = re.sub(r"^```(?:json)?\s*", "", stripped, flags=re.IGNORECASE)
+        stripped = re.sub(r"\s*```$", "", stripped)
+    return stripped.strip()
+
+
 def validate_extraction_payload(
     raw_payload: Union[str, dict[str, Any]],
     *,
@@ -222,7 +230,7 @@ def validate_extraction_payload(
     """Validate raw JSON/dict extraction output against LedgerLens Pydantic schemas."""
     try:
         if isinstance(raw_payload, str):
-            parsed = GeminiExtractionPayload.model_validate_json(raw_payload)
+            parsed = GeminiExtractionPayload.model_validate_json(_strip_json_code_fences(raw_payload))
         else:
             parsed = GeminiExtractionPayload.model_validate(raw_payload)
     except (ValidationError, ValueError, json.JSONDecodeError) as exc:

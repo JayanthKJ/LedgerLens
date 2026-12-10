@@ -1,0 +1,631 @@
+"""Document upload, storage, processing, and extraction persistence orchestration."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+import re
+from typing import Any, Optional, Union
+from uuid import UUID, uuid4
+
+from fastapi import UploadFile
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload, sessionmaker
+
+from app.core.config import Settings
+from app.core.exceptions import (
+    DocumentNotFoundError,
+    DuplicateDocumentError,
+    FileTooLargeError,
+    ProcessingFailedError,
+    UnsupportedFileTypeError,
+    ValidationAppError,
+)
+from app.models import (
+    BankTransaction,
+    Discrepancy,
+    Document,
+    DocumentExtraction,
+    FinancialRecord,
+    utc_now,
+)
+from app.models.enums import DOCUMENT_TYPES, PROCESSING_STATUSES
+from app.services.document_processing import (
+    SUPPORTED_MIME_TYPES,
+    compute_sha256,
+    detect_mime_type,
+    process_document,
+)
+from app.services.extraction import (
+    GeminiConfig,
+    StructuredLLMClient,
+    extract_document_data,
+)
+from app.services.extraction.schemas import (
+    DocumentExtractionResult,
+    FieldEvidence,
+    NormalizedBankTransaction,
+)
+
+from .linking_service import sync_record_links
+from .mappers import (
+    build_record_extraction_data,
+    orm_payment_to_normalized,
+    orm_record_to_normalized,
+)
+from .party_service import get_or_create_party
+
+logger = logging.getLogger(__name__)
+
+_MIME_TO_EXTENSION = {
+    "application/pdf": ".pdf",
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+}
+
+
+def _sanitize_filename(raw_name: Optional[str]) -> str:
+    candidate = Path(raw_name or "uploaded_document").name.strip()
+    candidate = re.sub(r"[\x00-\x1f\x7f<>:\"/\\|?*]+", "_", candidate)
+    if not candidate or candidate in {".", ".."}:
+        candidate = "uploaded_document"
+    return candidate[:255]
+
+
+def _normalize_external_ref(value: Optional[str]) -> Optional[str]:
+    if not value or not value.strip():
+        return None
+    return re.sub(r"\s+", "", value.strip().upper())
+
+
+async def upload_document_file(
+    db: Session,
+    *,
+    upload_file: UploadFile,
+    document_type: Optional[str],
+    settings: Settings,
+) -> Document:
+    """Validate, deduplicate by SHA-256, store safely, and persist Document metadata."""
+    resolved_type = "other"
+    if document_type is not None and document_type.strip():
+        resolved_type = document_type.strip()
+        if resolved_type not in DOCUMENT_TYPES:
+            raise ValidationAppError(
+                f"Unsupported document_type '{resolved_type}'. Allowed: {', '.join(DOCUMENT_TYPES)}."
+            )
+
+    max_bytes = settings.max_upload_size_bytes
+    chunks: list[bytes] = []
+    total_size = 0
+    while True:
+        chunk = await upload_file.read(1024 * 1024)
+        if not chunk:
+            break
+        total_size += len(chunk)
+        if total_size > max_bytes:
+            raise FileTooLargeError(settings.max_upload_size_mb)
+        chunks.append(chunk)
+
+    content = b"".join(chunks)
+    if not content:
+        raise ValidationAppError("Uploaded file is empty.")
+
+    safe_filename = _sanitize_filename(upload_file.filename)
+    detected_mime = detect_mime_type(
+        content,
+        filename=safe_filename,
+        declared_mime=upload_file.content_type,
+    )
+    if detected_mime not in SUPPORTED_MIME_TYPES:
+        raise UnsupportedFileTypeError(
+            f"Unsupported file type '{detected_mime}'. Supported types are PDF, PNG, and JPEG."
+        )
+
+    checksum = compute_sha256(content)
+    existing = db.scalars(
+        select(Document).where(Document.sha256_checksum == checksum)
+    ).first()
+    if existing is not None:
+        raise DuplicateDocumentError(
+            existing_document_id=str(existing.id),
+            existing_file_name=existing.original_filename,
+            sha256_checksum=checksum,
+        )
+
+    doc_id = uuid4()
+    ext = _MIME_TO_EXTENSION[detected_mime]
+    upload_dir = settings.upload_dir.resolve()
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    storage_file = (upload_dir / f"{doc_id}{ext}").resolve()
+    if storage_file.parent != upload_dir:
+        raise ValidationAppError("Invalid target storage location.")
+
+    storage_file.write_bytes(content)
+
+    doc = Document(
+        id=doc_id,
+        original_filename=safe_filename,
+        storage_path=str(storage_file),
+        mime_type=detected_mime,
+        file_size_bytes=len(content),
+        sha256_checksum=checksum,
+        document_type=resolved_type,
+        processing_status="uploaded",
+        uploaded_at=utc_now(),
+    )
+
+    try:
+        db.add(doc)
+        db.commit()
+        db.refresh(doc)
+        return doc
+    except IntegrityError:
+        db.rollback()
+        if storage_file.exists():
+            storage_file.unlink(missing_ok=True)
+        dup = db.scalars(select(Document).where(Document.sha256_checksum == checksum)).first()
+        if dup is not None:
+            raise DuplicateDocumentError(
+                existing_document_id=str(dup.id),
+                existing_file_name=dup.original_filename,
+                sha256_checksum=checksum,
+            )
+        raise
+    except Exception:
+        db.rollback()
+        if storage_file.exists():
+            storage_file.unlink(missing_ok=True)
+        raise
+
+
+def list_documents(
+    db: Session,
+    *,
+    document_type: Optional[str] = None,
+    processing_status: Optional[str] = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[list[Document], int]:
+    """List uploaded documents with filtering and pagination."""
+    if document_type is not None and document_type not in DOCUMENT_TYPES:
+        raise ValidationAppError(
+            f"Unsupported document_type '{document_type}'. Allowed: {', '.join(DOCUMENT_TYPES)}."
+        )
+    if processing_status is not None and processing_status not in PROCESSING_STATUSES:
+        raise ValidationAppError(
+            f"Unsupported processing_status '{processing_status}'. Allowed: {', '.join(PROCESSING_STATUSES)}."
+        )
+
+    filters = []
+    if document_type is not None:
+        filters.append(Document.document_type == document_type)
+    if processing_status is not None:
+        filters.append(Document.processing_status == processing_status)
+
+    total = db.scalar(select(func.count(Document.id)).where(*filters)) or 0
+    rows = db.scalars(
+        select(Document)
+        .where(*filters)
+        .order_by(Document.uploaded_at.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    return list(rows), int(total)
+
+
+def get_document_or_404(db: Session, document_id: UUID) -> Document:
+    """Fetch Document with linked record IDs or raise DocumentNotFoundError."""
+    doc = db.scalars(
+        select(Document)
+        .options(selectinload(Document.financial_records))
+        .where(Document.id == document_id)
+    ).first()
+    if doc is None:
+        raise DocumentNotFoundError()
+    return doc
+
+
+def resolve_document_file(db: Session, document_id: UUID, settings: Settings) -> tuple[Document, Path]:
+    """Resolve safe stored file path on disk without ever exposing server paths to callers."""
+    doc = get_document_or_404(db, document_id)
+    stored_path = Path(doc.storage_path).resolve()
+    upload_dir = settings.upload_dir.resolve()
+    try:
+        stored_path.relative_to(upload_dir)
+    except ValueError:
+        logger.error("Stored path outside configured upload directory for document %s", doc.id)
+        raise DocumentNotFoundError("The stored document file could not be accessed.")
+
+    if not stored_path.is_file():
+        raise DocumentNotFoundError("The original document file is missing from storage.")
+    return doc, stored_path
+
+
+def queue_document_processing(db: Session, document_id: UUID) -> Document:
+    """Validate processing state and transition document to 'queued'."""
+    doc = db.scalars(
+        select(Document).where(Document.id == document_id).with_for_update()
+    ).first()
+    if doc is None:
+        raise DocumentNotFoundError()
+
+    if doc.processing_status in {"queued", "processing"}:
+        raise ProcessingFailedError(
+            f"Document processing is already {doc.processing_status}.",
+            status_code=409,
+        )
+    if doc.processing_status == "processed":
+        raise ProcessingFailedError(
+            "Document has already been processed; duplicate processing is prevented.",
+            status_code=409,
+        )
+
+    doc.processing_status = "queued"
+    doc.error_message = None
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+
+def _upsert_document_extraction(
+    db: Session,
+    *,
+    document_id: UUID,
+    document_type: str,
+    extraction_status: str,
+    raw_text: str,
+    field_evidence: list[dict[str, Any]],
+    warnings: list[str],
+    payment_evidence: dict[str, Any],
+    unpersisted_items: list[dict[str, Any]],
+    model_used: Optional[str],
+    error_code: Optional[str],
+    error_message: Optional[str],
+    retryable: bool,
+) -> DocumentExtraction:
+    existing = db.scalars(
+        select(DocumentExtraction).where(DocumentExtraction.document_id == document_id)
+    ).first()
+    if existing is None:
+        existing = DocumentExtraction(
+            document_id=document_id,
+            document_type=document_type,
+            extraction_status=extraction_status,
+            raw_text=raw_text,
+            field_evidence=field_evidence,
+            warnings=warnings,
+            payment_evidence=payment_evidence,
+            unpersisted_items=unpersisted_items,
+            model_used=model_used,
+            error_code=error_code,
+            error_message=error_message,
+            retryable=retryable,
+        )
+        db.add(existing)
+    else:
+        existing.document_type = document_type
+        existing.extraction_status = extraction_status
+        existing.raw_text = raw_text
+        existing.field_evidence = field_evidence
+        existing.warnings = warnings
+        existing.payment_evidence = payment_evidence
+        existing.unpersisted_items = unpersisted_items
+        existing.model_used = model_used
+        existing.error_code = error_code
+        existing.error_message = error_message
+        existing.retryable = retryable
+        existing.updated_at = utc_now()
+    return existing
+
+
+def execute_document_processing(
+    document_id: UUID,
+    *,
+    session_factory: sessionmaker[Session],
+    llm_client: Optional[StructuredLLMClient] = None,
+    gemini_config: Optional[GeminiConfig] = None,
+) -> None:
+    """Execute OCR/PDF extraction, Gemini structured extraction, and PostgreSQL persistence."""
+    with session_factory() as db:
+        doc = db.scalars(select(Document).where(Document.id == document_id)).first()
+        if doc is None:
+            return
+        if doc.processing_status == "processed":
+            return
+
+        doc.processing_status = "processing"
+        doc.error_message = None
+        db.commit()
+
+        effective_hint = None if doc.document_type == "other" else doc.document_type
+        try:
+            processed = process_document(
+                Path(doc.storage_path),
+                document_id=doc.id,
+                original_filename=doc.original_filename,
+                mime_type=doc.mime_type,
+                document_type_hint=effective_hint,  # type: ignore[arg-type]
+            )
+            if processed.processing_status == "failed":
+                doc.processing_status = "failed"
+                doc.error_message = processed.error_message or "Document processing failed."
+                doc.processed_at = utc_now()
+                _upsert_document_extraction(
+                    db,
+                    document_id=doc.id,
+                    document_type=doc.document_type,
+                    extraction_status="failed",
+                    raw_text=processed.raw_text,
+                    field_evidence=[],
+                    warnings=[],
+                    payment_evidence={},
+                    unpersisted_items=[],
+                    model_used=None,
+                    error_code=processed.error_code,
+                    error_message=doc.error_message,
+                    retryable=False,
+                )
+                db.commit()
+                return
+
+            env_cfg = GeminiConfig.from_env()
+            if gemini_config is None:
+                cfg = env_cfg
+            else:
+                cfg = GeminiConfig(
+                    api_key=gemini_config.api_key or env_cfg.api_key,
+                    model=gemini_config.model or env_cfg.model,
+                    max_retries=gemini_config.max_retries,
+                    base_backoff_seconds=gemini_config.base_backoff_seconds,
+                    max_backoff_seconds=gemini_config.max_backoff_seconds,
+                    temperature=gemini_config.temperature,
+                )
+            extraction = extract_document_data(
+                processed,
+                document_type_hint=effective_hint,  # type: ignore[arg-type]
+                llm_client=llm_client,
+                gemini_config=cfg,
+            )
+
+            if extraction.extraction_status == "failed":
+                doc.processing_status = "failed"
+                doc.error_message = extraction.error_message or "Structured extraction failed."
+                doc.processed_at = utc_now()
+                _upsert_document_extraction(
+                    db,
+                    document_id=doc.id,
+                    document_type=extraction.document_type,
+                    extraction_status="failed",
+                    raw_text=extraction.raw_text,
+                    field_evidence=[ev.model_dump(exclude_none=True) for ev in extraction.field_evidence],
+                    warnings=list(extraction.warnings),
+                    payment_evidence={},
+                    unpersisted_items=[],
+                    model_used=extraction.model_used,
+                    error_code=extraction.error_code,
+                    error_message=doc.error_message,
+                    retryable=extraction.retryable,
+                )
+                db.commit()
+                return
+
+            if doc.document_type == "other" and extraction.document_type != "other":
+                doc.document_type = extraction.document_type
+
+            # Persist extracted financial records.
+            created_records = 0
+            for rec in extraction.records:
+                buyer_party = get_or_create_party(db, rec.buyer_name)
+                seller_party = get_or_create_party(db, rec.seller_name)
+                record_row = FinancialRecord(
+                    document_id=doc.id,
+                    record_type=rec.record_type,
+                    record_number=rec.record_number,
+                    buyer_party_id=buyer_party.id if buyer_party else None,
+                    seller_party_id=seller_party.id if seller_party else None,
+                    issue_date=rec.issue_date,
+                    due_date=rec.due_date,
+                    currency=rec.currency,
+                    total_amount=rec.total_amount,
+                    extraction_status=rec.extraction_status,
+                    extraction_data=build_record_extraction_data(rec),
+                    field_evidence=[ev.model_dump(exclude_none=True) for ev in rec.field_evidence],
+                )
+                db.add(record_row)
+                created_records += 1
+
+            # Persist extracted bank transactions with duplicate external_reference guard (TC-06).
+            existing_tx_rows = db.execute(
+                select(BankTransaction.id, BankTransaction.external_reference).where(
+                    BankTransaction.external_reference.is_not(None)
+                )
+            ).all()
+            seen_ext_refs: dict[str, UUID] = {}
+            for row_id, raw_ref in existing_tx_rows:
+                norm_ref = _normalize_external_ref(raw_ref)
+                if norm_ref:
+                    seen_ext_refs[norm_ref] = row_id
+
+            payment_evidence: dict[str, Any] = {}
+            unpersisted_items: list[dict[str, Any]] = []
+
+            for tx in extraction.bank_transactions:
+                if tx.amount is None or tx.amount <= 0 or tx.currency is None:
+                    unpersisted_items.append(tx.model_dump(mode="json"))
+                    db.add(
+                        Discrepancy(
+                            related_record_id=None,
+                            related_payment_id=None,
+                            discrepancy_type="unmatched_payment",
+                            description=(
+                                f"Bank transaction row {tx.source_row_number or '?'} in "
+                                f"'{doc.original_filename}' has unreadable amount or currency."
+                            ),
+                            severity="medium",
+                            status="open",
+                        )
+                    )
+                    continue
+
+                norm_ref = _normalize_external_ref(tx.external_reference)
+                if norm_ref and norm_ref in seen_ext_refs:
+                    existing_payment_id = seen_ext_refs[norm_ref]
+                    unpersisted_items.append(tx.model_dump(mode="json"))
+                    dup_desc = (
+                        f"Duplicate bank transaction external_reference '{tx.external_reference}' "
+                        f"in '{doc.original_filename}' skipped to prevent double-counting."
+                    )
+                    already_flagged = db.scalars(
+                        select(Discrepancy).where(
+                            Discrepancy.status == "open",
+                            Discrepancy.discrepancy_type == "duplicate_document",
+                            Discrepancy.related_payment_id == existing_payment_id,
+                            Discrepancy.description == dup_desc,
+                        )
+                    ).first()
+                    if already_flagged is None:
+                        db.add(
+                            Discrepancy(
+                                related_record_id=None,
+                                related_payment_id=existing_payment_id,
+                                discrepancy_type="duplicate_document",
+                                description=dup_desc,
+                                severity="high",
+                                status="open",
+                            )
+                        )
+                    continue
+
+                tx_row = BankTransaction(
+                    document_id=doc.id,
+                    external_reference=tx.external_reference,
+                    transaction_date=tx.transaction_date,
+                    amount=tx.amount,
+                    currency=tx.currency,
+                    direction=tx.direction,
+                    sender_name=tx.sender_name,
+                    receiver_name=tx.receiver_name,
+                    reference_text=tx.reference_text,
+                    source_row_number=tx.source_row_number,
+                )
+                db.add(tx_row)
+                db.flush()
+                if norm_ref:
+                    seen_ext_refs[norm_ref] = tx_row.id
+
+                payment_evidence[str(tx_row.id)] = {
+                    "field_evidence": [ev.model_dump(exclude_none=True) for ev in tx.field_evidence],
+                    "validation_warnings": list(tx.validation_warnings),
+                    "extraction_status": tx.extraction_status,
+                }
+
+            _upsert_document_extraction(
+                db,
+                document_id=doc.id,
+                document_type=extraction.document_type,
+                extraction_status=extraction.extraction_status,
+                raw_text=extraction.raw_text,
+                field_evidence=[ev.model_dump(exclude_none=True) for ev in extraction.field_evidence],
+                warnings=list(extraction.warnings),
+                payment_evidence=payment_evidence,
+                unpersisted_items=unpersisted_items,
+                model_used=extraction.model_used,
+                error_code=None,
+                error_message=None,
+                retryable=False,
+            )
+
+            db.flush()
+            if created_records > 0:
+                sync_record_links(db)
+
+            doc.processing_status = "processed"
+            doc.error_message = None
+            doc.processed_at = utc_now()
+            db.commit()
+        except Exception:
+            logger.exception("Unexpected failure processing document %s", document_id)
+            db.rollback()
+            failed_doc = db.scalars(select(Document).where(Document.id == document_id)).first()
+            if failed_doc is not None:
+                failed_doc.processing_status = "failed"
+                failed_doc.error_message = "Unexpected error during document processing."
+                failed_doc.processed_at = utc_now()
+                db.commit()
+
+
+def get_document_extraction_payload(db: Session, document_id: UUID) -> dict[str, Any]:
+    """Reconstruct DocumentExtractionResult.to_api_response() strictly from PostgreSQL."""
+    doc = db.scalars(
+        select(Document)
+        .options(
+            selectinload(Document.extraction),
+            selectinload(Document.financial_records).selectinload(FinancialRecord.buyer_party),
+            selectinload(Document.financial_records).selectinload(FinancialRecord.seller_party),
+            selectinload(Document.bank_transactions),
+        )
+        .where(Document.id == document_id)
+    ).first()
+    if doc is None:
+        raise DocumentNotFoundError()
+
+    ext = doc.extraction
+    if ext is None and doc.processing_status in {"uploaded", "queued", "processing"}:
+        raise ProcessingFailedError(
+            f"Document extraction is not yet available; current processing_status is '{doc.processing_status}'.",
+            status_code=409,
+        )
+
+    records = [orm_record_to_normalized(rec) for rec in doc.financial_records]
+    payment_evidence = ext.payment_evidence if ext is not None else {}
+    ordered_txs = sorted(
+        doc.bank_transactions,
+        key=lambda t: (t.source_row_number or 0, t.created_at),
+    )
+    bank_transactions = [
+        orm_payment_to_normalized(tx, payment_evidence=payment_evidence)
+        for tx in ordered_txs
+    ]
+
+    all_evidence: list[FieldEvidence] = []
+    for rec in records:
+        all_evidence.extend(rec.field_evidence)
+    for tx in bank_transactions:
+        all_evidence.extend(tx.field_evidence)
+    if not all_evidence and ext is not None:
+        all_evidence = [FieldEvidence.model_validate(ev) for ev in ext.field_evidence]
+
+    if doc.processing_status == "failed" or (ext is not None and ext.extraction_status == "failed"):
+        doc_status = "failed"
+    elif (
+        any(r.extraction_status == "needs_review" for r in records)
+        or any(t.extraction_status == "needs_review" for t in bank_transactions)
+        or bool(ext is not None and ext.unpersisted_items)
+    ):
+        doc_status = "needs_review"
+    elif records and all(r.extraction_status == "verified" for r in records) and not bank_transactions:
+        doc_status = "verified"
+    elif ext is not None and ext.extraction_status == "needs_review" and not records and not bank_transactions:
+        doc_status = "needs_review"
+    else:
+        doc_status = "extracted"
+
+    result = DocumentExtractionResult(
+        document_id=doc.id,
+        document_type=doc.document_type,  # type: ignore[arg-type]
+        extraction_status=doc_status,  # type: ignore[arg-type]
+        records=records,
+        bank_transactions=bank_transactions,
+        raw_text=ext.raw_text if ext is not None else "",
+        field_evidence=all_evidence,
+        warnings=list(ext.warnings) if ext is not None else [],
+        error_code=ext.error_code if ext is not None else None,
+        error_message=ext.error_message if ext is not None else doc.error_message,
+        retryable=ext.retryable if ext is not None else False,
+        model_used=ext.model_used if ext is not None else None,
+    )
+    payload = result.to_api_response()
+    if ext is not None and ext.unpersisted_items:
+        payload["bank_transactions"].extend(ext.unpersisted_items)
+    return payload
