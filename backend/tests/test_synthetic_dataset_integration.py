@@ -342,3 +342,130 @@ def test_synthetic_multicurrency_api_workflow_and_frontend_contract(
     assert by_curr["USD"]["total_invoiced"] == 30240.0
     assert by_curr["USD"]["total_confirmed_paid"] == 0.0
     assert by_curr["USD"]["total_confirmed_outstanding"] == 30240.0
+
+
+def test_synthetic_image_documents_manifest_and_ocr(api_client: TestClient) -> None:
+    """Validate LL-SYNTH-002 image_documents manifest, A4 resolution, duplicate image upload, and RapidOCR."""
+    from PIL import Image
+
+    image_root = SAMPLE_DATA_DIR / "image_documents"
+    manifest_path = image_root / "image_manifest.csv"
+    assert manifest_path.is_file()
+
+    for empty_sub in ("delivery_challans", "purchase_orders"):
+        assert (image_root / empty_sub / ".gitkeep").is_file()
+
+    with manifest_path.open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 33
+
+    for row in rows:
+        img_path = image_root / row["image_filename"]
+        assert img_path.is_file()
+        assert _sha256_file(img_path) == row["sha256_checksum"]
+        with Image.open(img_path) as im:
+            assert im.size == (1654, 2339)
+
+    assert _sha256_file(image_root / "invoices/INV-2616.png") == _sha256_file(
+        image_root / "invoices/INV-2616-DUPLICATE.png"
+    )
+
+    # Real RapidOCR via FastAPI on scanned JPEG invoice, duplicate PNG, and multi-page statement page 2.
+    invoices_data, _, _, _ = _load_synth_fixtures()
+    inv_2603 = next(i for i in invoices_data["invoices"] if i["invoice_number"] == "INV-2603")
+
+    def _img_llm_handler(prompt: str, _schema: Any, _sys: str) -> str:
+        if "INV-2603" in prompt and "12,960.00" in prompt:
+            return json.dumps(
+                {
+                    "document_type": "invoice",
+                    "records": [
+                        {
+                            "record_type": "invoice",
+                            "record_number": inv_2603["invoice_number"],
+                            "buyer_name": inv_2603["buyer_name"],
+                            "seller_name": inv_2603["seller_name"],
+                            "issue_date": inv_2603["issue_date"],
+                            "due_date": inv_2603["due_date"],
+                            "currency": inv_2603["currency"],
+                            "total_amount": inv_2603["original_amount"],
+                            "line_items": inv_2603["line_items"],
+                            "field_evidence": [{"field": "record_number", "page": 1, "text": "INV-2603"}],
+                        }
+                    ],
+                    "bank_transactions": [],
+                    "warnings": [],
+                }
+            )
+        if "UTR-NS-261207-17OVER" in prompt:
+            return json.dumps(
+                {
+                    "document_type": "bank_statement",
+                    "records": [],
+                    "bank_transactions": [
+                        {
+                            "external_reference": "UTR-NS-261207-17OVER",
+                            "transaction_date": "2026-12-07",
+                            "amount": "12000.00",
+                            "currency": "USD",
+                            "direction": "credit",
+                            "sender_name": "Beacon Maritime Engineering Ltd.",
+                            "receiver_name": "Northstar Industrial Supply Corp.",
+                            "reference_text": "INV-2617 FINAL",
+                            "source_row_number": 7,
+                            "field_evidence": [
+                                {"field": "external_reference", "page": 1, "row": 7, "text": "UTR-NS-261207-17OVER"}
+                            ],
+                        }
+                    ],
+                    "warnings": [],
+                }
+            )
+        return json.dumps({"document_type": "invoice", "records": [], "bank_transactions": [], "warnings": []})
+
+    api_client.app.dependency_overrides[get_llm_client] = lambda: MockGeminiClient(_img_llm_handler)  # type: ignore[attr-defined]
+
+    scanned_jpg = image_root / "invoices/INV-2603.jpg"
+    with scanned_jpg.open("rb") as fh:
+        up_jpg = api_client.post(
+            "/api/v1/documents/upload",
+            files={"file": (scanned_jpg.name, fh, "image/jpeg")},
+            data={"document_type": "invoice"},
+        )
+    assert up_jpg.status_code == 201
+    assert api_client.post(f"/api/v1/documents/{up_jpg.json()['document_id']}/process").status_code == 202
+    ext_jpg = api_client.get(f"/api/v1/documents/{up_jpg.json()['document_id']}/extraction")
+    assert ext_jpg.status_code == 200
+    assert ext_jpg.json()["extracted_fields"]["record_number"] == "INV-2603"
+    assert ext_jpg.json()["extracted_fields"]["total_amount"] == 12960.0
+
+    stmt_p2 = image_root / "bank_statements/BANK-STATEMENT-USD-2026-11_12_page2.png"
+    with stmt_p2.open("rb") as fh:
+        up_stmt = api_client.post(
+            "/api/v1/documents/upload",
+            files={"file": (stmt_p2.name, fh, "image/png")},
+            data={"document_type": "bank_statement"},
+        )
+    assert up_stmt.status_code == 201
+    assert api_client.post(f"/api/v1/documents/{up_stmt.json()['document_id']}/process").status_code == 202
+    ext_stmt = api_client.get(f"/api/v1/documents/{up_stmt.json()['document_id']}/extraction")
+    assert ext_stmt.status_code == 200
+    assert ext_stmt.json()["bank_transactions"][0]["external_reference"] == "UTR-NS-261207-17OVER"
+
+    # Duplicate image upload blocked by SHA-256 deduplication.
+    with (image_root / "invoices/INV-2616.png").open("rb") as fh:
+        up_orig = api_client.post(
+            "/api/v1/documents/upload",
+            files={"file": ("INV-2616.png", fh, "image/png")},
+            data={"document_type": "invoice"},
+        )
+    assert up_orig.status_code == 201
+    with (image_root / "invoices/INV-2616-DUPLICATE.png").open("rb") as fh:
+        up_dup = api_client.post(
+            "/api/v1/documents/upload",
+            files={"file": ("INV-2616-DUPLICATE.png", fh, "image/png")},
+            data={"document_type": "invoice"},
+        )
+    assert up_dup.status_code == 409
+    assert up_dup.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert up_dup.json()["error"]["details"]["existing_document_id"] == up_orig.json()["document_id"]
