@@ -1,0 +1,233 @@
+{
+  "dataset_id": "LL-SYNTH-002",
+  "synthetic": true,
+  "as_of_date": "2026-12-10",
+  "allocations": [
+    {
+      "payment_id": "PAY-SYNTH-001",
+      "external_reference": "UTR-NS-260812-01",
+      "invoice_number": "INV-2601",
+      "allocated_amount": "18360.00",
+      "currency": "USD",
+      "transaction_date": "2026-08-12",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2601 in reference_text with matching USD payer."
+    },
+    {
+      "payment_id": "PAY-SYNTH-002",
+      "external_reference": "UTR-NS-260902-06",
+      "invoice_number": "INV-2606",
+      "allocated_amount": "41040.00",
+      "currency": "USD",
+      "transaction_date": "2026-09-02",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2606 in reference_text (13 days after due date)."
+    },
+    {
+      "payment_id": "PAY-SYNTH-003",
+      "external_reference": "UTR-NS-260921-02",
+      "invoice_number": "INV-2602",
+      "allocated_amount": "24300.00",
+      "currency": "USD",
+      "transaction_date": "2026-09-21",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2602 in reference_text."
+    },
+    {
+      "payment_id": "PAY-SYNTH-004",
+      "external_reference": "UTR-NS-261008-16",
+      "invoice_number": "INV-2616",
+      "allocated_amount": "10800.00",
+      "currency": "USD",
+      "transaction_date": "2026-10-08",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2616 in reference_text."
+    },
+    {
+      "payment_id": "PAY-SYNTH-005",
+      "external_reference": "UTR-NS-261022-07",
+      "invoice_number": "INV-2607",
+      "allocated_amount": "29160.00",
+      "currency": "USD",
+      "transaction_date": "2026-10-22",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2607 in reference_text (19 days after due date)."
+    },
+    {
+      "payment_id": "PAY-SYNTH-006",
+      "external_reference": "UTR-NS-261026-03",
+      "invoice_number": "INV-2603",
+      "allocated_amount": "12960.00",
+      "currency": "USD",
+      "transaction_date": "2026-10-26",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2603 in reference_text."
+    },
+    {
+      "payment_id": "PAY-SYNTH-007",
+      "external_reference": "UTR-NS-261108-10A",
+      "invoice_number": "INV-2610",
+      "allocated_amount": "15000.00",
+      "currency": "USD",
+      "transaction_date": "2026-11-08",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2610 partial payment 1."
+    },
+    {
+      "payment_id": "PAY-SYNTH-008",
+      "external_reference": "UTR-NS-261118-10B",
+      "invoice_number": "INV-2610",
+      "allocated_amount": "12000.00",
+      "currency": "USD",
+      "transaction_date": "2026-11-18",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2610 partial payment 2."
+    },
+    {
+      "payment_id": "PAY-SYNTH-009",
+      "external_reference": "UTR-NS-261124-09",
+      "invoice_number": "INV-2609",
+      "allocated_amount": "20000.00",
+      "currency": "USD",
+      "transaction_date": "2026-11-24",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2609 partial payment."
+    },
+    {
+      "payment_id": "PAY-SYNTH-010",
+      "external_reference": "UTR-NS-261126-20",
+      "invoice_number": "INV-2620",
+      "allocated_amount": "6480.00",
+      "currency": "USD",
+      "transaction_date": "2026-11-26",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2620 settled same day."
+    },
+    {
+      "payment_id": "PAY-SYNTH-011",
+      "external_reference": "UTR-NS-261128-17A",
+      "invoice_number": "INV-2617",
+      "allocated_amount": "10000.00",
+      "currency": "USD",
+      "transaction_date": "2026-11-28",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2617 partial deposit."
+    },
+    {
+      "payment_id": "PAY-SYNTH-012",
+      "external_reference": "UTR-NS-261204-SPLIT",
+      "invoice_number": "INV-2611",
+      "allocated_amount": "14000.00",
+      "currency": "USD",
+      "transaction_date": "2026-12-04",
+      "match_status": "pending_review",
+      "match_reason": "Explicit split-payment allocation queued for human verification."
+    },
+    {
+      "payment_id": "PAY-SYNTH-012",
+      "external_reference": "UTR-NS-261204-SPLIT",
+      "invoice_number": "INV-2612",
+      "allocated_amount": "11000.00",
+      "currency": "USD",
+      "transaction_date": "2026-12-04",
+      "match_status": "pending_review",
+      "match_reason": "Explicit split-payment allocation queued for human verification."
+    },
+    {
+      "payment_id": "PAY-SYNTH-013",
+      "external_reference": "UTR-NS-261207-17OVER",
+      "invoice_number": "INV-2617",
+      "allocated_amount": "9440.00",
+      "currency": "USD",
+      "transaction_date": "2026-12-07",
+      "match_status": "pending_review",
+      "match_reason": "Payment USD 12,000.00 exceeds remaining invoice balance USD 9,440.00 by USD 2,560.00; cannot auto-confirm.",
+      "discrepancy_type": "over_allocation_attempt",
+      "requested_payment_amount": "12000.00"
+    },
+    {
+      "payment_id": "PAY-SYNTH-015",
+      "external_reference": "EFT-CA-260721-13",
+      "invoice_number": "INV-2613",
+      "allocated_amount": "11300.00",
+      "currency": "CAD",
+      "transaction_date": "2026-07-21",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2613 in reference_text (4 days early)."
+    },
+    {
+      "payment_id": "PAY-SYNTH-016",
+      "external_reference": "EFT-CA-260911-04",
+      "invoice_number": "INV-2604",
+      "allocated_amount": "9605.00",
+      "currency": "CAD",
+      "transaction_date": "2026-09-11",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2604 in reference_text (exact due date)."
+    },
+    {
+      "payment_id": "PAY-SYNTH-017",
+      "external_reference": "EFT-CA-261016-14",
+      "invoice_number": "INV-2614",
+      "allocated_amount": "20340.00",
+      "currency": "CAD",
+      "transaction_date": "2026-10-16",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2614 in reference_text (25 days late)."
+    },
+    {
+      "payment_id": "PAY-SYNTH-018",
+      "external_reference": "EFT-CA-261030-05",
+      "invoice_number": "INV-2605",
+      "allocated_amount": "15820.00",
+      "currency": "CAD",
+      "transaction_date": "2026-10-30",
+      "match_status": "confirmed",
+      "match_reason": "Exact invoice number INV-2605 in reference_text (exact due date)."
+    },
+    {
+      "payment_id": "PAY-SYNTH-019",
+      "external_reference": "EFT-CA-261206-AMBIG",
+      "invoice_number": "INV-2615",
+      "allocated_amount": "16950.00",
+      "currency": "CAD",
+      "transaction_date": "2026-12-06",
+      "match_status": "pending_review",
+      "match_reason": "Abbreviated payer name matches Prairie Grain & Feed Co., but no invoice number appears in reference_text.",
+      "discrepancy_type": "ambiguous_relationship"
+    }
+  ],
+  "discrepancies": [
+    {
+      "discrepancy_type": "duplicate_document",
+      "related_invoice_number": "INV-2616",
+      "source_file": "source_documents/invoices/INV-2616-DUPLICATE.pdf",
+      "severity": "high",
+      "description": "Duplicate copy of INV-2616.pdf matches existing SHA-256 checksum."
+    },
+    {
+      "discrepancy_type": "ambiguous_relationship",
+      "related_invoice_number": "INV-2615",
+      "related_payment_id": "PAY-SYNTH-019",
+      "external_reference": "EFT-CA-261206-AMBIG",
+      "severity": "medium",
+      "description": "Payer 'PRAIRIE GRAIN' aligns with Prairie Grain & Feed Co., but reference 'BATCH EFT-9044 Q4' omits invoice number."
+    },
+    {
+      "discrepancy_type": "unmatched_payment",
+      "related_invoice_number": null,
+      "related_payment_id": "PAY-SYNTH-014",
+      "external_reference": "UTR-NS-261208-UNMATCH",
+      "severity": "medium",
+      "description": "Incoming wire USD 8,450.00 from Vanguard Aerospace Partners has no matching customer or invoice."
+    },
+    {
+      "discrepancy_type": "over_allocation_attempt",
+      "related_invoice_number": "INV-2617",
+      "related_payment_id": "PAY-SYNTH-013",
+      "external_reference": "UTR-NS-261207-17OVER",
+      "severity": "high",
+      "description": "Payment USD 12,000.00 exceeds remaining payable balance USD 9,440.00 on INV-2617."
+    }
+  ]
+}
