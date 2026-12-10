@@ -6,6 +6,7 @@ from .session import (
     create_session_factory,
     get_db,
     get_engine,
+    get_missing_schema_tables,
     get_session_factory,
     reset_database_state,
 )
@@ -17,6 +18,7 @@ __all__ = [
     "create_session_factory",
     "get_db",
     "get_engine",
+    "get_missing_schema_tables",
     "get_session_factory",
     "reset_database_state",
 ]

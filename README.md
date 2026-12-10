@@ -48,6 +48,15 @@ python -m venv .venv
 pip install -r backend\requirements.txt
 ```
 
+### 3. Initialize PostgreSQL schema
+Run Alembic migrations against the configured `DATABASE_URL` before starting the backend server:
+
+```powershell
+Set-Location backend
+python -m alembic upgrade head
+Set-Location ..
+```
+
 ## Testing & Verification
 
 ### Offline test suite (no credentials or network required)

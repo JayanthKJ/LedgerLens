@@ -75,6 +75,21 @@ def test_health_readiness_swagger_and_cors(api_client: TestClient) -> None:
     assert cors_denied.headers.get("access-control-allow-origin") is None
 
 
+def test_readiness_fails_when_schema_tables_missing(
+    api_client: TestClient,
+    monkeypatch,
+) -> None:
+    from app.api.routes import health as health_route
+
+    monkeypatch.setattr(health_route, "get_missing_schema_tables", lambda _db: ["documents"])
+    ready = api_client.get("/api/v1/health/ready")
+    assert ready.status_code == 503
+    payload = ready.json()["error"]
+    assert payload["code"] == "DATABASE_ERROR"
+    assert "alembic upgrade head" in payload["message"]
+    assert payload["details"] == {"missing_tables": ["documents"]}
+
+
 def test_document_upload_validation_duplicate_and_download(
     api_client: TestClient,
     test_settings: Settings,

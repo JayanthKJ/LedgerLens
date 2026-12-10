@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_app_settings
 from app.core.config import Settings
 from app.core.exceptions import AppError
-from app.database import check_database_connection, get_db
+from app.database import check_database_connection, get_db, get_missing_schema_tables
 from app.schemas.common import HealthResponse, ReadinessResponse
 
 router = APIRouter(tags=["Health"])
@@ -26,15 +26,25 @@ def readiness_check(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> ReadinessResponse:
-    """Verify PostgreSQL database connectivity."""
+    """Verify PostgreSQL connectivity and required database schema tables."""
     try:
         check_database_connection(db)
+        missing_tables = get_missing_schema_tables(db)
     except SQLAlchemyError as exc:
         raise AppError(
             "DATABASE_ERROR",
             "PostgreSQL database is unavailable.",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         ) from exc
+
+    if missing_tables:
+        raise AppError(
+            "DATABASE_ERROR",
+            "Database schema is not initialized. Run 'alembic upgrade head'.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            details={"missing_tables": missing_tables},
+        )
+
     return ReadinessResponse(
         status="ready",
         application=settings.app_name,

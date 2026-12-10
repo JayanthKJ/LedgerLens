@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Generator
 from typing import Any, Optional
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings, normalize_database_url
+from app.database.base import Base
 
 _engine: Optional[Engine] = None
 _session_factory: Optional[sessionmaker[Session]] = None
@@ -82,3 +83,12 @@ def check_database_connection(db: Optional[Session] = None) -> bool:
     with session_local() as session:
         session.execute(text("SELECT 1"))
     return True
+
+
+def get_missing_schema_tables(db: Session) -> list[str]:
+    """Return sorted expected ORM table names missing from the connected database."""
+    import app.models  # noqa: F401 -- ensure all ORM tables are registered on Base.metadata
+
+    existing = set(inspect(db.connection()).get_table_names())
+    expected = set(Base.metadata.tables.keys())
+    return sorted(expected - existing)
