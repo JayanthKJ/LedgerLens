@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+
+  --ll-nav-rail: #0f172a;
+  --ll-on-nav-rail: #f8fafc;
+  --ll-nav-rail-muted: #94a3b8;
+  --ll-nav-rail-active: #1e293b;
+
+  --ll-success: #15803d;
+  --ll-on-success: #ffffff;
+  --ll-success-container: #dcfce7;
+  --ll-on-success-container: #14532d;
+
+  --ll-warning: #b45309;
+  --ll-on-warning: #ffffff;
+  --ll-warning-container: #fef3c7;
+  --ll-on-warning-container: #78350f;
+
+  --ll-danger: #b91c1c;
+  --ll-on-danger: #ffffff;
+  --ll-danger-container: #fee2e2;
+  --ll-on-danger-container: #7f1d1d;
+
+  --ll-info: #1e40af;
+  --ll-on-info: #ffffff;
+  --ll-info-container: #dbeafe;
+  --ll-on-info-container: #1e3a8a;
+
+  --ll-primary: #00288e;
+  --ll-on-primary: #ffffff;
+  --ll-primary-container: #1e40af;
+  --ll-on-primary-container: #a8b8ff;
+
+  --ll-secondary: #525c87;
+  --ll-on-secondary: #ffffff;
+  --ll-secondary-container: #c3ccfe;
+  --ll-on-secondary-container: #4c5680;
+
+  --ll-tertiary: #611e00;
+  --ll-on-tertiary: #ffffff;
+  --ll-tertiary-container: #872d00;
+  --ll-on-tertiary-container: #ffa583;
+
+  --ll-error: #ba1a1a;
+  --ll-on-error: #ffffff;
+  --ll-error-container: #ffdad6;
+  --ll-on-error-container: #93000a;
+
+  --ll-background: #f8fafc;
+  --ll-on-background: #1a1b22;
+  --ll-surface: #ffffff;
+  --ll-surface-dim: #dad9e3;
+  --ll-surface-bright: #ffffff;
+  --ll-surface-container-lowest: #ffffff;
+  --ll-surface-container-low: #f4f2fc;
+  --ll-surface-container: #eeedf7;
+  --ll-surface-container-high: #e8e7f1;
+  --ll-surface-container-highest: #e3e1eb;
+  --ll-on-surface: #1a1b22;
+  --ll-surface-variant: #e1e1f2;
+  --ll-on-surface-variant: #444653;
+  --ll-outline: #757684;
+  --ll-outline-variant: #c4c5d5;
+  --ll-inverse-surface: #2f3037;
+  --ll-inverse-on-surface: #f1f0fa;
+  --ll-inverse-primary: #b8c4ff;
+  --ll-shadow: #000000;
+  --ll-scrim: #000000;
+}
+
+.dark {
+  --ll-primary: #b8c4ff;
+  --ll-on-primary: #002584;
+  --ll-primary-container: #1e40af;
+  --ll-on-primary-container: #a8b8ff;
+
+  --ll-secondary: #bbc4f6;
+  --ll-on-secondary: #242e56;
+  --ll-secondary-container: #3b446e;
+  --ll-on-secondary-container: #a9b3e3;
+
+  --ll-tertiary: #ffb59a;
+  --ll-on-tertiary: #5a1b00;
+  --ll-tertiary-container: #872d00;
+  --ll-on-tertiary-container: #ffa583;
+
+  --ll-error: #ffb4ab;
+  --ll-on-error: #690005;
+  --ll-error-container: #93000a;
+  --ll-on-error-container: #ffdad6;
+
+  --ll-background: #12131a;
+  --ll-on-background: #e3e1eb;
+  --ll-surface: #12131a;
+  --ll-surface-dim: #12131a;
+  --ll-surface-bright: #383940;
+  --ll-surface-container-lowest: #0d0e14;
+  --ll-surface-container-low: #1a1b22;
+  --ll-surface-container: #1e1f26;
+  --ll-surface-container-high: #282a31;
+  --ll-surface-container-highest: #33343c;
+  --ll-on-surface: #e3e1eb;
+  --ll-surface-variant: #444653;
+  --ll-on-surface-variant: #c4c5d5;
+  --ll-outline: #8e909f;
+  --ll-outline-variant: #444653;
+  --ll-inverse-surface: #e3e1eb;
+  --ll-inverse-on-surface: #2f3037;
+  --ll-inverse-primary: #3755c3;
+
+  --ll-success: #4ade80;
+  --ll-success-container: #14532d;
+  --ll-on-success-container: #dcfce7;
+
+  --ll-warning: #fbbf24;
+  --ll-warning-container: #78350f;
+  --ll-on-warning-container: #fef3c7;
+
+  --ll-danger: #f87171;
+  --ll-danger-container: #7f1d1d;
+  --ll-on-danger-container: #fee2e2;
+
+  --ll-info: #93c5fd;
+  --ll-info-container: #1e3a8a;
+  --ll-on-info-container: #dbeafe;
+}
+
+@theme {
+  --color-nav-rail: var(--ll-nav-rail);
+  --color-on-nav-rail: var(--ll-on-nav-rail);
+  --color-nav-rail-muted: var(--ll-nav-rail-muted);
+  --color-nav-rail-active: var(--ll-nav-rail-active);
+
+  --color-success: var(--ll-success);
+  --color-on-success: var(--ll-on-success);
+  --color-success-container: var(--ll-success-container);
+  --color-on-success-container: var(--ll-on-success-container);
+
+  --color-warning: var(--ll-warning);
+  --color-on-warning: var(--ll-on-warning);
+  --color-warning-container: var(--ll-warning-container);
+  --color-on-warning-container: var(--ll-on-warning-container);
+
+  --color-danger: var(--ll-danger);
+  --color-on-danger: var(--ll-on-danger);
+  --color-danger-container: var(--ll-danger-container);
+  --color-on-danger-container: var(--ll-on-danger-container);
+
+  --color-info: var(--ll-info);
+  --color-on-info: var(--ll-on-info);
+  --color-info-container: var(--ll-info-container);
+  --color-on-info-container: var(--ll-on-info-container);
+
+  --color-primary: var(--ll-primary);
+  --color-on-primary: var(--ll-on-primary);
+  --color-primary-container: var(--ll-primary-container);
+  --color-on-primary-container: var(--ll-on-primary-container);
+
+  --color-secondary: var(--ll-secondary);
+  --color-on-secondary: var(--ll-on-secondary);
+  --color-secondary-container: var(--ll-secondary-container);
+  --color-on-secondary-container: var(--ll-on-secondary-container);
+
+  --color-tertiary: var(--ll-tertiary);
+  --color-on-tertiary: var(--ll-on-tertiary);
+  --color-tertiary-container: var(--ll-tertiary-container);
+  --color-on-tertiary-container: var(--ll-on-tertiary-container);
+
+  --color-error: var(--ll-error);
+  --color-on-error: var(--ll-on-error);
+  --color-error-container: var(--ll-error-container);
+  --color-on-error-container: var(--ll-on-error-container);
+
+  --color-background: var(--ll-background);
+  --color-on-background: var(--ll-on-background);
+  --color-surface: var(--ll-surface);
+  --color-surface-dim: var(--ll-surface-dim);
+  --color-surface-bright: var(--ll-surface-bright);
+  --color-surface-container-lowest: var(--ll-surface-container-lowest);
+  --color-surface-container-low: var(--ll-surface-container-low);
+  --color-surface-container: var(--ll-surface-container);
+  --color-surface-container-high: var(--ll-surface-container-high);
+  --color-surface-container-highest: var(--ll-surface-container-highest);
+  --color-on-surface: var(--ll-on-surface);
+  --color-surface-variant: var(--ll-surface-variant);
+  --color-on-surface-variant: var(--ll-on-surface-variant);
+  --color-outline: var(--ll-outline);
+  --color-outline-variant: var(--ll-outline-variant);
+  --color-inverse-surface: var(--ll-inverse-surface);
+  --color-inverse-on-surface: var(--ll-inverse-on-surface);
+  --color-inverse-primary: var(--ll-inverse-primary);
+  --color-shadow: var(--ll-shadow);
+  --color-scrim: var(--ll-scrim);
+
+  --font-display: "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.75rem;
+  --text-display-lg--letter-spacing: -0.03125rem;
+
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 2rem;
+  --text-headline-lg--letter-spacing: -0.015625rem;
+
+  --text-headline-md: 1.125rem;
+  --text-headline-md--line-height: 1.625rem;
+
+  --text-title-md: 0.9375rem;
+  --text-title-md--line-height: 1.375rem;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.125rem;
+
+  --text-label-lg: 0.8125rem;
+  --text-label-lg--line-height: 1.125rem;
+  --text-label-lg--letter-spacing: 0.00625rem;
+
+  --text-label-sm: 0.6875rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.01875rem;
+
+  --text-mono-md: 0.8125rem;
+  --text-mono-md--line-height: 1.125rem;
+
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1rem;
+
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 24px;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --duration-state-change: 100ms;
+  --duration-surface-enter: 200ms;
+}
+
+@layer base {
+  body {
+    background-color: var(--ll-background);
+    color: var(--ll-on-surface);
+    font-family: var(--font-body);
+  }
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: color-mix(in srgb, var(--ll-scrim) 42%, transparent);
+}

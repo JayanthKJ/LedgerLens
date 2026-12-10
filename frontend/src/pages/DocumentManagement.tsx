@@ -1,0 +1,501 @@
+import * as React from 'react'
+import { Link } from 'react-router-dom'
+import { CloudUpload, Upload } from 'lucide-react'
+import { StatusBadge } from '@/components/common/StatusBadge'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/common/StateMessage'
+import { AppShell } from '@/components/layout/AppShell'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input, Select } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableWrapper,
+} from '@/components/ui/table'
+import { useLedgerLens } from '@/hooks/useLedgerLens'
+import { cn } from '@/lib/utils'
+import type {
+  DocumentListItem,
+  DocumentType,
+  RecordListItem,
+} from '@/types/ledgerlens'
+import {
+  formatBytes,
+  formatDateIso,
+  formatMoney,
+  formatShortSha,
+  humanizeDocumentType,
+} from '@/utils/format'
+
+export function DocumentManagement() {
+  const { provider, revision, refreshBadges, showToast, globalSearch } =
+    useLedgerLens()
+
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [uploadError, setUploadError] = React.useState<string | null>(null)
+  const [uploading, setUploading] = React.useState(false)
+  const [dragActive, setDragActive] = React.useState(false)
+
+  const [documents, setDocuments] = React.useState<DocumentListItem[]>([])
+  const [records, setRecords] = React.useState<RecordListItem[]>([])
+
+  const [activeTab, setActiveTab] = React.useState<'uploaded' | 'records'>(
+    'uploaded',
+  )
+  const [categoryHint, setCategoryHint] =
+    React.useState<DocumentType>('invoice')
+  const [searchQuery, setSearchQuery] = React.useState('')
+  const [typeFilter, setTypeFilter] = React.useState('all')
+  const [statusFilter, setStatusFilter] = React.useState('all')
+
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+
+  const loadData = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [docsRes, recsRes] = await Promise.all([
+        provider.listDocuments({ limit: 100 }),
+        provider.listRecords({ limit: 100 }),
+      ])
+      setDocuments(docsRes.documents)
+      setRecords(recsRes.records)
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to load documents',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [provider])
+
+  React.useEffect(() => {
+    void loadData()
+  }, [loadData, revision])
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    const file = files[0]
+    setUploadError(null)
+    setUploading(true)
+    try {
+      const res = await provider.uploadDocument(file, categoryHint)
+      if (provider.mode === 'api') {
+        await provider.processDocument(res.document_id)
+      }
+      showToast(`Uploaded ${res.file_name} (${humanizeDocumentType(res.document_type)}).`)
+      await Promise.all([loadData(), refreshBadges()])
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : 'Document upload failed',
+      )
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const recordByDocId = React.useMemo(
+    () => new Map(records.map((r) => [r.document_id, r])),
+    [records],
+  )
+
+  const combinedQuery = (searchQuery || globalSearch).trim().toLowerCase()
+
+  const filteredDocs = React.useMemo(() => {
+    return documents.filter((doc) => {
+      const rec = recordByDocId.get(doc.id)
+      const extStatus = rec?.extraction_status ?? doc.extraction_status ?? doc.processing_status
+      const matchQ =
+        !combinedQuery ||
+        doc.file_name.toLowerCase().includes(combinedQuery) ||
+        (doc.record_number ?? rec?.record_number ?? '')
+          .toLowerCase()
+          .includes(combinedQuery)
+      const matchType =
+        typeFilter === 'all' || doc.document_type === typeFilter
+      const matchStatus =
+        statusFilter === 'all' ||
+        extStatus === statusFilter ||
+        doc.processing_status === statusFilter
+      return matchQ && matchType && matchStatus
+    })
+  }, [documents, recordByDocId, combinedQuery, typeFilter, statusFilter])
+
+  const filteredRecords = React.useMemo(() => {
+    return records.filter((rec) => {
+      const matchQ =
+        !combinedQuery ||
+        (rec.record_number ?? '').toLowerCase().includes(combinedQuery) ||
+        (rec.party_name ?? '').toLowerCase().includes(combinedQuery)
+      const matchType =
+        typeFilter === 'all' || rec.record_type === typeFilter
+      const matchStatus =
+        statusFilter === 'all' || rec.extraction_status === statusFilter
+      return matchQ && matchType && matchStatus
+    })
+  }, [records, combinedQuery, typeFilter, statusFilter])
+
+  return (
+    <AppShell title="Document Management" breadcrumb="Documents">
+      {/* Upload Workspace */}
+      <Card className="p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div>
+            <h2 className="font-headline text-headline-md text-on-surface">
+              Ingest Financial Document
+            </h2>
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Upload PDF, PNG, or JPEG files (max 15 MB). SHA-256 checksums
+              prevent duplicate transaction ingestion.
+            </p>
+          </div>
+          <div className="flex items-center gap-gutter-sm">
+            <label
+              htmlFor="doc-type-select"
+              className="font-label text-label-lg text-on-surface"
+            >
+              Category Hint:
+            </label>
+            <Select
+              id="doc-type-select"
+              value={categoryHint}
+              onChange={(e) => setCategoryHint(e.target.value as DocumentType)}
+            >
+              <option value="invoice">Invoice</option>
+              <option value="purchase_order">Purchase Order (PO)</option>
+              <option value="grn">Goods Receipt Note (GRN)</option>
+              <option value="bank_statement">Bank Statement</option>
+              <option value="delivery_note">Delivery Note</option>
+            </Select>
+          </div>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+          className="sr-only"
+          aria-label="Choose financial document file"
+          onChange={(e) => void handleFiles(e.target.files)}
+        />
+
+        <div
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragActive(true)
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragActive(false)
+            void handleFiles(e.dataTransfer.files)
+          }}
+          className={cn(
+            'border-2 border-dashed rounded-md bg-background p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm transition-colors duration-state-change',
+            dragActive
+              ? 'border-primary bg-info-container/20'
+              : 'border-outline-variant hover:border-primary',
+          )}
+        >
+          <div className="w-12 h-12 rounded-full bg-info-container text-on-info-container flex items-center justify-center">
+            <CloudUpload className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <p className="font-title text-title-md text-on-surface">
+            Drag and drop financial documents here
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Supported: Purchase Orders, Invoices, GRNs, Delivery Notes, Bank
+            Statements · Digital PDFs &amp; Scanned OCR
+          </p>
+          <div className="pt-gutter-xs">
+            <Button
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {uploading ? 'Uploading & Queuing...' : 'Select File to Upload'}
+              </span>
+            </Button>
+          </div>
+        </div>
+
+        {uploadError ? (
+          <div
+            role="alert"
+            className="rounded border border-danger/40 bg-danger-container/40 text-on-danger-container px-gutter-md py-gutter-sm font-body text-body-sm"
+          >
+            {uploadError}
+          </div>
+        ) : null}
+      </Card>
+
+      {loading ? (
+        <LoadingState label="Loading uploaded documents and extracted records..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => void loadData()} />
+      ) : (
+        <Card className="overflow-hidden flex flex-col">
+          {/* Tabs + Filters */}
+          <div className="px-gutter-lg pt-gutter-md border-b border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+            <div
+              className="flex items-center gap-gutter-lg"
+              role="tablist"
+              aria-label="Document views"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-uploaded"
+                aria-selected={activeTab === 'uploaded'}
+                onClick={() => setActiveTab('uploaded')}
+                className={cn(
+                  'pb-gutter-sm border-b-2 font-label text-label-lg cursor-pointer transition-colors duration-state-change',
+                  activeTab === 'uploaded'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-on-surface-variant hover:text-on-surface',
+                )}
+              >
+                Uploaded Documents ({documents.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-records"
+                aria-selected={activeTab === 'records'}
+                onClick={() => setActiveTab('records')}
+                className={cn(
+                  'pb-gutter-sm border-b-2 font-label text-label-lg cursor-pointer transition-colors duration-state-change',
+                  activeTab === 'records'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-on-surface-variant hover:text-on-surface',
+                )}
+              >
+                Extracted Financial Records ({records.length})
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-gutter-sm pb-gutter-sm">
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter filename or record no..."
+                aria-label="Filter documents"
+                className="w-52"
+              />
+              <Select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                aria-label="Filter by document category"
+              >
+                <option value="all">All Categories</option>
+                <option value="purchase_order">Purchase Order</option>
+                <option value="invoice">Invoice</option>
+                <option value="grn">GRN</option>
+                <option value="delivery_note">Delivery Note</option>
+                <option value="bank_statement">Bank Statement</option>
+              </Select>
+              <Select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter by status"
+              >
+                <option value="all">All Statuses</option>
+                <option value="verified">Verified</option>
+                <option value="extracted">Extracted</option>
+                <option value="needs_review">Needs Review</option>
+                <option value="processing">Processing</option>
+                <option value="failed">Failed</option>
+              </Select>
+            </div>
+          </div>
+
+          {/* Tab Panel 1: Uploaded Documents */}
+          <div
+            role="tabpanel"
+            aria-labelledby="tab-uploaded"
+            hidden={activeTab !== 'uploaded'}
+          >
+            {filteredDocs.length === 0 ? (
+              <div className="p-gutter-lg">
+                <EmptyState
+                  title="No matching documents"
+                  description="Adjust your search or status filter, or upload a new document above."
+                />
+              </div>
+            ) : (
+              <TableWrapper label="Uploaded documents table">
+                <Table>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>Filename &amp; SHA-256</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Record No.</TableHead>
+                      <TableHead>Uploaded Date</TableHead>
+                      <TableHead>Processing</TableHead>
+                      <TableHead>Extraction</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </tr>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredDocs.map((doc) => {
+                      const rec = recordByDocId.get(doc.id)
+                      const recNo =
+                        rec?.record_number ?? doc.record_number ?? null
+                      const extStatus =
+                        rec?.extraction_status ?? doc.extraction_status ?? 'extracted'
+                      return (
+                        <TableRow key={doc.id}>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-label text-label-lg text-on-surface">
+                                {doc.file_name}
+                              </span>
+                              <span className="font-mono text-mono-sm text-on-surface-variant">
+                                {formatShortSha(doc.sha256_checksum)}
+                                {doc.file_size_bytes
+                                  ? ` · ${formatBytes(doc.file_size_bytes)}`
+                                  : ''}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-body text-body-sm text-on-surface">
+                              {humanizeDocumentType(doc.document_type)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            {recNo ? (
+                              <span className="font-mono text-mono-md text-primary">
+                                {recNo}
+                              </span>
+                            ) : (
+                              <span className="font-mono text-mono-sm text-on-surface-variant">
+                                {doc.transaction_count
+                                  ? `${doc.transaction_count} txns extracted`
+                                  : 'Statement'}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="tabular-nums">
+                            <span className="font-body text-body-sm text-on-surface-variant">
+                              {formatDateIso(doc.uploaded_at)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={doc.processing_status} />
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={extStatus} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {doc.document_type === 'bank_statement' ? (
+                              <Link to="/reconciliation">
+                                <Button variant="outline" size="sm">
+                                  Reconcile
+                                </Button>
+                              </Link>
+                            ) : extStatus === 'needs_review' ? (
+                              <Link to={`/documents/${doc.id}/review`}>
+                                <Button size="sm">Fix Currency</Button>
+                              </Link>
+                            ) : (
+                              <Link to={`/documents/${doc.id}/review`}>
+                                <Button variant="outline" size="sm">
+                                  {extStatus === 'verified' ? 'View' : 'Review'}
+                                </Button>
+                              </Link>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </TableWrapper>
+            )}
+          </div>
+
+          {/* Tab Panel 2: Extracted Financial Records */}
+          <div
+            role="tabpanel"
+            aria-labelledby="tab-records"
+            hidden={activeTab !== 'records'}
+          >
+            {filteredRecords.length === 0 ? (
+              <div className="p-gutter-lg">
+                <EmptyState
+                  title="No extracted financial records"
+                  description="Upload and process a Purchase Order, GRN, or Invoice to populate normalized records."
+                />
+              </div>
+            ) : (
+              <TableWrapper label="Extracted financial records table">
+                <Table>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>Record Number</TableHead>
+                      <TableHead>Record Type</TableHead>
+                      <TableHead>Counterparty</TableHead>
+                      <TableHead className="text-right">Total Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                    </tr>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRecords.map((rec) => (
+                      <TableRow key={rec.id}>
+                        <TableCell>
+                          <Link
+                            to={`/documents/${rec.document_id}/review`}
+                            className="font-mono text-mono-md text-primary hover:underline"
+                          >
+                            {rec.record_number ?? rec.id.slice(0, 8)}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-body text-body-sm text-on-surface">
+                            {humanizeDocumentType(rec.record_type)}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-body text-body-sm text-on-surface">
+                            {rec.party_name ?? '—'}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {rec.currency === null ? (
+                            <span className="font-mono text-mono-sm text-warning">
+                              Currency NULL
+                            </span>
+                          ) : (
+                            <span className="font-mono text-mono-md text-on-surface">
+                              {formatMoney(rec.total_amount, rec.currency)}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={rec.extraction_status} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableWrapper>
+            )}
+          </div>
+        </Card>
+      )}
+    </AppShell>
+  )
+}
