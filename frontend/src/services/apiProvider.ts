@@ -39,6 +39,21 @@ function getBaseUrl(): string {
   )
 }
 
+async function extractApiErrorMessage(
+  res: Response,
+  fallback: string,
+): Promise<string> {
+  try {
+    const errBody = (await res.json()) as Partial<ApiErrorEnvelope>
+    if (errBody?.error?.message) {
+      return `${errBody.error.code}: ${errBody.error.message}`
+    }
+  } catch {
+    // ignore non-JSON errors
+  }
+  return fallback
+}
+
 async function requestJson<T>(
   path: string,
   init?: RequestInit,
@@ -46,16 +61,9 @@ async function requestJson<T>(
   const url = `${getBaseUrl()}${path}`
   const res = await fetch(url, init)
   if (!res.ok) {
-    let message = `Request failed (${res.status})`
-    try {
-      const errBody = (await res.json()) as Partial<ApiErrorEnvelope>
-      if (errBody?.error?.message) {
-        message = `${errBody.error.code}: ${errBody.error.message}`
-      }
-    } catch {
-      // ignore non-JSON errors
-    }
-    throw new Error(message)
+    throw new Error(
+      await extractApiErrorMessage(res, `Request failed (${res.status})`),
+    )
   }
   return (await res.json()) as T
 }
@@ -246,7 +254,12 @@ export const apiProvider: LedgerLensDataProvider = {
       `${getBaseUrl()}/reports/invoices/${invoiceRecordId}/pdf`,
     )
     if (!res.ok) {
-      throw new Error(`Failed to download PDF report (${res.status})`)
+      throw new Error(
+        await extractApiErrorMessage(
+          res,
+          `Failed to download PDF report (${res.status})`,
+        ),
+      )
     }
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)
@@ -271,10 +284,24 @@ export const apiProvider: LedgerLensDataProvider = {
       stmtDocs.map(async (doc) => {
         try {
           const ext = await apiProvider.getExtraction(doc.id)
-          return ext.bank_transactions.map((t) => ({
-            ...t,
-            source_file_name: doc.file_name,
-          }))
+          // Backend NormalizedBankTransaction serializes `payment_id` (and leaves
+          // duplicate/unreadable unpersisted rows with `payment_id: null`).
+          return ext.bank_transactions
+            .map((t): BankTransactionItem | null => {
+              const raw = t as unknown as BankTransactionItem & {
+                payment_id?: string | null
+                amount?: number | string | null
+              }
+              const resolvedId = raw.id ?? raw.payment_id
+              if (!resolvedId) return null
+              return {
+                ...raw,
+                id: resolvedId,
+                amount: Number(raw.amount ?? 0),
+                source_file_name: doc.file_name,
+              }
+            })
+            .filter((t): t is BankTransactionItem => t !== null)
         } catch {
           return [] as BankTransactionItem[]
         }
