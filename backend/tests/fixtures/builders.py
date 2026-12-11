@@ -110,6 +110,103 @@ def generate_canonical_fixtures(target_dir: Path = FIXTURES_DIR) -> dict[str, Pa
     c.drawImage(str(scan_png), 40, 450, width=500, height=210)
     c.save()
 
+    # Multi-row Bank Statement with bank metadata, opening/closing balance, debits & credits.
+    bank_multi_pdf = _write_pdf_lines(
+        target_dir / "BANK-STATEMENT-MULTI-001.pdf",
+        "FIRST NATIONAL COMMERCIAL BANK - ACCOUNT STATEMENT",
+        [
+            "Bank Name: First National Commercial Bank",
+            "Account Number: 0045123498765432",
+            "Account Holder: XYZ Components Pvt Ltd",
+            "Statement Period: 2026-12-01 to 2026-12-15",
+            "Currency: INR",
+            "Opening Balance: INR 150000.00",
+            "Closing Balance: INR 192500.00",
+            "Row 1 | 2026-12-03 | UTR-MULTI-101 | Credit | 30000.00 | Bal: 180000.00 | From: ABC Manufacturing Pvt Ltd | Ref: INV-1042 PART PAYMENT",
+            "Row 2 | 2026-12-05 | UTR-MULTI-102 | Debit | 7500.00 | Bal: 172500.00 | To: Kaveri Logistics LLP | Ref: FREIGHT CHARGES",
+            "Row 3 | 2026-12-08 | UTR-MULTI-103 | Credit | 20000.00 | Bal: 192500.00 | From: ABC MFG | Ref: SETTLEMENT BATCH 7781",
+        ],
+    )
+
+    # Bank Payment Advice / Remittance Advice.
+    payment_advice_pdf = _write_pdf_lines(
+        target_dir / "PAYMENT-ADVICE-001.pdf",
+        "ELECTRONIC PAYMENT ADVICE / REMITTANCE ADVICE",
+        [
+            "Transaction Reference: TXN-ADV-2026-509",
+            "UTR Reference: UTR-ADV-2026-509",
+            "Transaction Date: 2026-12-10",
+            "Direction: Credit",
+            "Sender: ABC Manufacturing Pvt Ltd",
+            "Receiver: XYZ Components Pvt Ltd",
+            "Currency: INR",
+            "Amount: INR 50000.00",
+            "Payment Description: NEFT Transfer towards INV-1042 balance settlement",
+            "Remittance Details: Invoice INV-1042 final tranche INR 50000.00",
+        ],
+    )
+
+    # Delivery Note / Challan.
+    delivery_note_pdf = _write_pdf_lines(
+        target_dir / "DELIVERY-NOTE-001.pdf",
+        "DELIVERY NOTE / DISPATCH CHALLAN",
+        [
+            "Delivery Note Number: DN-2026-055",
+            "PO Reference: PO-2026-041",
+            "Invoice Reference: INV-1042",
+            "Delivery Date: 2026-12-02",
+            "Supplier: XYZ Components Pvt Ltd",
+            "Recipient: ABC Manufacturing Pvt Ltd",
+            "Item: Industrial Control Module | Delivered Quantity: 100 | Unit: pcs",
+            "Total Delivered Quantity: 100",
+        ],
+    )
+
+    # Unknown / Unsupported document (non-financial HR policy memo).
+    unknown_pdf = _write_pdf_lines(
+        target_dir / "UNKNOWN-HR-MEMO.pdf",
+        "INTERNAL OFFICE MEMORANDUM",
+        [
+            "To: All Engineering Staff",
+            "From: Human Resources Department",
+            "Date: 2026-12-01",
+            "Subject: Annual Holiday Schedule and Office Maintenance Notice",
+            "Please note that the Mysuru facility will observe maintenance on Saturday.",
+            "No commercial order, invoice, or payment information is contained herein.",
+        ],
+    )
+
+    # Ambiguous document (conflicting PO and Invoice signals).
+    ambiguous_pdf = _write_pdf_lines(
+        target_dir / "AMBIGUOUS-PO-INV.pdf",
+        "PURCHASE ORDER / PROFORMA TAX INVOICE DRAFT",
+        [
+            "Reference No: DOC-AMB-771",
+            "PO Number / Invoice Number: AMB-771",
+            "Date: 2026-12-04",
+            "Party A: ABC Manufacturing Pvt Ltd",
+            "Party B: XYZ Components Pvt Ltd",
+            "Note: Draft combined order and proforma billing confirmation.",
+        ],
+    )
+
+    # Poor-quality scanned document (low contrast / noisy PNG).
+    poor_scan_png = target_dir / "INV-POOR-SCAN.png"
+    poor_img = Image.new("RGB", (900, 320), (235, 235, 235))
+    poor_draw = ImageDraw.Draw(poor_img)
+    poor_font = ImageFont.load_default(size=18)
+    poor_lines = [
+        "INVOICE NO: INV-3099",
+        "DATE: 2026-12-09",
+        "BUYER: ABC Manufacturing",
+        "TOTAL: [BLURRED]",
+    ]
+    py = 25
+    for line in poor_lines:
+        poor_draw.text((30, py), line, fill=(115, 115, 115), font=poor_font)
+        py += 55
+    poor_img.save(poor_scan_png)
+
     return {
         "po_pdf": po_pdf,
         "grn_pdf": grn_pdf,
@@ -117,6 +214,12 @@ def generate_canonical_fixtures(target_dir: Path = FIXTURES_DIR) -> dict[str, Pa
         "bank_pdf": bank_pdf,
         "scan_png": scan_png,
         "scanned_pdf": scanned_pdf,
+        "bank_multi_pdf": bank_multi_pdf,
+        "payment_advice_pdf": payment_advice_pdf,
+        "delivery_note_pdf": delivery_note_pdf,
+        "unknown_pdf": unknown_pdf,
+        "ambiguous_pdf": ambiguous_pdf,
+        "poor_scan_png": poor_scan_png,
     }
 
 

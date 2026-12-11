@@ -273,6 +273,8 @@ export const apiProvider: LedgerLensDataProvider = {
           const ext = await apiProvider.getExtraction(doc.id)
           return ext.bank_transactions.map((t) => ({
             ...t,
+            id: t.id ?? t.payment_id ?? `${doc.id}-${t.source_row_number ?? 0}`,
+            amount: Number(t.amount ?? 0),
             source_file_name: doc.file_name,
           }))
         } catch {

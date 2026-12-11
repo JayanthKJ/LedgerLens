@@ -24,7 +24,7 @@ from app.schemas.documents import (
     DocumentProcessResponse,
     DocumentUploadResponse,
 )
-from app.services.extraction import GeminiConfig, StructuredLLMClient
+from app.services.extraction import ClassificationConfig, GeminiConfig, StructuredLLMClient
 from app.services.orchestration import (
     execute_document_processing,
     get_document_extraction_payload,
@@ -81,17 +81,38 @@ def list_all_documents(
         limit=limit,
         offset=offset,
     )
-    return DocumentListResponse(
-        documents=[
+    items: list[DocumentListItem] = []
+    for doc in rows:
+        ext_status: Optional[str] = None
+        if doc.processing_status == "failed":
+            ext_status = "failed"
+        elif doc.financial_records:
+            if any(r.extraction_status == "needs_review" for r in doc.financial_records):
+                ext_status = "needs_review"
+            elif all(r.extraction_status == "verified" for r in doc.financial_records):
+                ext_status = "verified"
+            else:
+                ext_status = doc.financial_records[0].extraction_status
+        elif doc.extraction is not None:
+            ext_status = doc.extraction.extraction_status
+
+        items.append(
             DocumentListItem(
                 id=doc.id,
                 file_name=doc.original_filename,
                 document_type=doc.document_type,
                 processing_status=doc.processing_status,
                 uploaded_at=doc.uploaded_at,
+                sha256_checksum=doc.sha256_checksum,
+                file_size_bytes=doc.file_size_bytes,
+                extraction_status=ext_status,
+                transaction_count=len(doc.bank_transactions),
+                error_message=doc.error_message,
             )
-            for doc in rows
-        ],
+        )
+
+    return DocumentListResponse(
+        documents=items,
         total=total,
     )
 
@@ -149,12 +170,19 @@ def trigger_document_processing(
         api_key=settings.gemini_api_key,
         model=settings.gemini_model,
     )
+    classification_cfg = ClassificationConfig(
+        confidence_threshold=settings.classification_confidence_threshold,
+        ambiguity_margin=settings.classification_ambiguity_margin,
+        min_extraction_confidence=settings.classification_min_extraction_confidence,
+        ocr_confidence_threshold=settings.classification_ocr_confidence_threshold,
+    )
     background_tasks.add_task(
         execute_document_processing,
         doc.id,
         session_factory=session_factory,
         llm_client=llm_client,
         gemini_config=gemini_cfg,
+        classification_config=classification_cfg,
     )
     return DocumentProcessResponse(
         document_id=doc.id,

@@ -52,35 +52,89 @@ export function DocumentManagement() {
     'uploaded',
   )
   const [categoryHint, setCategoryHint] =
-    React.useState<DocumentType>('invoice')
+    React.useState<DocumentType | 'auto'>('auto')
   const [searchQuery, setSearchQuery] = React.useState('')
   const [typeFilter, setTypeFilter] = React.useState('all')
   const [statusFilter, setStatusFilter] = React.useState('all')
+  const [retryingId, setRetryingId] = React.useState<string | null>(null)
 
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const prevStatusesRef = React.useRef<Record<string, string>>({})
 
-  const loadData = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [docsRes, recsRes] = await Promise.all([
-        provider.listDocuments({ limit: 100 }),
-        provider.listRecords({ limit: 100 }),
-      ])
-      setDocuments(docsRes.documents)
-      setRecords(recsRes.records)
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to load documents',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [provider])
+  const loadData = React.useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true)
+        setError(null)
+      }
+      try {
+        const [docsRes, recsRes] = await Promise.all([
+          provider.listDocuments({ limit: 100 }),
+          provider.listRecords({ limit: 100 }),
+        ])
+        const prevMap = prevStatusesRef.current
+        const nextMap: Record<string, string> = {}
+        let newlyCompleted = false
+        for (const d of docsRes.documents) {
+          nextMap[d.id] = d.processing_status
+          const prev = prevMap[d.id]
+          if (
+            prev &&
+            (prev === 'uploaded' || prev === 'queued' || prev === 'processing') &&
+            (d.processing_status === 'processed' || d.processing_status === 'failed')
+          ) {
+            newlyCompleted = true
+            showToast(
+              d.processing_status === 'processed'
+                ? `Processed ${d.file_name} (${humanizeDocumentType(d.document_type)}).`
+                : `Processing failed for ${d.file_name}.`,
+            )
+          }
+        }
+        prevStatusesRef.current = nextMap
+        setDocuments(docsRes.documents)
+        setRecords(recsRes.records)
+        if (newlyCompleted) {
+          void refreshBadges()
+        }
+      } catch (err) {
+        if (!silent) {
+          setError(
+            err instanceof Error ? err.message : 'Failed to load documents',
+          )
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false)
+        }
+      }
+    },
+    [provider, refreshBadges, showToast],
+  )
 
   React.useEffect(() => {
     void loadData()
   }, [loadData, revision])
+
+  const hasInFlightDocs = React.useMemo(
+    () =>
+      provider.mode === 'api' &&
+      documents.some(
+        (d) =>
+          d.processing_status === 'uploaded' ||
+          d.processing_status === 'queued' ||
+          d.processing_status === 'processing',
+      ),
+    [provider.mode, documents],
+  )
+
+  React.useEffect(() => {
+    if (!hasInFlightDocs) return
+    const timer = window.setInterval(() => {
+      void loadData(true)
+    }, 1500)
+    return () => window.clearInterval(timer)
+  }, [hasInFlightDocs, loadData])
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -88,12 +142,17 @@ export function DocumentManagement() {
     setUploadError(null)
     setUploading(true)
     try {
-      const res = await provider.uploadDocument(file, categoryHint)
+      const res = await provider.uploadDocument(
+        file,
+        categoryHint === 'auto' ? undefined : categoryHint,
+      )
       if (provider.mode === 'api') {
         await provider.processDocument(res.document_id)
+        showToast(`Uploaded ${res.file_name} — processing with OCR & Gemini...`)
+      } else {
+        showToast(`Uploaded ${res.file_name} (${humanizeDocumentType(res.document_type)}).`)
       }
-      showToast(`Uploaded ${res.file_name} (${humanizeDocumentType(res.document_type)}).`)
-      await Promise.all([loadData(), refreshBadges()])
+      await Promise.all([loadData(true), refreshBadges()])
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : 'Document upload failed',
@@ -101,6 +160,22 @@ export function DocumentManagement() {
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleRetryProcess = async (docId: string, fileName: string) => {
+    setUploadError(null)
+    setRetryingId(docId)
+    try {
+      await provider.processDocument(docId)
+      showToast(`Queued ${fileName} for processing...`)
+      await loadData(true)
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : 'Failed to trigger processing',
+      )
+    } finally {
+      setRetryingId(null)
     }
   }
 
@@ -169,13 +244,15 @@ export function DocumentManagement() {
             <Select
               id="doc-type-select"
               value={categoryHint}
-              onChange={(e) => setCategoryHint(e.target.value as DocumentType)}
+              onChange={(e) => setCategoryHint(e.target.value as DocumentType | 'auto')}
             >
-              <option value="invoice">Invoice</option>
+              <option value="auto">Auto-Detect (Recommended)</option>
               <option value="purchase_order">Purchase Order (PO)</option>
               <option value="grn">Goods Receipt Note (GRN)</option>
-              <option value="bank_statement">Bank Statement</option>
+              <option value="invoice">Invoice</option>
               <option value="delivery_note">Delivery Note</option>
+              <option value="bank_statement">Bank Statement</option>
+              <option value="payment_receipt">Payment Advice / Receipt</option>
             </Select>
           </div>
         </div>
@@ -305,6 +382,8 @@ export function DocumentManagement() {
                 <option value="grn">GRN</option>
                 <option value="delivery_note">Delivery Note</option>
                 <option value="bank_statement">Bank Statement</option>
+                <option value="payment_receipt">Payment Advice</option>
+                <option value="other">Unknown / Other</option>
               </Select>
               <Select
                 value={statusFilter}
@@ -354,7 +433,17 @@ export function DocumentManagement() {
                       const recNo =
                         rec?.record_number ?? doc.record_number ?? null
                       const extStatus =
-                        rec?.extraction_status ?? doc.extraction_status ?? 'extracted'
+                        rec?.extraction_status ??
+                        doc.extraction_status ??
+                        (doc.processing_status === 'failed'
+                          ? 'failed'
+                          : doc.processing_status === 'processed'
+                            ? 'extracted'
+                            : doc.processing_status)
+                      const isInFlight =
+                        doc.processing_status === 'uploaded' ||
+                        doc.processing_status === 'queued' ||
+                        doc.processing_status === 'processing'
                       return (
                         <TableRow key={doc.id}>
                           <TableCell>
@@ -382,9 +471,12 @@ export function DocumentManagement() {
                               </span>
                             ) : (
                               <span className="font-mono text-mono-sm text-on-surface-variant">
-                                {doc.transaction_count
-                                  ? `${doc.transaction_count} txns extracted`
-                                  : 'Statement'}
+                                {doc.document_type === 'bank_statement' ||
+                                doc.document_type === 'payment_receipt'
+                                  ? doc.transaction_count
+                                    ? `${doc.transaction_count} txns extracted`
+                                    : 'Banking'
+                                  : 'Unclassified'}
                               </span>
                             )}
                           </TableCell>
@@ -400,15 +492,40 @@ export function DocumentManagement() {
                             <StatusBadge status={extStatus} />
                           </TableCell>
                           <TableCell className="text-right">
-                            {doc.document_type === 'bank_statement' ? (
-                              <Link to="/reconciliation">
+                            {doc.processing_status === 'failed' ||
+                            doc.processing_status === 'uploaded' ? (
+                              <Button
+                                size="sm"
+                                variant={
+                                  doc.processing_status === 'failed'
+                                    ? 'primary'
+                                    : 'outline'
+                                }
+                                disabled={retryingId === doc.id}
+                                onClick={() =>
+                                  void handleRetryProcess(doc.id, doc.file_name)
+                                }
+                              >
+                                {retryingId === doc.id
+                                  ? 'Queuing...'
+                                  : doc.processing_status === 'failed'
+                                    ? 'Retry'
+                                    : 'Process'}
+                              </Button>
+                            ) : isInFlight ? (
+                              <span className="font-body text-body-sm text-on-surface-variant">
+                                Updating...
+                              </span>
+                            ) : doc.document_type === 'bank_statement' ||
+                            doc.document_type === 'payment_receipt' ? (
+                              <Link to={`/documents/${doc.id}/review`}>
                                 <Button variant="outline" size="sm">
-                                  Reconcile
+                                  Inspect
                                 </Button>
                               </Link>
                             ) : extStatus === 'needs_review' ? (
                               <Link to={`/documents/${doc.id}/review`}>
-                                <Button size="sm">Fix Currency</Button>
+                                <Button size="sm">Review</Button>
                               </Link>
                             ) : (
                               <Link to={`/documents/${doc.id}/review`}>

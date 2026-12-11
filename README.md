@@ -8,7 +8,7 @@ LedgerLens connects scattered B2B financial documents (purchase orders, goods re
 
 ### Implemented Modules (MVP)
 - `backend/app/services/document_processing/`: SHA-256 duplicate-file checksums, magic-byte MIME validation (`PDF`, `PNG`, `JPEG`), digital PDF text extraction (`pypdf`), and scanned-page fallback rendering + OCR (`pypdfium2` + `RapidOCR` + `Pillow`).
-- `backend/app/services/extraction/`: `google-genai` structured extraction (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) with `429`/`503` exponential backoff, offline `MockGeminiClient`, Pydantic normalization (`Decimal` money, nullable `currency`), `field_evidence` tracking, anti-hallucination checks, and human correction history preservation.
+- `backend/app/services/extraction/`: Two-stage Document Intelligence pipeline — dedicated pre-extraction document classification (`classify_document`) followed by type-specific `google-genai` structured extraction (`PurchaseOrder`, `GRN`, `Invoice`, `BankStatement`, `PaymentAdvice`, `DeliveryNote`, `Unknown`) with `429`/`503` exponential backoff, configurable confidence/ambiguity thresholds (`CLASSIFICATION_CONFIDENCE_THRESHOLD`, `CLASSIFICATION_AMBIGUITY_MARGIN`, `CLASSIFICATION_MIN_EXTRACTION_CONFIDENCE`, `CLASSIFICATION_OCR_CONFIDENCE_THRESHOLD`), offline `MockGeminiClient`, Pydantic discriminated-union validation, `field_evidence` tracking, anti-hallucination checks, and human correction history preservation.
 - `backend/app/services/record_linking/`: RapidFuzz party normalization and candidate link generation strictly for `po_to_invoice`, `po_to_grn`, and `invoice_to_delivery`, plus `missing_document` / `amount_mismatch` discrepancy detection.
 - `backend/app/services/reconciliation/`: Exact-reference auto-confirmation (all 9 deterministic guards on `reference_text`, using `external_reference` for transaction ID/deduplication), fuzzy/context candidate matching, evidence-only split-payment support, deterministic `Decimal` balance summaries, and transactional verification state transitions.
 - `backend/app/`: FastAPI application (`app.main:app`), REST routes (`/api/v1/*`), SQLAlchemy models, orchestration/reporting services, and Alembic initial migration (`backend/migrations/versions/20261210_0001_initial_schema.py`).
@@ -47,6 +47,10 @@ Root `.env` variables:
 - `FRONTEND_URL` — Allowed CORS origin for the frontend application (default `http://localhost:5173`).
 - `CORS_ORIGINS` — Optional comma-separated list of additional CORS origins.
 - `AUTO_CONFIRM_EXACT_REFERENCE` — Whether exact-reference matches auto-confirm (`true`/`false`).
+- `CLASSIFICATION_CONFIDENCE_THRESHOLD` — Minimum classification confidence (`0.75`) before requiring human review.
+- `CLASSIFICATION_AMBIGUITY_MARGIN` — Minimum score gap (`0.15`) between top two candidate document types before flagging ambiguity.
+- `CLASSIFICATION_MIN_EXTRACTION_CONFIDENCE` — Minimum confidence (`0.50`) required to invoke type-specific extraction.
+- `CLASSIFICATION_OCR_CONFIDENCE_THRESHOLD` — Minimum mean OCR confidence (`0.60`) before flagging low-quality scans for review.
 
 Frontend `frontend\.env` variables:
 - `VITE_DATA_MODE` — Set to `api` to talk to the local FastAPI backend, or `mock` to run with frontend mock data.
@@ -159,9 +163,9 @@ python backend\scripts\test_gemini_extraction.py
 - **Canonical dataset note:** `sample_data/source_documents/` currently contains `.gitkeep` placeholders awaiting Team Member 4's generated PDFs/images, and `sample_data/expected_outputs/expected_extraction.json` omits `"currency": "INR"` on `GRN-2026-088.pdf` (present in `source_truth.json`). Use `sample_data/expected_outputs/` strictly as test ground truth—never feed expected-output JSON into OCR.
 
 ## Verification Status
-- **Offline test suite:** Passed (`21 passed, 0 failed, 0 skipped` via `python -m pytest backend\tests -v` using `MockGeminiClient` and local `RapidOCR`).
+- **Offline test suite:** Passed (`71 passed, 0 failed, 0 skipped` via `python -m pytest backend\tests -v` using `MockGeminiClient`, local `RapidOCR`, and isolated PostgreSQL).
 - **Live PostgreSQL smoke test:** Passed against the configured Neon PostgreSQL database via `python backend\scripts\test_postgres_connection.py` (strictly read-only `SELECT version(), current_database(), current_user;`; no credentials or connection strings stored).
-- **Live Gemini extraction smoke test:** Passed against the Gemini API using `GEMINI_MODEL=gemini-3.5-flash-lite` via `python backend\scripts\test_gemini_extraction.py` with Pydantic schema validation (no API keys stored).
+- **Live Gemini classification & extraction smoke test:** Passed against the Gemini API using `GEMINI_MODEL=gemini-3.5-flash-lite` via `python backend\scripts\test_gemini_extraction.py` across PO, GRN, multi-row Bank Statement, and Unknown fixtures with Pydantic schema validation (no API keys stored).
 
 ## Current Limitations
 - `sample_data/source_documents/` currently contains `.gitkeep` placeholders awaiting generated sample PDFs/images.

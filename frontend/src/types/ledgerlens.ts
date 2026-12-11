@@ -108,6 +108,7 @@ export interface DocumentListItem {
   record_number?: string | null
   extraction_status?: ExtractionStatus | null
   transaction_count?: number
+  error_message?: string | null
 }
 
 export interface DocumentListResponse {
@@ -165,8 +166,10 @@ export interface ExtractedFieldsPayload {
 
 export interface BankTransactionItem {
   id: string
+  payment_id?: string
   document_id: string
   source_file_name?: string
+  source_file?: string | null
   external_reference: string | null
   transaction_date: string | null
   amount: number
@@ -176,14 +179,160 @@ export interface BankTransactionItem {
   receiver_name: string | null
   reference_text: string | null
   source_row_number: number | null
+  extraction_status?: ExtractionStatus
+  validation_warnings?: string[]
+  field_evidence?: FieldEvidence[]
 }
+
+export interface ClassificationCandidate {
+  document_type: DocumentType | string
+  confidence: number
+  rationale?: string | null
+}
+
+export interface PurchaseOrderExtractedData {
+  schema_type: 'purchase_order'
+  po_number: string | null
+  po_date: string | null
+  buyer: string | null
+  seller: string | null
+  currency: string | null
+  line_items: Array<{
+    description: string
+    ordered_quantity: string | number | null
+    unit_price: string | number | null
+    line_total: string | number | null
+  }>
+  subtotal: string | number | null
+  tax_amount: string | number | null
+  tax_information: string | null
+  total_amount: string | number | null
+  delivery_terms: string | null
+}
+
+export interface GRNExtractedData {
+  schema_type: 'grn'
+  grn_number: string | null
+  associated_po_reference: string | null
+  supplier: string | null
+  buyer: string | null
+  receipt_date: string | null
+  currency: string | null
+  line_items: Array<{
+    description: string
+    received_quantity: string | number | null
+    accepted_quantity: string | number | null
+    rejected_quantity: string | number | null
+    unit?: string | null
+  }>
+}
+
+export interface InvoiceExtractedData {
+  schema_type: 'invoice'
+  invoice_number: string | null
+  invoice_date: string | null
+  due_date: string | null
+  po_reference: string | null
+  buyer: string | null
+  seller: string | null
+  currency: string | null
+  line_items: Array<{
+    description: string
+    quantity: string | number | null
+    unit_price: string | number | null
+    line_total: string | number | null
+  }>
+  subtotal: string | number | null
+  tax_amount: string | number | null
+  tax_details: string | null
+  total_amount: string | number | null
+}
+
+export interface BankStatementTransactionRow {
+  row_number: number | null
+  transaction_date: string | null
+  description: string | null
+  debit_amount: string | number | null
+  credit_amount: string | number | null
+  balance: string | number | null
+  transaction_reference: string | null
+  sender_name: string | null
+  receiver_name: string | null
+  currency: string | null
+}
+
+export interface BankStatementExtractedData {
+  schema_type: 'bank_statement'
+  bank_name: string | null
+  account_identification: string | null
+  account_holder: string | null
+  statement_period: string | null
+  currency: string | null
+  opening_balance: string | number | null
+  closing_balance: string | number | null
+  transactions: BankStatementTransactionRow[]
+}
+
+export interface PaymentAdviceExtractedData {
+  schema_type: 'payment_advice'
+  transaction_reference: string | null
+  transaction_date: string | null
+  sender: string | null
+  receiver: string | null
+  amount: string | number | null
+  currency: string | null
+  direction: PaymentDirection
+  utr_reference: string | null
+  payment_description: string | null
+  remittance_details: string | null
+}
+
+export interface DeliveryNoteExtractedData {
+  schema_type: 'delivery_note'
+  delivery_note_number: string | null
+  po_reference: string | null
+  invoice_reference: string | null
+  delivery_date: string | null
+  supplier: string | null
+  recipient: string | null
+  delivered_quantities: string | number | null
+  currency: string | null
+  line_items: Array<{
+    description: string
+    delivered_quantity: string | number | null
+    unit?: string | null
+  }>
+}
+
+export interface UnknownDocumentExtractedData {
+  schema_type: 'unknown'
+  reason: string
+  detected_summary?: string | null
+  candidate_types: ClassificationCandidate[]
+}
+
+export type ExtractedData =
+  | PurchaseOrderExtractedData
+  | GRNExtractedData
+  | InvoiceExtractedData
+  | BankStatementExtractedData
+  | PaymentAdviceExtractedData
+  | DeliveryNoteExtractedData
+  | UnknownDocumentExtractedData
 
 export interface DocumentExtractionResponse {
   document_id: string | null
   document_type: DocumentType | string
+  classification_confidence?: number | null
+  classification_evidence?: string[]
+  candidate_types?: ClassificationCandidate[]
   extraction_status: ExtractionStatus
+  extracted_data?: ExtractedData | null
   extracted_fields: ExtractedFieldsPayload | null
   field_evidence: FieldEvidence[]
+  validation_errors?: string[]
+  requires_review?: boolean
+  warnings?: string[]
   records: Record<string, unknown>[]
   bank_transactions: BankTransactionItem[]
 }
