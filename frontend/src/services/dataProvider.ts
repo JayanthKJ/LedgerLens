@@ -12,6 +12,7 @@ import type {
   DocumentUploadResponse,
   FieldCorrectionRequest,
   HealthResponse,
+  InvoiceHistoryResponse,
   InvoiceReconciliationResponse,
   LinkReviewRequest,
   LinkSuggestionsResponse,
@@ -94,6 +95,13 @@ export interface LedgerLensDataProvider {
     matchId: string,
     payload?: VerificationActionRequest,
   ): Promise<VerificationActionResponse>
+  reverseMatch(
+    matchId: string,
+    payload?: VerificationActionRequest,
+  ): Promise<VerificationActionResponse>
+  getInvoiceHistory(
+    invoiceRecordId: string,
+  ): Promise<InvoiceHistoryResponse>
 
   listDiscrepancies(filters?: {
     status?: string

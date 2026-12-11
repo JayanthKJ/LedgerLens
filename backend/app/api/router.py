@@ -10,6 +10,7 @@ from app.api.routes import (
     documents,
     health,
     links,
+    payments,
     reconciliation,
     records,
     reports,
@@ -20,6 +21,7 @@ api_v1_router = APIRouter()
 api_v1_router.include_router(health.router)
 api_v1_router.include_router(documents.router)
 api_v1_router.include_router(records.router)
+api_v1_router.include_router(payments.router)
 api_v1_router.include_router(links.router)
 api_v1_router.include_router(reconciliation.router)
 api_v1_router.include_router(verification.router)

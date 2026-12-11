@@ -22,6 +22,7 @@ from .gemini_client import (
 )
 from .prompts import build_typed_extraction_prompt
 from .schemas import (
+    AdjustmentNoteExtractedData,
     BankStatementExtractedData,
     BankStatementTransactionRow,
     DeliveryNoteExtractedData,
@@ -34,6 +35,8 @@ from .schemas import (
     GRNExtractedData,
     GRNLineItem,
     GeminiBankStatementPayload,
+    GeminiCreditNotePayload,
+    GeminiDebitNotePayload,
     GeminiDeliveryNotePayload,
     GeminiExtractionPayload,
     GeminiGRNPayload,
@@ -60,6 +63,8 @@ TYPE_EXTRACTION_SCHEMAS: dict[DocumentType, type[BaseModel]] = {
     "bank_statement": GeminiBankStatementPayload,
     "payment_receipt": GeminiPaymentAdvicePayload,
     "delivery_note": GeminiDeliveryNotePayload,
+    "credit_note": GeminiCreditNotePayload,
+    "debit_note": GeminiDebitNotePayload,
 }
 
 
@@ -229,6 +234,54 @@ def _normalize_purchase_order(
     return extracted_data, [record], evidence, errors
 
 
+def _normalize_adjustment_note(
+    payload: Union[GeminiCreditNotePayload, GeminiDebitNotePayload],
+    *,
+    raw_text: str,
+) -> tuple[AdjustmentNoteExtractedData, list[FieldEvidence], list[str]]:
+    """Normalize Credit Note or Debit Note payload uniformly without creating invoice records."""
+    errors: list[str] = []
+    evidence = _convert_evidence(payload.field_evidence, default_row=1)
+    is_credit = isinstance(payload, GeminiCreditNotePayload)
+    note_type = "credit_note" if is_credit else "debit_note"
+    raw_num = payload.credit_note_number if is_credit else payload.debit_note_number
+
+    extracted_data = AdjustmentNoteExtractedData(
+        schema_type=note_type,
+        adjustment_number=_clean_str(raw_num),
+        invoice_reference=_clean_str(payload.invoice_reference),
+        adjustment_date=payload.adjustment_date,
+        buyer=_clean_str(payload.buyer),
+        seller=_clean_str(payload.seller),
+        currency=payload.currency,
+        amount=payload.amount,
+        reason=_clean_str(payload.reason),
+    )
+
+    label = "Credit Note" if is_credit else "Debit Note"
+    if not extracted_data.adjustment_number:
+        errors.append(f"Missing required adjustment number on {label}.")
+    if not extracted_data.invoice_reference:
+        errors.append(f"Missing invoice_reference on {label}.")
+    if extracted_data.currency is None:
+        errors.append(f"Currency is absent or unreadable on {label}; review required.")
+    if extracted_data.amount is None or extracted_data.amount <= Decimal("0.00"):
+        errors.append(f"Adjustment amount is absent, unreadable, or non-positive on {label}.")
+
+    if extracted_data.adjustment_number and not _token_present_in_source(
+        extracted_data.adjustment_number, raw_text
+    ):
+        errors.append(
+            f"Extracted adjustment_number '{extracted_data.adjustment_number}' could not be verified in source text."
+        )
+    if extracted_data.amount is not None and not _decimal_token_present(extracted_data.amount, raw_text):
+        errors.append(
+            f"Extracted adjustment amount '{extracted_data.amount}' could not be verified in source text."
+        )
+
+    return extracted_data, evidence, errors
+
+
 def _normalize_grn(
     payload: GeminiGRNPayload,
     *,
@@ -336,6 +389,54 @@ def _normalize_grn(
         validation_warnings=list(errors),
     )
     return extracted_data, [record], evidence, errors
+
+
+def _normalize_adjustment_note(
+    payload: Union[GeminiCreditNotePayload, GeminiDebitNotePayload],
+    *,
+    raw_text: str,
+) -> tuple[AdjustmentNoteExtractedData, list[FieldEvidence], list[str]]:
+    """Normalize Credit Note or Debit Note payload uniformly without creating invoice records."""
+    errors: list[str] = []
+    evidence = _convert_evidence(payload.field_evidence, default_row=1)
+    is_credit = isinstance(payload, GeminiCreditNotePayload)
+    note_type = "credit_note" if is_credit else "debit_note"
+    raw_num = payload.credit_note_number if is_credit else payload.debit_note_number
+
+    extracted_data = AdjustmentNoteExtractedData(
+        schema_type=note_type,
+        adjustment_number=_clean_str(raw_num),
+        invoice_reference=_clean_str(payload.invoice_reference),
+        adjustment_date=payload.adjustment_date,
+        buyer=_clean_str(payload.buyer),
+        seller=_clean_str(payload.seller),
+        currency=payload.currency,
+        amount=payload.amount,
+        reason=_clean_str(payload.reason),
+    )
+
+    label = "Credit Note" if is_credit else "Debit Note"
+    if not extracted_data.adjustment_number:
+        errors.append(f"Missing required adjustment number on {label}.")
+    if not extracted_data.invoice_reference:
+        errors.append(f"Missing invoice_reference on {label}.")
+    if extracted_data.currency is None:
+        errors.append(f"Currency is absent or unreadable on {label}; review required.")
+    if extracted_data.amount is None or extracted_data.amount <= Decimal("0.00"):
+        errors.append(f"Adjustment amount is absent, unreadable, or non-positive on {label}.")
+
+    if extracted_data.adjustment_number and not _token_present_in_source(
+        extracted_data.adjustment_number, raw_text
+    ):
+        errors.append(
+            f"Extracted adjustment_number '{extracted_data.adjustment_number}' could not be verified in source text."
+        )
+    if extracted_data.amount is not None and not _decimal_token_present(extracted_data.amount, raw_text):
+        errors.append(
+            f"Extracted adjustment amount '{extracted_data.amount}' could not be verified in source text."
+        )
+
+    return extracted_data, evidence, errors
 
 
 def _normalize_invoice(
@@ -447,6 +548,54 @@ def _normalize_invoice(
         validation_warnings=list(errors),
     )
     return extracted_data, [record], evidence, errors
+
+
+def _normalize_adjustment_note(
+    payload: Union[GeminiCreditNotePayload, GeminiDebitNotePayload],
+    *,
+    raw_text: str,
+) -> tuple[AdjustmentNoteExtractedData, list[FieldEvidence], list[str]]:
+    """Normalize Credit Note or Debit Note payload uniformly without creating invoice records."""
+    errors: list[str] = []
+    evidence = _convert_evidence(payload.field_evidence, default_row=1)
+    is_credit = isinstance(payload, GeminiCreditNotePayload)
+    note_type = "credit_note" if is_credit else "debit_note"
+    raw_num = payload.credit_note_number if is_credit else payload.debit_note_number
+
+    extracted_data = AdjustmentNoteExtractedData(
+        schema_type=note_type,
+        adjustment_number=_clean_str(raw_num),
+        invoice_reference=_clean_str(payload.invoice_reference),
+        adjustment_date=payload.adjustment_date,
+        buyer=_clean_str(payload.buyer),
+        seller=_clean_str(payload.seller),
+        currency=payload.currency,
+        amount=payload.amount,
+        reason=_clean_str(payload.reason),
+    )
+
+    label = "Credit Note" if is_credit else "Debit Note"
+    if not extracted_data.adjustment_number:
+        errors.append(f"Missing required adjustment number on {label}.")
+    if not extracted_data.invoice_reference:
+        errors.append(f"Missing invoice_reference on {label}.")
+    if extracted_data.currency is None:
+        errors.append(f"Currency is absent or unreadable on {label}; review required.")
+    if extracted_data.amount is None or extracted_data.amount <= Decimal("0.00"):
+        errors.append(f"Adjustment amount is absent, unreadable, or non-positive on {label}.")
+
+    if extracted_data.adjustment_number and not _token_present_in_source(
+        extracted_data.adjustment_number, raw_text
+    ):
+        errors.append(
+            f"Extracted adjustment_number '{extracted_data.adjustment_number}' could not be verified in source text."
+        )
+    if extracted_data.amount is not None and not _decimal_token_present(extracted_data.amount, raw_text):
+        errors.append(
+            f"Extracted adjustment amount '{extracted_data.amount}' could not be verified in source text."
+        )
+
+    return extracted_data, evidence, errors
 
 
 def _normalize_bank_statement(
@@ -707,6 +856,54 @@ def _normalize_delivery_note(
     return extracted_data, [record], evidence, errors
 
 
+def _normalize_adjustment_note(
+    payload: Union[GeminiCreditNotePayload, GeminiDebitNotePayload],
+    *,
+    raw_text: str,
+) -> tuple[AdjustmentNoteExtractedData, list[FieldEvidence], list[str]]:
+    """Normalize Credit Note or Debit Note payload uniformly without creating invoice records."""
+    errors: list[str] = []
+    evidence = _convert_evidence(payload.field_evidence, default_row=1)
+    is_credit = isinstance(payload, GeminiCreditNotePayload)
+    note_type = "credit_note" if is_credit else "debit_note"
+    raw_num = payload.credit_note_number if is_credit else payload.debit_note_number
+
+    extracted_data = AdjustmentNoteExtractedData(
+        schema_type=note_type,
+        adjustment_number=_clean_str(raw_num),
+        invoice_reference=_clean_str(payload.invoice_reference),
+        adjustment_date=payload.adjustment_date,
+        buyer=_clean_str(payload.buyer),
+        seller=_clean_str(payload.seller),
+        currency=payload.currency,
+        amount=payload.amount,
+        reason=_clean_str(payload.reason),
+    )
+
+    label = "Credit Note" if is_credit else "Debit Note"
+    if not extracted_data.adjustment_number:
+        errors.append(f"Missing required adjustment number on {label}.")
+    if not extracted_data.invoice_reference:
+        errors.append(f"Missing invoice_reference on {label}.")
+    if extracted_data.currency is None:
+        errors.append(f"Currency is absent or unreadable on {label}; review required.")
+    if extracted_data.amount is None or extracted_data.amount <= Decimal("0.00"):
+        errors.append(f"Adjustment amount is absent, unreadable, or non-positive on {label}.")
+
+    if extracted_data.adjustment_number and not _token_present_in_source(
+        extracted_data.adjustment_number, raw_text
+    ):
+        errors.append(
+            f"Extracted adjustment_number '{extracted_data.adjustment_number}' could not be verified in source text."
+        )
+    if extracted_data.amount is not None and not _decimal_token_present(extracted_data.amount, raw_text):
+        errors.append(
+            f"Extracted adjustment amount '{extracted_data.amount}' could not be verified in source text."
+        )
+
+    return extracted_data, evidence, errors
+
+
 def _convert_legacy_payload(
     parsed: GeminiExtractionPayload,
     *,
@@ -958,6 +1155,10 @@ def _infer_payload_type(raw_obj: dict[str, Any], hint: Optional[DocumentType]) -
         return "bank_statement"
     if "utr_reference" in raw_obj or "payment_description" in raw_obj or "remittance_details" in raw_obj:
         return "payment_receipt"
+    if "credit_note_number" in raw_obj:
+        return "credit_note"
+    if "debit_note_number" in raw_obj:
+        return "debit_note"
     if "delivery_note_number" in raw_obj:
         return "delivery_note"
     return None
@@ -1119,6 +1320,11 @@ def validate_extraction_payload(
                 typed_payload,
                 document_id=document_id,
                 source_file=source_file,
+                raw_text=raw_text,
+            )
+        elif isinstance(typed_payload, (GeminiCreditNotePayload, GeminiDebitNotePayload)):
+            extracted_data, all_evidence, val_errors = _normalize_adjustment_note(
+                typed_payload,
                 raw_text=raw_text,
             )
         else:  # pragma: no cover
@@ -1404,6 +1610,9 @@ def apply_field_corrections(
         }
     )
     updated_data["corrections"] = history
+    existing_corrected = set(updated_data.get("corrected_fields") or [])
+    existing_corrected.update(changed_fields.keys())
+    updated_data["corrected_fields"] = sorted(existing_corrected)
     patch["extraction_data"] = updated_data
     requested_status = corrections.get("extraction_status")
     patch["extraction_status"] = (

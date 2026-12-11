@@ -9,13 +9,17 @@ from .balances import (
     confirmed_allocated_for_invoice,
     confirmed_allocated_for_payment,
     pending_allocated_for_invoice,
+    summarize_confirmed_adjustments,
     validate_allocation_limits,
 )
 from .matcher import reconcile_payments
 from .schemas import (
+    AdjustmentType,
+    AllocationMethod,
     DiscrepancySeverity,
     DiscrepancyType,
     ExistingPaymentMatch,
+    InvoiceAdjustmentInput,
     InvoiceBalanceSummary,
     MatchStatus,
     PaymentMatchCandidate,
@@ -28,11 +32,14 @@ from .schemas import (
 )
 
 __all__ = [
+    "AdjustmentType",
     "AllocationLimitExceededError",
+    "AllocationMethod",
     "DiscrepancySeverity",
     "DiscrepancyType",
     "ExistingPaymentMatch",
     "InvalidMatchStateError",
+    "InvoiceAdjustmentInput",
     "InvoiceBalanceSummary",
     "MatchStatus",
     "PaymentMatchCandidate",
@@ -49,5 +56,6 @@ __all__ = [
     "confirmed_allocated_for_payment",
     "pending_allocated_for_invoice",
     "reconcile_payments",
+    "summarize_confirmed_adjustments",
     "validate_allocation_limits",
 ]

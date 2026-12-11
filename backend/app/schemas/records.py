@@ -47,6 +47,7 @@ class RecordListItem(BaseModel):
     currency: Optional[str] = None
     issue_date: Optional[date] = None
     extraction_status: str
+    record_status: Optional[str] = None
 
 
 class RecordListResponse(BaseModel):
@@ -73,6 +74,7 @@ class RecordDetailResponse(BaseModel):
     extraction_data: dict[str, Any] = Field(default_factory=dict)
     field_evidence: list[dict[str, Any]] = Field(default_factory=list)
     extraction_status: str
+    record_status: Optional[str] = None
     source_document: SourceDocumentMeta
     links: list[TransactionLinkItem] = Field(default_factory=list)
     created_at: datetime

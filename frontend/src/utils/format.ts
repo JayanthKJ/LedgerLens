@@ -94,6 +94,10 @@ export function humanizeDocumentType(docType: string): string {
     case 'payment_receipt':
     case 'payment_advice':
       return 'Payment Advice'
+    case 'credit_note':
+      return 'Credit Note'
+    case 'debit_note':
+      return 'Debit Note'
     case 'contract':
       return 'Contract'
     case 'other':

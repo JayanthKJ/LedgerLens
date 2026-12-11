@@ -312,6 +312,8 @@ export function DocumentManagement() {
               <option value="delivery_note">Delivery Note</option>
               <option value="bank_statement">Bank Statement</option>
               <option value="payment_receipt">Payment Advice / Receipt</option>
+              <option value="credit_note">Credit Note</option>
+              <option value="debit_note">Debit Note</option>
             </Select>
           </div>
         </div>

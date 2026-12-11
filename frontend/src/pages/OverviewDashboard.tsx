@@ -337,9 +337,11 @@ export function OverviewDashboard() {
                   />
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                  {focalInvoice
-                    ? `Projected: ${formatMoney(focalInvoice.projected_outstanding_if_pending_approved, focalInvoice.currency)}`
-                    : 'Deterministic balance'}
+                  {summary.total_overpayment && summary.total_overpayment > 0
+                    ? `Overpayment credit: ${formatMoney(summary.total_overpayment, summary.currency)}`
+                    : focalInvoice
+                      ? `Projected: ${formatMoney(focalInvoice.projected_outstanding_if_pending_approved, focalInvoice.currency)}`
+                      : 'Deterministic balance'}
                 </p>
               </div>
             </TiltCard3D>

@@ -5,6 +5,8 @@ export type DocumentType =
   | 'bank_statement'
   | 'delivery_note'
   | 'payment_receipt'
+  | 'credit_note'
+  | 'debit_note'
   | 'contract'
   | 'other'
 
@@ -45,6 +47,7 @@ export type MatchStatus =
   | 'confirmed'
   | 'rejected'
   | 'unmatched'
+  | 'reversed'
 
 export type DiscrepancyType =
   | 'unmatched_payment'
@@ -76,6 +79,7 @@ export interface CurrencyDashboardSummary {
   total_confirmed_paid: number
   total_confirmed_outstanding: number
   pending_review_amount: number
+  total_overpayment?: number
 }
 
 export interface DashboardSummaryResponse {
@@ -83,6 +87,7 @@ export interface DashboardSummaryResponse {
   total_confirmed_paid: number
   total_confirmed_outstanding: number
   pending_review_amount: number
+  total_overpayment?: number
   open_discrepancies: number
   currency: string | null
   currency_breakdown?: CurrencyDashboardSummary[]
@@ -164,6 +169,35 @@ export interface ExtractedFieldsPayload {
   extraction_data?: Record<string, unknown>
 }
 
+export interface PaymentEvidenceItem {
+  id: string
+  supporting_document_id: string
+  file_name?: string | null
+  document_type?: string | null
+  evidence_type: string
+  external_reference?: string | null
+  reported_amount?: number | null
+  currency?: string | null
+  transaction_date?: string | null
+  notes?: string | null
+  created_at: string
+}
+
+export interface PaymentAllocationSummary {
+  match_id: string
+  invoice_record_id: string
+  invoice_number?: string | null
+  allocated_amount: number
+  currency: string
+  match_status: MatchStatus | string
+  allocation_method: string
+  evidence_reference?: string | null
+  is_overpayment?: boolean
+  verified_at?: string | null
+  reversed_at?: string | null
+  reversal_reason?: string | null
+}
+
 export interface BankTransactionItem {
   id: string
   payment_id?: string
@@ -173,15 +207,29 @@ export interface BankTransactionItem {
   external_reference: string | null
   transaction_date: string | null
   amount: number
+  allocated_amount?: number
+  unallocated_amount?: number
   currency: string
   direction: PaymentDirection
   sender_name: string | null
   receiver_name: string | null
   reference_text: string | null
   source_row_number: number | null
+  payment_method?: string
+  verification_status?: string
+  event_role?: string
+  is_duplicate?: boolean
+  duplicate_of_payment_id?: string | null
+  allocations?: PaymentAllocationSummary[]
+  evidence_links?: PaymentEvidenceItem[]
   extraction_status?: ExtractionStatus
   validation_warnings?: string[]
   field_evidence?: FieldEvidence[]
+}
+
+export interface PaymentEventListResponse {
+  payments: BankTransactionItem[]
+  total: number
 }
 
 export interface ClassificationCandidate {
@@ -429,6 +477,12 @@ export interface PaymentMatchItem {
   currency: string
   confidence_score: number | null
   match_status: MatchStatus
+  allocation_method?: string
+  evidence_reference?: string | null
+  is_overpayment?: boolean
+  verified_at?: string | null
+  reversed_at?: string | null
+  reversal_reason?: string | null
   match_reasons: string[]
 }
 
@@ -446,11 +500,53 @@ export interface InvoiceReconciliationResponse {
   confirmed_outstanding: number
   projected_outstanding_if_pending_approved: number
   currency: string
+  confirmed_debit_adjustments?: number
+  confirmed_credit_adjustments?: number
+  confirmed_write_offs?: number
+  confirmed_fee_waivers?: number
+  confirmed_fx_rounding?: number
+  confirmed_recoveries?: number
+  net_payable_amount?: number | null
+  overpayment_amount?: number
+  invoice_status?: string
+}
+
+export interface InvoiceAdjustmentItem {
+  id: string
+  invoice_record_id: string
+  source_document_id?: string | null
+  adjustment_type: string
+  adjustment_amount: number
+  currency: string
+  effective_date: string
+  verification_status: string
+  reference_number?: string | null
+  notes?: string | null
+  created_at: string
+}
+
+export interface InvoiceStatusHistoryItem {
+  id: string
+  invoice_record_id: string
+  source_document_id?: string | null
+  status: string
+  effective_at: string
+  verification_status: string
+  reason?: string | null
+  created_at: string
+}
+
+export interface InvoiceHistoryResponse {
+  balance_summary: InvoiceReconciliationResponse
+  allocations: PaymentAllocationSummary[]
+  adjustments: InvoiceAdjustmentItem[]
+  status_history: InvoiceStatusHistoryItem[]
 }
 
 export interface VerificationActionRequest {
   notes?: string | null
   reviewer_name?: string | null
+  allow_overpayment?: boolean
 }
 
 export interface VerificationActionResponse {

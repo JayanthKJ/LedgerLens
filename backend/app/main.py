@@ -23,8 +23,8 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         description=(
-            "Evidence-grounded B2B receivables and working-capital intelligence API. "
-            "Follows LedgerLens API_CONTRACT.md (v1.0-mvp)."
+            "Evidence-grounded B2B receivables, payment reconciliation, and working-capital "
+            "intelligence API. Follows LedgerLens API_CONTRACT.md."
         ),
         version=settings.app_version,
         docs_url="/docs" if settings.is_development else None,

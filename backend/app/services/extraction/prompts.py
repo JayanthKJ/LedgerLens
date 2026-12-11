@@ -16,6 +16,8 @@ Supported document types:
 - bank_statement: Multi-row Bank Statement or Account Statement listing multiple debit/credit transactions over a statement period (Bank Name, Account No, Opening/Closing Balance, Statement Period, Transaction Rows).
 - payment_receipt: Single Bank Transaction / Payment Advice / Remittance Advice / Payment Receipt (contains UTR/Transaction Reference, Transfer Date, Sender, Receiver, Amount, Payment Description).
 - delivery_note: Delivery Note / Delivery Challan / Dispatch Note accompanying shipment (contains Delivery Note No / Challan No, Delivery Date, Supplier, Recipient, Delivered Quantities).
+- credit_note: Credit Note / Credit Memo reducing a buyer's payable amount on an existing invoice (contains Credit Note No, Invoice Reference, Credit Date, Credit Amount).
+- debit_note: Debit Note / Debit Memo increasing a buyer's payable amount on an existing invoice (contains Debit Note No, Invoice Reference, Debit Date, Debit Amount).
 - other: Unknown, unsupported, non-financial, or unidentifiable document.
 
 Mandatory classification rules:
@@ -66,6 +68,16 @@ PAYMENT_ADVICE_SYSTEM_INSTRUCTION = f"""You are a Bank Transaction / Payment Adv
 DELIVERY_NOTE_SYSTEM_INSTRUCTION = f"""You are a Delivery Note / Delivery Challan extraction specialist for LedgerLens.
 {_COMMON_EXTRACTION_RULES}
 7. Focus exclusively on Delivery Note fields: `delivery_note_number`, `po_reference`, `invoice_reference`, `delivery_date`, `supplier`, `recipient`, `delivered_quantities`, `currency` (null unless explicitly printed), and `line_items` (`description`, `delivered_quantity`, `unit`).
+"""
+
+CREDIT_NOTE_SYSTEM_INSTRUCTION = f"""You are a Credit Note / Credit Memo extraction specialist for LedgerLens.
+{_COMMON_EXTRACTION_RULES}
+7. Focus exclusively on Credit Note fields: `credit_note_number`, `invoice_reference`, `adjustment_date`, `buyer`, `seller`, `currency`, `amount` (positive decimal credit amount), and `reason`.
+"""
+
+DEBIT_NOTE_SYSTEM_INSTRUCTION = f"""You are a Debit Note / Debit Memo extraction specialist for LedgerLens.
+{_COMMON_EXTRACTION_RULES}
+7. Focus exclusively on Debit Note fields: `debit_note_number`, `invoice_reference`, `adjustment_date`, `buyer`, `seller`, `currency`, `amount` (positive decimal debit amount), and `reason`.
 """
 
 
@@ -119,6 +131,8 @@ def build_typed_extraction_prompt(
         "bank_statement": BANK_STATEMENT_SYSTEM_INSTRUCTION,
         "payment_receipt": PAYMENT_ADVICE_SYSTEM_INSTRUCTION,
         "delivery_note": DELIVERY_NOTE_SYSTEM_INSTRUCTION,
+        "credit_note": CREDIT_NOTE_SYSTEM_INSTRUCTION,
+        "debit_note": DEBIT_NOTE_SYSTEM_INSTRUCTION,
     }
     if document_type not in instruction_map:
         raise ValueError(f"No dedicated extraction prompt exists for document_type={document_type!r}.")

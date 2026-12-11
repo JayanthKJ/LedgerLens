@@ -59,3 +59,27 @@ class ReadinessResponse(BaseModel):
     status: str
     application: str
     database: str
+
+
+_STATUS_DESCRIPTIONS: dict[int, str] = {
+    400: "Validation error or domain rule violation.",
+    404: "Requested document, record, payment, match, or discrepancy was not found.",
+    409: "Conflict (duplicate document, invalid state transition, or allocation limit exceeded).",
+    413: "Uploaded file exceeds maximum allowed size.",
+    415: "Unsupported media type (only PDF, PNG, JPEG supported).",
+    422: "Request schema or query parameter validation failed.",
+    500: "Unexpected internal or database error.",
+    501: "Required rendering or optional integration dependency is unavailable.",
+    503: "Database connection or schema initialization unavailable.",
+}
+
+
+def error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
+    """Build FastAPI OpenAPI `responses=` metadata using standardized ErrorEnvelope."""
+    return {
+        code: {
+            "model": ErrorEnvelope,
+            "description": _STATUS_DESCRIPTIONS.get(code, "API error response."),
+        }
+        for code in status_codes
+    }

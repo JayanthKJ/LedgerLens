@@ -14,6 +14,8 @@ DocumentType = Literal[
     "bank_statement",
     "delivery_note",
     "payment_receipt",
+    "credit_note",
+    "debit_note",
     "contract",
     "other",
 ]

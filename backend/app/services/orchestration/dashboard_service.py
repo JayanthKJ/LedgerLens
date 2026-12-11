@@ -15,6 +15,7 @@ from app.models import (
     BankTransaction,
     Discrepancy,
     FinancialRecord,
+    InvoiceAdjustmentRecord,
     PaymentMatch,
     TransactionLink,
     VerificationEvent,
@@ -26,6 +27,13 @@ from app.schemas.dashboard import (
     TransactionTimelineResponse,
 )
 from app.services.extraction.schemas import normalize_currency_code
+from app.services.reconciliation import calculate_invoice_balance
+
+from .mappers import (
+    orm_adjustment_to_input,
+    orm_match_to_existing,
+    orm_record_to_normalized,
+)
 
 ZERO = Decimal("0.00")
 
@@ -41,74 +49,71 @@ def get_dashboard_summary(
     *,
     currency_filter: Optional[str] = None,
 ) -> DashboardSummaryResponse:
-    """Compute receivables dashboard aggregations strictly from PostgreSQL using Decimal."""
-    invoiced_rows = db.execute(
-        select(
-            FinancialRecord.currency,
-            func.coalesce(func.sum(FinancialRecord.total_amount), 0),
-        )
-        .where(
-            FinancialRecord.record_type == "invoice",
-            FinancialRecord.currency.is_not(None),
-            FinancialRecord.total_amount.is_not(None),
-        )
-        .group_by(FinancialRecord.currency)
-    ).all()
-
-    match_rows = db.execute(
-        select(
-            FinancialRecord.currency,
-            PaymentMatch.match_status,
-            func.coalesce(func.sum(PaymentMatch.allocated_amount), 0),
-        )
-        .join(PaymentMatch, PaymentMatch.invoice_record_id == FinancialRecord.id)
-        .where(
-            FinancialRecord.record_type == "invoice",
-            FinancialRecord.currency.is_not(None),
-            FinancialRecord.total_amount.is_not(None),
-            PaymentMatch.match_status.in_(["confirmed", "pending_review"]),
-        )
-        .group_by(FinancialRecord.currency, PaymentMatch.match_status)
-    ).all()
+    """Compute receivables dashboard aggregations per invoice via authoritative balance math."""
+    invoices = list(
+        db.scalars(
+            select(FinancialRecord)
+            .options(
+                selectinload(FinancialRecord.buyer_party),
+                selectinload(FinancialRecord.seller_party),
+                selectinload(FinancialRecord.document),
+                selectinload(FinancialRecord.payment_matches).selectinload(PaymentMatch.payment),
+                selectinload(FinancialRecord.adjustments),
+            )
+            .where(
+                FinancialRecord.record_type == "invoice",
+                FinancialRecord.currency.is_not(None),
+                FinancialRecord.total_amount.is_not(None),
+            )
+        ).all()
+    )
 
     open_discrepancies = int(
         db.scalar(select(func.count(Discrepancy.id)).where(Discrepancy.status == "open")) or 0
     )
 
     by_currency: dict[str, dict[str, Decimal]] = {}
-    for raw_curr, total_inv in invoiced_rows:
-        curr = str(raw_curr).strip().upper()
-        by_currency.setdefault(
-            curr,
-            {"invoiced": ZERO, "confirmed": ZERO, "pending": ZERO},
-        )["invoiced"] = _q(Decimal(str(total_inv)))
-
-    for raw_curr, status_val, total_alloc in match_rows:
-        curr = str(raw_curr).strip().upper()
+    for inv in invoices:
+        norm_inv = orm_record_to_normalized(inv)
+        assert norm_inv.currency is not None
+        curr = norm_inv.currency.strip().upper()
         bucket = by_currency.setdefault(
             curr,
-            {"invoiced": ZERO, "confirmed": ZERO, "pending": ZERO},
+            {
+                "invoiced": ZERO,
+                "confirmed": ZERO,
+                "pending": ZERO,
+                "outstanding": ZERO,
+                "overpayment": ZERO,
+            },
         )
-        amt = _q(Decimal(str(total_alloc)))
-        if status_val == "confirmed":
-            bucket["confirmed"] = amt
-        elif status_val == "pending_review":
-            bucket["pending"] = amt
+        matches = [orm_match_to_existing(m, currency=curr) for m in inv.payment_matches]
+        adjustments = [orm_adjustment_to_input(a) for a in inv.adjustments]
+        has_overpay = any(m.match_status == "confirmed" and m.is_overpayment for m in matches)
+        bal = calculate_invoice_balance(
+            norm_inv,
+            matches,
+            adjustments,
+            allow_overpayment=has_overpay,
+            explicit_status=inv.record_status,
+        )
+        bucket["invoiced"] = _q(bucket["invoiced"] + bal.invoice_amount)
+        bucket["confirmed"] = _q(bucket["confirmed"] + bal.confirmed_paid)
+        bucket["pending"] = _q(bucket["pending"] + bal.pending_payment)
+        bucket["outstanding"] = _q(bucket["outstanding"] + bal.confirmed_outstanding)
+        bucket["overpayment"] = _q(bucket["overpayment"] + bal.overpayment_amount)
 
     breakdown: list[CurrencyDashboardSummary] = []
     for curr in sorted(by_currency.keys()):
         data = by_currency[curr]
-        invoiced = data["invoiced"]
-        confirmed = data["confirmed"]
-        pending = data["pending"]
-        outstanding = _q(invoiced - confirmed)
         breakdown.append(
             CurrencyDashboardSummary(
                 currency=curr,
-                total_invoiced=invoiced,
-                total_confirmed_paid=confirmed,
-                total_confirmed_outstanding=outstanding,
-                pending_review_amount=pending,
+                total_invoiced=data["invoiced"],
+                total_confirmed_paid=data["confirmed"],
+                total_confirmed_outstanding=data["outstanding"],
+                pending_review_amount=data["pending"],
+                total_overpayment=data["overpayment"],
             )
         )
 
@@ -125,6 +130,7 @@ def get_dashboard_summary(
                 total_confirmed_paid=ZERO,
                 total_confirmed_outstanding=ZERO,
                 pending_review_amount=ZERO,
+                total_overpayment=ZERO,
                 open_discrepancies=open_discrepancies,
                 currency=target_curr,
                 currency_breakdown=breakdown,
@@ -134,6 +140,7 @@ def get_dashboard_summary(
             total_confirmed_paid=selected.total_confirmed_paid,
             total_confirmed_outstanding=selected.total_confirmed_outstanding,
             pending_review_amount=selected.pending_review_amount,
+            total_overpayment=selected.total_overpayment,
             open_discrepancies=open_discrepancies,
             currency=selected.currency,
             currency_breakdown=breakdown,
@@ -145,6 +152,7 @@ def get_dashboard_summary(
             total_confirmed_paid=ZERO,
             total_confirmed_outstanding=ZERO,
             pending_review_amount=ZERO,
+            total_overpayment=ZERO,
             open_discrepancies=open_discrepancies,
             currency=None,
             currency_breakdown=[],
@@ -156,6 +164,7 @@ def get_dashboard_summary(
         total_confirmed_paid=primary.total_confirmed_paid,
         total_confirmed_outstanding=primary.total_confirmed_outstanding,
         pending_review_amount=primary.pending_review_amount,
+        total_overpayment=primary.total_overpayment,
         open_discrepancies=open_discrepancies,
         currency=primary.currency,
         currency_breakdown=breakdown,
@@ -313,6 +322,10 @@ def get_invoice_timeline(db: Session, invoice_record_id: UUID) -> TransactionTim
             ev_type = "payment_rejected"
             desc = f"{curr} {amt_fmt} candidate payment rejected ({ref_label})."
             rank = 46
+        elif match.match_status == "reversed":
+            ev_type = "payment_reversed"
+            desc = f"{curr} {amt_fmt} payment allocation reversed ({ref_label})."
+            rank = 46
         else:
             ev_type = "payment_unmatched"
             desc = f"{curr} {amt_fmt} payment unmatched ({ref_label})."
@@ -349,6 +362,31 @@ def get_invoice_timeline(db: Session, invoice_record_id: UUID) -> TransactionTim
                     ),
                 )
             )
+
+    # 5b. Invoice adjustments (credit notes, debit notes, write-offs, waivers, recoveries).
+    adjustments = db.scalars(
+        select(InvoiceAdjustmentRecord).where(
+            InvoiceAdjustmentRecord.invoice_record_id == invoice.id
+        )
+    ).all()
+    for adj in adjustments:
+        raw_events.append(
+            (
+                adj.effective_date,
+                55,
+                TimelineEventItem(
+                    event_type=f"adjustment_{adj.adjustment_type}",
+                    event_date=adj.effective_date,
+                    description=(
+                        f"{adj.adjustment_type.replace('_', ' ').title()} of "
+                        f"{adj.currency.strip()} {adj.adjustment_amount:,.2f} recorded"
+                        + (f" ({adj.reference_number})" if adj.reference_number else "")
+                        + f" [{adj.verification_status}]."
+                    ),
+                    source_document_id=adj.source_document_id or invoice.document_id,
+                ),
+            )
+        )
 
     # 6. Related discrepancies.
     disc_filters = [Discrepancy.related_record_id == invoice.id]

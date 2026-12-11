@@ -19,12 +19,17 @@ from app.models import (
     Discrepancy,
     Document,
     FinancialRecord,
+    InvoiceAdjustmentRecord,
     PaymentMatch,
     TransactionLink,
     utc_now,
 )
 from app.services.orchestration.dashboard_service import get_invoice_timeline
-from app.services.orchestration.mappers import orm_match_to_existing, orm_record_to_normalized
+from app.services.orchestration.mappers import (
+    orm_adjustment_to_input,
+    orm_match_to_existing,
+    orm_record_to_normalized,
+)
 from app.services.reconciliation import calculate_invoice_balance
 
 from .schemas import (
@@ -119,8 +124,20 @@ def build_invoice_report_context(db: Session, invoice_record_id: UUID) -> Invoic
         .order_by(PaymentMatch.created_at.asc())
     ).all()
 
+    adj_rows = db.scalars(
+        select(InvoiceAdjustmentRecord)
+        .where(InvoiceAdjustmentRecord.invoice_record_id == invoice.id)
+        .order_by(InvoiceAdjustmentRecord.effective_date.asc())
+    ).all()
+
     existing_matches = [orm_match_to_existing(m, currency=norm_invoice.currency) for m in match_rows]
-    balance_summary = calculate_invoice_balance(norm_invoice, existing_matches)
+    existing_adjs = [orm_adjustment_to_input(a) for a in adj_rows]
+    balance_summary = calculate_invoice_balance(
+        norm_invoice,
+        existing_matches,
+        existing_adjs,
+        explicit_status=invoice.record_status,
+    )
 
     source_doc_map: dict[UUID, ReportSourceDocumentRef] = {}
 

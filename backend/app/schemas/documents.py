@@ -52,6 +52,8 @@ class DocumentDetailResponse(BaseModel):
     processing_status: str
     record_ids: list[UUID] = Field(default_factory=list)
     error_message: Optional[str] = None
+    sha256_checksum: Optional[str] = None
+    uploaded_at: Optional[datetime] = None
 
 
 class DocumentProcessResponse(BaseModel):

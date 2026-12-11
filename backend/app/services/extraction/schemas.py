@@ -47,6 +47,16 @@ _DOCUMENT_TYPE_ALIASES: dict[str, DocumentType] = {
     "bank transaction": "payment_receipt",
     "remittance_advice": "payment_receipt",
     "remittance advice": "payment_receipt",
+    "credit_note": "credit_note",
+    "credit note": "credit_note",
+    "credit_memo": "credit_note",
+    "credit memo": "credit_note",
+    "cn": "credit_note",
+    "debit_note": "debit_note",
+    "debit note": "debit_note",
+    "debit_memo": "debit_note",
+    "debit memo": "debit_note",
+    "dn_debit": "debit_note",
     "contract": "contract",
     "other": "other",
     "unknown": "other",
@@ -493,6 +503,35 @@ class DeliveryNoteExtractedData(BaseModel):
         return normalize_currency_code(v)
 
 
+class AdjustmentNoteExtractedData(BaseModel):
+    """Type-specific canonical extraction model for Credit Notes and Debit Notes."""
+
+    schema_type: Literal["credit_note", "debit_note"]
+    adjustment_number: Optional[str] = None
+    invoice_reference: Optional[str] = None
+    adjustment_date: Optional[date] = None
+    buyer: Optional[str] = None
+    seller: Optional[str] = None
+    currency: Optional[str] = None
+    amount: Optional[Decimal] = None
+    reason: Optional[str] = None
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def _val_curr(cls, v: Any) -> Optional[str]:
+        return normalize_currency_code(v)
+
+    @field_validator("adjustment_date", mode="before")
+    @classmethod
+    def _val_date(cls, v: Any) -> Optional[date]:
+        return parse_date_value(v)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def _val_amt(cls, v: Any) -> Optional[Decimal]:
+        return parse_money_value(v)
+
+
 class UnknownDocumentExtractedData(BaseModel):
     """Safe placeholder payload for unknown, unsupported, or ambiguous documents."""
 
@@ -510,6 +549,7 @@ ExtractedDataPayload = Annotated[
         BankStatementExtractedData,
         PaymentAdviceExtractedData,
         DeliveryNoteExtractedData,
+        AdjustmentNoteExtractedData,
         UnknownDocumentExtractedData,
     ],
     Field(discriminator="schema_type"),
@@ -580,6 +620,26 @@ class NormalizedBankTransaction(BaseModel):
     receiver_name: Optional[str] = None
     reference_text: Optional[str] = None
     source_row_number: Optional[int] = Field(default=None, ge=1)
+    event_role: Literal[
+        "bank_settlement",
+        "receipt_evidence",
+        "reversal_or_refund",
+        "duplicate_ignored",
+    ] = "bank_settlement"
+    payment_method: Literal[
+        "ach",
+        "wire",
+        "neft",
+        "rtgs",
+        "imps",
+        "check",
+        "card",
+        "cash",
+        "other",
+        "unknown",
+    ] = "unknown"
+    verification_status: Optional[str] = None
+    is_duplicate: bool = False
     field_evidence: list[FieldEvidence] = Field(default_factory=list)
     extraction_status: ExtractionStatus = "extracted"
     validation_warnings: list[str] = Field(default_factory=list)
@@ -690,7 +750,8 @@ class GeminiClassificationCandidate(BaseModel):
     document_type: str = Field(
         description=(
             "One of: purchase_order, grn, invoice, bank_statement, "
-            "payment_receipt (for payment advice/bank transaction), delivery_note, other."
+            "payment_receipt (for payment advice/bank transaction), delivery_note, "
+            "credit_note, debit_note, other."
         )
     )
     confidence: float = Field(ge=0.0, le=1.0)
@@ -704,7 +765,7 @@ class GeminiClassificationPayload(BaseModel):
         description=(
             "Classified document type: purchase_order, grn (goods_receipt_note), invoice, "
             "bank_statement, payment_receipt (payment_advice / bank_transaction), "
-            "delivery_note, or other (unknown / unsupported)."
+            "delivery_note, credit_note, debit_note, or other (unknown / unsupported)."
         )
     )
     confidence: float = Field(ge=0.0, le=1.0, description="Classification confidence from 0.0 to 1.0.")
@@ -862,6 +923,36 @@ class GeminiDeliveryNotePayload(BaseModel):
     delivered_quantities: Optional[str] = Field(default=None, description="Total delivered quantity if printed, else null.")
     currency: Optional[str] = Field(default=None, description="3-letter ISO code ONLY if printed, else null.")
     line_items: list[GeminiDeliveryNoteLineItem] = Field(default_factory=list)
+    field_evidence: list[GeminiFieldEvidence] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class GeminiCreditNotePayload(BaseModel):
+    """Dedicated Gemini extraction schema for Credit Notes / Memos."""
+
+    credit_note_number: Optional[str] = None
+    invoice_reference: Optional[str] = None
+    adjustment_date: Optional[str] = Field(default=None, description="YYYY-MM-DD or null.")
+    buyer: Optional[str] = None
+    seller: Optional[str] = None
+    currency: Optional[str] = Field(default=None, description="3-letter ISO code if explicitly printed, else null.")
+    amount: Optional[str] = Field(default=None, description="Positive decimal credit amount string, or null.")
+    reason: Optional[str] = None
+    field_evidence: list[GeminiFieldEvidence] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class GeminiDebitNotePayload(BaseModel):
+    """Dedicated Gemini extraction schema for Debit Notes / Memos."""
+
+    debit_note_number: Optional[str] = None
+    invoice_reference: Optional[str] = None
+    adjustment_date: Optional[str] = Field(default=None, description="YYYY-MM-DD or null.")
+    buyer: Optional[str] = None
+    seller: Optional[str] = None
+    currency: Optional[str] = Field(default=None, description="3-letter ISO code if explicitly printed, else null.")
+    amount: Optional[str] = Field(default=None, description="Positive decimal debit amount string, or null.")
+    reason: Optional[str] = None
     field_evidence: list[GeminiFieldEvidence] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 

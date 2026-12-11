@@ -18,9 +18,12 @@ from .balances import (
     ZERO,
     confirmed_allocated_for_invoice,
     confirmed_allocated_for_payment,
+    summarize_confirmed_adjustments,
 )
 from .schemas import (
+    AllocationMethod,
     ExistingPaymentMatch,
+    InvoiceAdjustmentInput,
     PaymentMatchCandidate,
     ReconciliationConfig,
     ReconciliationDiscrepancy,
@@ -122,6 +125,7 @@ def reconcile_payments(
     payments: Sequence[NormalizedBankTransaction],
     *,
     existing_matches: Optional[Sequence[ExistingPaymentMatch]] = None,
+    adjustments: Optional[Sequence[InvoiceAdjustmentInput]] = None,
     config: Optional[ReconciliationConfig] = None,
 ) -> ReconciliationRunResult:
     """Reconcile bank transactions against invoices with deterministic safety and explainable scoring."""
@@ -164,6 +168,21 @@ def reconcile_payments(
         for p in payments
     }
 
+    all_adjustments = list(adjustments or ())
+    net_payable_by_invoice: dict[UUID, Decimal] = {}
+    for inv in eligible_invoices:
+        inv_id = _require_invoice_id(inv)
+        assert inv.total_amount is not None
+        adj_totals = summarize_confirmed_adjustments(inv, all_adjustments)
+        net_payable_by_invoice[inv_id] = (
+            inv.total_amount
+            + adj_totals["debit_note"]
+            - adj_totals["credit_note"]
+            - adj_totals["fee_waiver"]
+            - adj_totals["fx_rounding"]
+            - (adj_totals["write_off"] - adj_totals["recovery_adjustment"])
+        ).quantize(Decimal("0.01"))
+
     seen_external_refs: dict[str, UUID] = {}
     output_matches: list[PaymentMatchCandidate] = []
     unmatched_payment_ids: list[UUID] = []
@@ -172,8 +191,7 @@ def reconcile_payments(
 
     def _remaining_invoice(inv: NormalizedFinancialRecord) -> Decimal:
         inv_id = _require_invoice_id(inv)
-        assert inv.total_amount is not None
-        return (inv.total_amount - confirmed_invoice_paid[inv_id]).quantize(Decimal("0.01"))
+        return (net_payable_by_invoice[inv_id] - confirmed_invoice_paid[inv_id]).quantize(Decimal("0.01"))
 
     def _record_match(
         *,
@@ -183,13 +201,14 @@ def reconcile_payments(
         confidence_score: Decimal,
         match_status: str,
         match_reasons: list[str],
+        allocation_method: AllocationMethod = "exact_reference",
     ) -> None:
         nonlocal created, updated
         inv_id = _require_invoice_id(invoice)
         assert invoice.currency is not None
 
         prior = existing_by_pair.get((payment_id, inv_id))
-        if prior and prior.match_status in {"confirmed", "rejected"}:
+        if prior and prior.match_status in {"confirmed", "rejected", "reversed"}:
             return
 
         if match_status == "confirmed":
@@ -209,6 +228,8 @@ def reconcile_payments(
                 currency=invoice.currency,
                 confidence_score=confidence_score.quantize(Decimal("0.0001")),
                 match_status=match_status,  # type: ignore[arg-type]
+                allocation_method=allocation_method,
+                evidence_reference=match_reasons[0] if match_reasons else None,
                 match_reasons=match_reasons,
             )
         )
@@ -219,6 +240,17 @@ def reconcile_payments(
 
     for payment in payments:
         pay_id = _require_payment_id(payment)
+
+        if payment.is_duplicate or payment.event_role == "duplicate_ignored":
+            discrepancies.append(
+                ReconciliationDiscrepancy(
+                    related_payment_id=pay_id,
+                    discrepancy_type="duplicate_document",
+                    description="Duplicate payment event excluded from reconciliation.",
+                    severity="high",
+                )
+            )
+            continue
 
         # 1. Duplicate external_reference prevention (TC-05 / TC-06).
         ext_ref_norm = (
@@ -342,10 +374,14 @@ def reconcile_payments(
             proposed_alloc = min(available_payment, rem_inv)
             if not cfg.auto_confirm_exact_reference:
                 failed_preconditions.append("Exact-reference auto-confirm rule is disabled by configuration")
+            if payment.event_role == "receipt_evidence":
+                failed_preconditions.append(
+                    "Extracted from payment receipt only; awaiting bank statement confirmation or human approval"
+                )
 
             prior = existing_by_pair.get((pay_id, inv_id))
-            if prior and prior.match_status == "rejected":
-                # Respect prior human rejection; do not re-create.
+            if prior and prior.match_status in {"rejected", "reversed"}:
+                # Respect prior human rejection or reversal; do not re-create.
                 unmatched_payment_ids.append(pay_id)
                 continue
 
@@ -424,6 +460,7 @@ def reconcile_payments(
                             allocated_amount=explicit_amounts[inv_id],
                             confidence_score=Decimal("0.8800"),
                             match_status="pending_review",
+                            allocation_method="remittance_advice",
                             match_reasons=[
                                 f"Split payment references {inv.record_number} with explicit amount {explicit_amounts[inv_id]}",
                                 "Multi-invoice split allocation queued for human verification",
@@ -537,7 +574,7 @@ def reconcile_payments(
             score, inv, reasons = scored_candidates[0]
             inv_id = _require_invoice_id(inv)
             prior = existing_by_pair.get((pay_id, inv_id))
-            if prior and prior.match_status == "rejected":
+            if prior and prior.match_status in {"rejected", "reversed"}:
                 unmatched_payment_ids.append(pay_id)
                 continue
 
@@ -547,6 +584,7 @@ def reconcile_payments(
                 allocated_amount=available_payment,
                 confidence_score=score,
                 match_status="pending_review",
+                allocation_method="fuzzy_matched",
                 match_reasons=reasons,
             )
             discrepancies.append(

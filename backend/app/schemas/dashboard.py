@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from typing import Optional
 from uuid import UUID
 
@@ -19,6 +20,7 @@ class CurrencyDashboardSummary(BaseModel):
     total_confirmed_paid: MoneyNumber
     total_confirmed_outstanding: MoneyNumber
     pending_review_amount: MoneyNumber
+    total_overpayment: MoneyNumber = Decimal("0.00")
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -28,6 +30,7 @@ class DashboardSummaryResponse(BaseModel):
     total_confirmed_paid: MoneyNumber
     total_confirmed_outstanding: MoneyNumber
     pending_review_amount: MoneyNumber
+    total_overpayment: MoneyNumber = Decimal("0.00")
     open_discrepancies: int
     currency: Optional[str] = None
     currency_breakdown: list[CurrencyDashboardSummary] = Field(default_factory=list)

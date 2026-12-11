@@ -1735,6 +1735,46 @@ export const mockProvider: LedgerLensDataProvider = {
     return [...loadState().bankTransactions]
   },
 
+  async reverseMatch(matchId: string) {
+    const state = loadState()
+    const m = state.matches.find((item) => item.id === matchId)
+    if (!m) {
+      throw new Error('Payment match not found in mock store')
+    }
+    m.match_status = 'reversed'
+    saveState(state)
+    const bal = await mockProvider.getInvoiceReconciliation(m.invoice_record_id)
+    return {
+      match_id: m.id,
+      match_status: 'reversed' as const,
+      invoice_record_id: m.invoice_record_id,
+      updated_confirmed_outstanding: bal.confirmed_outstanding,
+      currency: bal.currency,
+    }
+  },
+
+  async getInvoiceHistory(invoiceRecordId: string) {
+    const state = loadState()
+    const summary = await mockProvider.getInvoiceReconciliation(invoiceRecordId)
+    const allocs = state.matches
+      .filter((m) => m.invoice_record_id === invoiceRecordId)
+      .map((m) => ({
+        match_id: m.id,
+        invoice_record_id: m.invoice_record_id,
+        invoice_number: summary.invoice_number,
+        allocated_amount: m.allocated_amount,
+        currency: m.currency,
+        match_status: m.match_status,
+        allocation_method: 'exact_reference',
+      }))
+    return {
+      balance_summary: summary,
+      allocations: allocs,
+      adjustments: [],
+      status_history: [],
+    }
+  },
+
   async getAuditTrail(): Promise<AuditTrailEntry[]> {
     return [...loadState().auditTrail]
   },

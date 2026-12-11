@@ -13,10 +13,12 @@ import type {
   DocumentUploadResponse,
   FieldCorrectionRequest,
   HealthResponse,
+  InvoiceHistoryResponse,
   InvoiceReconciliationResponse,
   LinkReviewRequest,
   LinkSuggestionsResponse,
   NotificationItem,
+  PaymentEventListResponse,
   PaymentMatchListResponse,
   ReconciliationRunRequest,
   ReconciliationRunResponse,
@@ -276,6 +278,28 @@ export const apiProvider: LedgerLensDataProvider = {
     )
   },
 
+  async reverseMatch(
+    matchId: string,
+    payload?: VerificationActionRequest,
+  ): Promise<VerificationActionResponse> {
+    return requestJson<VerificationActionResponse>(
+      `/verification/${matchId}/reverse`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload ?? {}),
+      },
+    )
+  },
+
+  async getInvoiceHistory(
+    invoiceRecordId: string,
+  ): Promise<InvoiceHistoryResponse> {
+    return requestJson<InvoiceHistoryResponse>(
+      `/records/${invoiceRecordId}/history`,
+    )
+  },
+
   async listDiscrepancies(filters): Promise<DiscrepancyListResponse> {
     return requestJson<DiscrepancyListResponse>(
       `/discrepancies${toQueryString(filters)}`,
@@ -317,29 +341,8 @@ export const apiProvider: LedgerLensDataProvider = {
   },
 
   async listBankTransactions(): Promise<BankTransactionItem[]> {
-    const docsRes = await apiProvider.listDocuments({ limit: 100 })
-    const stmtDocs = docsRes.documents.filter(
-      (d) =>
-        (d.document_type === 'bank_statement' ||
-          d.document_type === 'payment_receipt') &&
-        d.processing_status === 'processed',
-    )
-    const extractions = await Promise.all(
-      stmtDocs.map(async (doc) => {
-        try {
-          const ext = await apiProvider.getExtraction(doc.id)
-          return ext.bank_transactions.map((t) => ({
-            ...t,
-            id: t.id ?? t.payment_id ?? `${doc.id}-${t.source_row_number ?? 0}`,
-            amount: Number(t.amount ?? 0),
-            source_file_name: doc.file_name,
-          }))
-        } catch {
-          return [] as BankTransactionItem[]
-        }
-      }),
-    )
-    return extractions.flat()
+    const res = await requestJson<PaymentEventListResponse>('/payments?limit=200')
+    return res.payments
   },
 
   async getAuditTrail(): Promise<AuditTrailEntry[]> {

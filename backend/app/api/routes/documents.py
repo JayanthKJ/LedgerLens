@@ -16,6 +16,7 @@ from app.api.dependencies import (
 )
 from app.core.config import Settings
 from app.database import get_db
+from app.schemas.common import error_responses
 from app.schemas.documents import (
     DocumentDetailResponse,
     DocumentExtractionResponse,
@@ -42,10 +43,17 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
     "/upload",
     response_model=DocumentUploadResponse,
     status_code=status.HTTP_201_CREATED,
+    responses=error_responses(400, 409, 413, 415, 422),
 )
 async def upload_document(
-    file: UploadFile = File(...),
-    document_type: Optional[str] = Form(default=None),
+    file: UploadFile = File(..., description="PDF, PNG, or JPEG financial document file."),
+    document_type: Optional[str] = Form(
+        default=None,
+        description=(
+            "Optional type hint (purchase_order, invoice, grn, bank_statement, delivery_note, "
+            "payment_receipt, credit_note, debit_note, contract, other)."
+        ),
+    ),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> DocumentUploadResponse:
@@ -65,7 +73,11 @@ async def upload_document(
     )
 
 
-@router.get("", response_model=DocumentListResponse)
+@router.get(
+    "",
+    response_model=DocumentListResponse,
+    responses=error_responses(400, 422),
+)
 def list_all_documents(
     document_type: Optional[str] = Query(default=None),
     processing_status: Optional[str] = Query(default=None),
@@ -117,7 +129,11 @@ def list_all_documents(
     )
 
 
-@router.get("/{document_id}", response_model=DocumentDetailResponse)
+@router.get(
+    "/{document_id}",
+    response_model=DocumentDetailResponse,
+    responses=error_responses(404, 422),
+)
 def get_document_details(
     document_id: UUID,
     db: Session = Depends(get_db),
@@ -133,10 +149,18 @@ def get_document_details(
         processing_status=doc.processing_status,
         record_ids=[rec.id for rec in doc.financial_records],
         error_message=doc.error_message,
+        sha256_checksum=doc.sha256_checksum,
+        uploaded_at=doc.uploaded_at,
     )
 
 
-@router.get("/{document_id}/file")
+@router.get(
+    "/{document_id}/file",
+    responses={
+        200: {"content": {"application/pdf": {}, "image/png": {}, "image/jpeg": {}}},
+        **error_responses(404, 422),
+    },
+)
 def download_document_file(
     document_id: UUID,
     db: Session = Depends(get_db),
@@ -155,6 +179,7 @@ def download_document_file(
     "/{document_id}/process",
     response_model=DocumentProcessResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    responses=error_responses(404, 409, 422),
 )
 def trigger_document_processing(
     document_id: UUID,
@@ -191,7 +216,11 @@ def trigger_document_processing(
     )
 
 
-@router.get("/{document_id}/extraction", response_model=DocumentExtractionResponse)
+@router.get(
+    "/{document_id}/extraction",
+    response_model=DocumentExtractionResponse,
+    responses=error_responses(404, 409, 422),
+)
 def get_document_extraction(
     document_id: UUID,
     db: Session = Depends(get_db),

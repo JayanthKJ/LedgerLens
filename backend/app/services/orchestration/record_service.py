@@ -99,6 +99,7 @@ def list_financial_records(
                 currency=rec.currency.strip() if rec.currency else None,
                 issue_date=rec.issue_date,
                 extraction_status=rec.extraction_status,
+                record_status=rec.record_status,
             )
         )
 
@@ -148,6 +149,7 @@ def get_financial_record_detail(db: Session, record_id: UUID) -> RecordDetailRes
         extraction_data=normalized.extraction_data,
         field_evidence=[ev.model_dump(exclude_none=True) for ev in normalized.field_evidence],
         extraction_status=normalized.extraction_status,
+        record_status=rec.record_status,
         source_document=SourceDocumentMeta(
             id=doc.id,
             file_name=doc.original_filename,

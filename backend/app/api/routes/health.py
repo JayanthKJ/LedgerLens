@@ -10,7 +10,7 @@ from app.api.dependencies import get_app_settings
 from app.core.config import Settings
 from app.core.exceptions import AppError
 from app.database import check_database_connection, get_db, get_missing_schema_tables
-from app.schemas.common import HealthResponse, ReadinessResponse
+from app.schemas.common import HealthResponse, ReadinessResponse, error_responses
 
 router = APIRouter(tags=["Health"])
 
@@ -21,7 +21,11 @@ def health_check(settings: Settings = Depends(get_app_settings)) -> HealthRespon
     return HealthResponse(status="healthy", application=settings.app_name)
 
 
-@router.get("/health/ready", response_model=ReadinessResponse)
+@router.get(
+    "/health/ready",
+    response_model=ReadinessResponse,
+    responses=error_responses(503),
+)
 def readiness_check(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),

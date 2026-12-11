@@ -1,4 +1,4 @@
-"""Shared controlled enum/status constants matching DATA_SCHEMA.md."""
+"""Shared controlled enum/status constants matching DATA_SCHEMA.md & Phase 2.3 ledger."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ DOCUMENT_TYPES: tuple[str, ...] = (
     "bank_statement",
     "delivery_note",
     "payment_receipt",
+    "credit_note",
+    "debit_note",
     "contract",
     "other",
 )
@@ -41,6 +43,41 @@ PAYMENT_DIRECTIONS: tuple[str, ...] = (
     "unknown",
 )
 
+PAYMENT_EVENT_ROLES: tuple[str, ...] = (
+    "bank_settlement",
+    "receipt_evidence",
+    "reversal_or_refund",
+    "duplicate_ignored",
+)
+
+PAYMENT_METHODS: tuple[str, ...] = (
+    "ach",
+    "wire",
+    "neft",
+    "rtgs",
+    "imps",
+    "check",
+    "card",
+    "cash",
+    "other",
+    "unknown",
+)
+
+PAYMENT_VERIFICATION_STATUSES: tuple[str, ...] = (
+    "extracted",
+    "needs_review",
+    "pending_review",
+    "verified",
+    "confirmed",
+    "rejected",
+)
+
+PAYMENT_EVIDENCE_TYPES: tuple[str, ...] = (
+    "payment_receipt",
+    "bank_statement_row",
+    "remittance_advice",
+)
+
 LINK_RELATIONSHIP_TYPES: tuple[str, ...] = (
     "po_to_invoice",
     "po_to_grn",
@@ -59,11 +96,40 @@ MATCH_STATUSES: tuple[str, ...] = (
     "confirmed",
     "rejected",
     "unmatched",
+    "reversed",
+)
+
+ALLOCATION_METHODS: tuple[str, ...] = (
+    "exact_reference",
+    "manual_review",
+    "fuzzy_matched",
+    "remittance_advice",
 )
 
 VERIFICATION_DECISIONS: tuple[str, ...] = (
     "approved",
     "rejected",
+    "reversed",
+)
+
+ADJUSTMENT_TYPES: tuple[str, ...] = (
+    "credit_note",
+    "debit_note",
+    "write_off",
+    "fee_waiver",
+    "fx_rounding",
+    "recovery_adjustment",
+)
+
+INVOICE_STATUSES: tuple[str, ...] = (
+    "issued",
+    "partially_paid",
+    "paid",
+    "overpaid",
+    "disputed",
+    "written_off",
+    "partially_recovered",
+    "cancelled",
 )
 
 DISCREPANCY_TYPES: tuple[str, ...] = (

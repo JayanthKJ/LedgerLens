@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, time, timezone
 from decimal import Decimal
 import logging
 from pathlib import Path
@@ -30,6 +31,9 @@ from app.models import (
     Document,
     DocumentExtraction,
     FinancialRecord,
+    InvoiceAdjustmentRecord,
+    InvoiceStatusHistoryRecord,
+    PaymentEvidenceLink,
     utc_now,
 )
 from app.models.enums import DOCUMENT_TYPES, PROCESSING_STATUSES
@@ -46,6 +50,7 @@ from app.services.extraction import (
     extract_document_data,
 )
 from app.services.extraction.schemas import (
+    AdjustmentNoteExtractedData,
     ClassificationCandidate,
     DocumentExtractionResult,
     ExtractedDataPayload,
@@ -62,6 +67,7 @@ from .mappers import (
     orm_record_to_normalized,
 )
 from .party_service import get_or_create_party
+from app.services.record_linking.party_matching import parties_match
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +90,25 @@ def _normalize_external_ref(value: Optional[str]) -> Optional[str]:
     if not value or not value.strip():
         return None
     return re.sub(r"\s+", "", value.strip().upper())
+
+
+def _infer_payment_method(reference_text: Optional[str]) -> str:
+    if not reference_text:
+        return "unknown"
+    upper = reference_text.upper()
+    for kw, method in (
+        ("NEFT", "neft"),
+        ("RTGS", "rtgs"),
+        ("IMPS", "imps"),
+        ("WIRE", "wire"),
+        ("ACH", "ach"),
+        ("CHECK", "check"),
+        ("CHEQUE", "check"),
+        ("CARD", "card"),
+    ):
+        if kw in upper:
+            return method
+    return "unknown"
 
 
 async def upload_document_file(
@@ -544,26 +569,168 @@ def execute_document_processing(
                     currency=rec.currency,
                     total_amount=rec.total_amount,
                     extraction_status=rec.extraction_status,
+                    record_status="issued" if rec.record_type == "invoice" else None,
                     extraction_data=build_record_extraction_data(rec),
                     field_evidence=[ev.model_dump(exclude_none=True) for ev in rec.field_evidence],
                 )
                 db.add(record_row)
+                db.flush()
+                if rec.record_type == "invoice":
+                    eff_at = (
+                        datetime.combine(rec.issue_date, time(8, 0), tzinfo=timezone.utc)
+                        if rec.issue_date is not None
+                        else utc_now()
+                    )
+                    db.add(
+                        InvoiceStatusHistoryRecord(
+                            invoice_record_id=record_row.id,
+                            source_document_id=doc.id,
+                            status="issued",
+                            effective_at=eff_at,
+                            verification_status=rec.extraction_status,
+                            reason=f"Invoice {rec.record_number or record_row.id} extracted from {doc.original_filename}.",
+                        )
+                    )
                 created_records += 1
 
-            # Persist extracted bank transactions with duplicate external_reference guard (TC-06).
-            existing_tx_rows = db.execute(
-                select(BankTransaction.id, BankTransaction.external_reference).where(
-                    BankTransaction.external_reference.is_not(None)
+            # Persist extracted Credit/Debit Note adjustments (never creates invoice records).
+            if isinstance(extraction.extracted_data, AdjustmentNoteExtractedData):
+                adj_data = extraction.extracted_data
+                inv_ref = (adj_data.invoice_reference or "").strip()
+                target_inv = (
+                    db.scalars(
+                        select(FinancialRecord).where(
+                            FinancialRecord.record_type == "invoice",
+                            func.upper(FinancialRecord.record_number) == inv_ref.upper(),
+                        )
+                    ).first()
+                    if inv_ref
+                    else None
                 )
-            ).all()
-            seen_ext_refs: dict[str, UUID] = {}
-            for row_id, raw_ref in existing_tx_rows:
-                norm_ref = _normalize_external_ref(raw_ref)
+                if target_inv is None:
+                    db.add(
+                        Discrepancy(
+                            related_record_id=None,
+                            related_payment_id=None,
+                            discrepancy_type="missing_document",
+                            description=(
+                                f"{adj_data.schema_type} '{adj_data.adjustment_number or doc.original_filename}' "
+                                f"references unknown or missing invoice '{inv_ref or 'unspecified'}'."
+                            ),
+                            severity="medium",
+                            status="open",
+                        )
+                    )
+                elif adj_data.amount is None or adj_data.amount <= 0 or adj_data.currency is None:
+                    db.add(
+                        Discrepancy(
+                            related_record_id=target_inv.id,
+                            related_payment_id=None,
+                            discrepancy_type="amount_mismatch",
+                            description=(
+                                f"{adj_data.schema_type} '{adj_data.adjustment_number or doc.original_filename}' "
+                                "is missing verified amount or currency."
+                            ),
+                            severity="medium",
+                            status="open",
+                        )
+                    )
+                elif target_inv.currency and target_inv.currency.strip().upper() != adj_data.currency.strip().upper():
+                    db.add(
+                        Discrepancy(
+                            related_record_id=target_inv.id,
+                            related_payment_id=None,
+                            discrepancy_type="amount_mismatch",
+                            description=(
+                                f"{adj_data.schema_type} currency ({adj_data.currency}) does not match "
+                                f"invoice {target_inv.record_number} currency ({target_inv.currency.strip()})."
+                            ),
+                            severity="high",
+                            status="open",
+                        )
+                    )
+                else:
+                    existing_adj = db.scalars(
+                        select(InvoiceAdjustmentRecord).where(
+                            InvoiceAdjustmentRecord.invoice_record_id == target_inv.id,
+                            InvoiceAdjustmentRecord.source_document_id == doc.id,
+                            InvoiceAdjustmentRecord.adjustment_type == adj_data.schema_type,
+                        )
+                    ).first()
+                    if existing_adj is None:
+                        db.add(
+                            InvoiceAdjustmentRecord(
+                                invoice_record_id=target_inv.id,
+                                source_document_id=doc.id,
+                                adjustment_type=adj_data.schema_type,
+                                adjustment_amount=adj_data.amount,
+                                currency=adj_data.currency,
+                                effective_date=adj_data.adjustment_date or doc.uploaded_at.date(),
+                                verification_status=(
+                                    "needs_review" if extraction.requires_review else "verified"
+                                ),
+                                reference_number=adj_data.adjustment_number,
+                                notes=adj_data.reason,
+                            )
+                        )
+
+            # Persist extracted bank transactions / receipt evidence with duplicate & evidence guards.
+            existing_tx_list = list(
+                db.scalars(
+                    select(BankTransaction).order_by(BankTransaction.created_at.asc())
+                ).all()
+            )
+            seen_ext_refs: dict[str, list[BankTransaction]] = {}
+            for existing_row in existing_tx_list:
+                norm_ref = _normalize_external_ref(existing_row.external_reference)
                 if norm_ref:
-                    seen_ext_refs[norm_ref] = row_id
+                    seen_ext_refs.setdefault(norm_ref, []).append(existing_row)
+
+            is_receipt_doc = extraction.document_type == "payment_receipt"
+            doc_evidence_type = "payment_receipt" if is_receipt_doc else "bank_statement_row"
 
             payment_evidence: dict[str, Any] = {}
             unpersisted_items: list[dict[str, Any]] = []
+
+            def _evaluate_tx_conflicts(
+                existing_tx: BankTransaction,
+                incoming: NormalizedBankTransaction,
+            ) -> list[str]:
+                assert incoming.amount is not None and incoming.currency is not None
+                conflicts: list[str] = []
+                if existing_tx.amount.quantize(Decimal("0.01")) != incoming.amount.quantize(Decimal("0.01")):
+                    conflicts.append(
+                        f"amount ({existing_tx.amount} vs {incoming.amount})"
+                    )
+                if existing_tx.currency.strip().upper() != incoming.currency.strip().upper():
+                    conflicts.append(
+                        f"currency ({existing_tx.currency.strip()} vs {incoming.currency})"
+                    )
+                if (
+                    existing_tx.direction != "unknown"
+                    and incoming.direction != "unknown"
+                    and existing_tx.direction != incoming.direction
+                ):
+                    conflicts.append(
+                        f"direction ({existing_tx.direction} vs {incoming.direction})"
+                    )
+                if existing_tx.sender_name and incoming.sender_name:
+                    payer_ok, _ = parties_match(
+                        existing_tx.sender_name, incoming.sender_name, threshold=80.0
+                    )
+                    if not payer_ok:
+                        conflicts.append(
+                            f"payer ({existing_tx.sender_name} vs {incoming.sender_name})"
+                        )
+                if existing_tx.receiver_name and incoming.receiver_name:
+                    recv_ok, _ = parties_match(
+                        existing_tx.receiver_name, incoming.receiver_name, threshold=80.0
+                    )
+                    if not recv_ok:
+                        conflicts.append(
+                            f"payee ({existing_tx.receiver_name} vs {incoming.receiver_name})"
+                        )
+                return conflicts
 
             for tx in extraction.bank_transactions:
                 if tx.amount is None or tx.amount <= 0 or tx.currency is None:
@@ -584,34 +751,242 @@ def execute_document_processing(
                     continue
 
                 norm_ref = _normalize_external_ref(tx.external_reference)
+                matched_force_needs_review = False
                 if norm_ref and norm_ref in seen_ext_refs:
-                    existing_payment_id = seen_ext_refs[norm_ref]
-                    unpersisted_items.append(tx.model_dump(mode="json"))
-                    dup_desc = (
-                        f"Duplicate bank transaction external_reference '{tx.external_reference}' "
-                        f"in '{doc.original_filename}' skipped to prevent double-counting."
-                    )
-                    already_flagged = db.scalars(
-                        select(Discrepancy).where(
-                            Discrepancy.status == "open",
-                            Discrepancy.discrepancy_type == "duplicate_document",
-                            Discrepancy.related_payment_id == existing_payment_id,
-                            Discrepancy.description == dup_desc,
-                        )
-                    ).first()
-                    if already_flagged is None:
+                    candidates = [
+                        c for c in seen_ext_refs[norm_ref]
+                        if not c.is_duplicate and c.event_role != "duplicate_ignored"
+                    ] or seen_ext_refs[norm_ref]
+
+                    if len(candidates) > 1:
+                        # Multiple candidate matches for same UTR -> require human review, never merge silently.
+                        matched_force_needs_review = True
                         db.add(
                             Discrepancy(
-                                related_record_id=None,
-                                related_payment_id=existing_payment_id,
-                                discrepancy_type="duplicate_document",
-                                description=dup_desc,
+                                related_payment_id=candidates[0].id,
+                                discrepancy_type="ambiguous_relationship",
+                                description=(
+                                    f"UTR '{tx.external_reference}' in '{doc.original_filename}' matches "
+                                    f"{len(candidates)} existing payment candidates; manual review required."
+                                ),
                                 severity="high",
                                 status="open",
                             )
                         )
-                    continue
+                    else:
+                        existing_tx = candidates[0]
+                        conflicts = _evaluate_tx_conflicts(existing_tx, tx)
 
+                        # Receipt supporting an already-settled bank statement
+                        if is_receipt_doc and existing_tx.event_role == "bank_settlement":
+                            if conflicts:
+                                matched_force_needs_review = True
+                                disc_type = (
+                                    "amount_mismatch"
+                                    if any(c.startswith(("amount ", "currency ")) for c in conflicts)
+                                    else "ambiguous_relationship"
+                                )
+                                db.add(
+                                    Discrepancy(
+                                        related_payment_id=existing_tx.id,
+                                        discrepancy_type=disc_type,
+                                        description=(
+                                            f"Payment receipt '{doc.original_filename}' sharing UTR "
+                                            f"'{tx.external_reference}' conflicts on {', '.join(conflicts)}; "
+                                            "kept separate for human review."
+                                        ),
+                                        severity="high",
+                                        status="open",
+                                    )
+                                )
+                            else:
+                                has_ev = db.scalars(
+                                    select(PaymentEvidenceLink).where(
+                                        PaymentEvidenceLink.payment_id == existing_tx.id,
+                                        PaymentEvidenceLink.supporting_document_id == doc.id,
+                                    )
+                                ).first()
+                                if has_ev is None:
+                                    db.add(
+                                        PaymentEvidenceLink(
+                                            payment_id=existing_tx.id,
+                                            supporting_document_id=doc.id,
+                                            evidence_type="payment_receipt",
+                                            external_reference=tx.external_reference,
+                                            reported_amount=tx.amount,
+                                            currency=tx.currency,
+                                            transaction_date=tx.transaction_date,
+                                            notes=tx.reference_text,
+                                        )
+                                    )
+                                unpersisted_items.append(tx.model_dump(mode="json"))
+                                continue
+
+                        # Bank statement arriving AFTER receipt evidence
+                        elif (not is_receipt_doc) and existing_tx.event_role == "receipt_evidence":
+                            if conflicts:
+                                matched_force_needs_review = True
+                                disc_type = (
+                                    "amount_mismatch"
+                                    if any(c.startswith(("amount ", "currency ")) for c in conflicts)
+                                    else "ambiguous_relationship"
+                                )
+                                db.add(
+                                    Discrepancy(
+                                        related_payment_id=existing_tx.id,
+                                        discrepancy_type=disc_type,
+                                        description=(
+                                            f"Bank statement row in '{doc.original_filename}' sharing UTR "
+                                            f"'{tx.external_reference}' conflicts with prior receipt on "
+                                            f"{', '.join(conflicts)}; kept separate for human review."
+                                        ),
+                                        severity="high",
+                                        status="open",
+                                    )
+                                )
+                            else:
+                                existing_tx.document_id = doc.id
+                                existing_tx.event_role = (
+                                    "reversal_or_refund" if tx.direction == "debit" else "bank_settlement"
+                                )
+                                existing_tx.source_row_number = tx.source_row_number
+                                existing_tx.transaction_date = tx.transaction_date or existing_tx.transaction_date
+                                existing_tx.amount = tx.amount
+                                existing_tx.currency = tx.currency
+                                if tx.direction != "unknown":
+                                    existing_tx.direction = tx.direction
+                                existing_tx.reference_text = tx.reference_text or existing_tx.reference_text
+                                existing_tx.verification_status = (
+                                    "needs_review" if tx.extraction_status == "needs_review" else "verified"
+                                )
+                                has_ev = db.scalars(
+                                    select(PaymentEvidenceLink).where(
+                                        PaymentEvidenceLink.payment_id == existing_tx.id,
+                                        PaymentEvidenceLink.supporting_document_id == doc.id,
+                                    )
+                                ).first()
+                                if has_ev is None:
+                                    db.add(
+                                        PaymentEvidenceLink(
+                                            payment_id=existing_tx.id,
+                                            supporting_document_id=doc.id,
+                                            evidence_type="bank_statement_row",
+                                            external_reference=tx.external_reference,
+                                            reported_amount=tx.amount,
+                                            currency=tx.currency,
+                                            transaction_date=tx.transaction_date,
+                                            notes=tx.reference_text,
+                                        )
+                                    )
+                                payment_evidence[str(existing_tx.id)] = {
+                                    "field_evidence": [ev.model_dump(exclude_none=True) for ev in tx.field_evidence],
+                                    "validation_warnings": list(tx.validation_warnings),
+                                    "extraction_status": tx.extraction_status,
+                                }
+                                continue
+
+                        else:
+                            # Same-tier UTR collision (e.g. duplicate bank statement rows or receipts)
+                            if conflicts:
+                                matched_force_needs_review = True
+                                disc_type = (
+                                    "amount_mismatch"
+                                    if any(c.startswith(("amount ", "currency ")) for c in conflicts)
+                                    else "ambiguous_relationship"
+                                )
+                                db.add(
+                                    Discrepancy(
+                                        related_payment_id=existing_tx.id,
+                                        discrepancy_type=disc_type,
+                                        description=(
+                                            f"Transaction row '{tx.external_reference}' in '{doc.original_filename}' "
+                                            f"shares a UTR with existing payment {existing_tx.id} but conflicts on "
+                                            f"{', '.join(conflicts)}; manual review required."
+                                        ),
+                                        severity="high",
+                                        status="open",
+                                    )
+                                )
+                            else:
+                                unpersisted_items.append(tx.model_dump(mode="json"))
+                                dup_desc = (
+                                    f"Duplicate bank transaction external_reference '{tx.external_reference}' "
+                                    f"in '{doc.original_filename}' skipped to prevent double-counting."
+                                )
+                                already_flagged = db.scalars(
+                                    select(Discrepancy).where(
+                                        Discrepancy.status == "open",
+                                        Discrepancy.discrepancy_type == "duplicate_document",
+                                        Discrepancy.related_payment_id == existing_tx.id,
+                                        Discrepancy.description == dup_desc,
+                                    )
+                                ).first()
+                                if already_flagged is None:
+                                    db.add(
+                                        Discrepancy(
+                                            related_record_id=None,
+                                            related_payment_id=existing_tx.id,
+                                            discrepancy_type="duplicate_document",
+                                            description=dup_desc,
+                                            severity="high",
+                                            status="open",
+                                        )
+                                    )
+                                continue
+                elif not norm_ref:
+                    # Missing UTR: never silently merge; flag if amount+currency(+date proximity) collides.
+                    missing_utr_candidates = [
+                        ex
+                        for ex in existing_tx_list
+                        if ex.amount.quantize(Decimal("0.01")) == tx.amount.quantize(Decimal("0.01"))
+                        and ex.currency.strip().upper() == tx.currency.strip().upper()
+                        and (
+                            tx.transaction_date is None
+                            or ex.transaction_date is None
+                            or abs((ex.transaction_date - tx.transaction_date).days) <= 5
+                        )
+                    ]
+                    if missing_utr_candidates:
+                        matched_force_needs_review = True
+                        db.add(
+                            Discrepancy(
+                                related_payment_id=missing_utr_candidates[0].id,
+                                discrepancy_type="ambiguous_relationship",
+                                description=(
+                                    f"Transaction in '{doc.original_filename}' is missing UTR/external_reference "
+                                    f"and resembles {len(missing_utr_candidates)} existing payment(s) by "
+                                    f"amount ({tx.currency} {tx.amount}); manual review required."
+                                ),
+                                severity="medium",
+                                status="open",
+                            )
+                        )
+
+                payer_party = get_or_create_party(db, tx.sender_name)
+                payee_party = get_or_create_party(db, tx.receiver_name)
+                if is_receipt_doc:
+                    ev_role = "receipt_evidence"
+                    ver_status = (
+                        "needs_review"
+                        if matched_force_needs_review or tx.extraction_status == "needs_review"
+                        else "pending_review"
+                    )
+                elif tx.direction == "debit":
+                    ev_role = "reversal_or_refund"
+                    ver_status = (
+                        "needs_review"
+                        if matched_force_needs_review or tx.extraction_status == "needs_review"
+                        else "verified"
+                    )
+                else:
+                    ev_role = "bank_settlement"
+                    ver_status = (
+                        "needs_review"
+                        if matched_force_needs_review or tx.extraction_status == "needs_review"
+                        else "verified"
+                    )
+
+                pay_method = _infer_payment_method(tx.reference_text)
                 tx_row = BankTransaction(
                     document_id=doc.id,
                     external_reference=tx.external_reference,
@@ -623,11 +998,29 @@ def execute_document_processing(
                     receiver_name=tx.receiver_name,
                     reference_text=tx.reference_text,
                     source_row_number=tx.source_row_number,
+                    payment_method=pay_method,
+                    verification_status=ver_status,
+                    event_role=ev_role,
+                    payer_party_id=payer_party.id if payer_party else None,
+                    payee_party_id=payee_party.id if payee_party else None,
                 )
                 db.add(tx_row)
                 db.flush()
+                db.add(
+                    PaymentEvidenceLink(
+                        payment_id=tx_row.id,
+                        supporting_document_id=doc.id,
+                        evidence_type=doc_evidence_type,
+                        external_reference=tx.external_reference,
+                        reported_amount=tx.amount,
+                        currency=tx.currency,
+                        transaction_date=tx.transaction_date,
+                        notes=tx.reference_text,
+                    )
+                )
+                existing_tx_list.append(tx_row)
                 if norm_ref:
-                    seen_ext_refs[norm_ref] = tx_row.id
+                    seen_ext_refs.setdefault(norm_ref, []).append(tx_row)
 
                 payment_evidence[str(tx_row.id)] = {
                     "field_evidence": [ev.model_dump(exclude_none=True) for ev in tx.field_evidence],

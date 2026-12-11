@@ -1,23 +1,28 @@
-"""ORM <-> Team Member 1 Pydantic domain schema mappers."""
+"""ORM <-> Pydantic domain schema mappers."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
-from uuid import UUID
 
-from app.models import BankTransaction, FinancialRecord, PaymentMatch, TransactionLink
+from app.models import (
+    BankTransaction,
+    FinancialRecord,
+    InvoiceAdjustmentRecord,
+    PaymentMatch,
+    TransactionLink,
+)
 from app.services.extraction.schemas import (
     FieldEvidence,
     LineItem,
     NormalizedBankTransaction,
     NormalizedFinancialRecord,
 )
-from app.services.reconciliation.schemas import ExistingPaymentMatch
+from app.services.reconciliation.schemas import ExistingPaymentMatch, InvoiceAdjustmentInput
 from app.services.record_linking.schemas import ExistingTransactionLink
 
 
 def orm_record_to_normalized(record: FinancialRecord) -> NormalizedFinancialRecord:
-    """Convert a persisted FinancialRecord ORM row into Team Member 1's NormalizedFinancialRecord."""
+    """Convert a persisted FinancialRecord ORM row into NormalizedFinancialRecord."""
     raw_extra = dict(record.extraction_data or {})
     raw_line_items = raw_extra.pop("line_items", []) or []
     raw_warnings = raw_extra.pop("validation_warnings", []) or []
@@ -76,6 +81,10 @@ def orm_payment_to_normalized(
         receiver_name=tx.receiver_name,
         reference_text=tx.reference_text,
         source_row_number=tx.source_row_number,
+        event_role=tx.event_role,  # type: ignore[arg-type]
+        payment_method=tx.payment_method,  # type: ignore[arg-type]
+        verification_status=tx.verification_status,
+        is_duplicate=bool(tx.is_duplicate),
         field_evidence=[FieldEvidence.model_validate(ev) for ev in raw_evidence],
         extraction_status=ext_status,
         validation_warnings=list(raw_warnings),
@@ -99,7 +108,7 @@ def orm_match_to_existing(
     currency: Optional[str] = None,
 ) -> ExistingPaymentMatch:
     """Convert a persisted PaymentMatch ORM row into ExistingPaymentMatch."""
-    resolved_currency = currency
+    resolved_currency = currency or match.currency
     if resolved_currency is None and match.payment is not None and match.payment.currency:
         resolved_currency = match.payment.currency.strip()
     elif resolved_currency is None and match.invoice_record is not None and match.invoice_record.currency:
@@ -110,10 +119,31 @@ def orm_match_to_existing(
         payment_id=match.payment_id,
         invoice_record_id=match.invoice_record_id,
         allocated_amount=match.allocated_amount,
-        currency=resolved_currency,
+        currency=resolved_currency.strip() if resolved_currency else None,
         confidence_score=match.confidence_score,
         match_status=match.match_status,  # type: ignore[arg-type]
+        allocation_method=match.allocation_method,  # type: ignore[arg-type]
+        evidence_reference=match.evidence_reference,
+        is_overpayment=bool(match.is_overpayment),
+        verified_at=match.verified_at,
+        reversed_at=match.reversed_at,
+        reversal_reason=match.reversal_reason,
         match_reasons=list(match.match_reasons or []),
+    )
+
+
+def orm_adjustment_to_input(adj: InvoiceAdjustmentRecord) -> InvoiceAdjustmentInput:
+    """Convert a persisted InvoiceAdjustmentRecord ORM row into domain input."""
+    return InvoiceAdjustmentInput(
+        id=adj.id,
+        invoice_record_id=adj.invoice_record_id,
+        adjustment_type=adj.adjustment_type,  # type: ignore[arg-type]
+        adjustment_amount=adj.adjustment_amount,
+        currency=adj.currency.strip().upper(),
+        effective_date=adj.effective_date,
+        verification_status=adj.verification_status,
+        reference_number=adj.reference_number,
+        notes=adj.notes,
     )
 
 

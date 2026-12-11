@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from decimal import Decimal
 from typing import Literal, Optional
 from uuid import UUID
 
@@ -27,7 +29,7 @@ class ReconciliationRunResponse(BaseModel):
 
 
 class PaymentMatchItem(BaseModel):
-    """Payment match item matching API_CONTRACT.md §7.2."""
+    """Payment match item matching API_CONTRACT.md §7.2 + Phase 2.3 lifecycle metadata."""
 
     id: UUID
     payment_id: UUID
@@ -36,6 +38,12 @@ class PaymentMatchItem(BaseModel):
     currency: str
     confidence_score: ScoreNumber = None
     match_status: str
+    allocation_method: str = "exact_reference"
+    evidence_reference: Optional[str] = None
+    is_overpayment: bool = False
+    verified_at: Optional[datetime] = None
+    reversed_at: Optional[datetime] = None
+    reversal_reason: Optional[str] = None
     match_reasons: list[str] = Field(default_factory=list)
 
 
@@ -47,7 +55,7 @@ class PaymentMatchListResponse(BaseModel):
 
 
 class InvoiceReconciliationResponse(BaseModel):
-    """Invoice balance summary matching API_CONTRACT.md §7.3."""
+    """Invoice balance summary matching API_CONTRACT.md §7.3 + Phase 2.3 adjustments."""
 
     invoice_record_id: UUID
     invoice_number: Optional[str] = None
@@ -57,3 +65,12 @@ class InvoiceReconciliationResponse(BaseModel):
     confirmed_outstanding: MoneyNumber
     projected_outstanding_if_pending_approved: MoneyNumber
     currency: str
+    confirmed_debit_adjustments: MoneyNumber = Decimal("0.00")
+    confirmed_credit_adjustments: MoneyNumber = Decimal("0.00")
+    confirmed_write_offs: MoneyNumber = Decimal("0.00")
+    confirmed_fee_waivers: MoneyNumber = Decimal("0.00")
+    confirmed_fx_rounding: MoneyNumber = Decimal("0.00")
+    confirmed_recoveries: MoneyNumber = Decimal("0.00")
+    net_payable_amount: Optional[MoneyNumber] = None
+    overpayment_amount: MoneyNumber = Decimal("0.00")
+    invoice_status: str = "issued"

@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-MatchStatus = Literal["pending_review", "confirmed", "rejected", "unmatched"]
-VerificationDecision = Literal["approved", "rejected"]
+MatchStatus = Literal["pending_review", "confirmed", "rejected", "unmatched", "reversed"]
+VerificationDecision = Literal["approved", "rejected", "reversed"]
+AllocationMethod = Literal["exact_reference", "manual_review", "fuzzy_matched", "remittance_advice"]
+AdjustmentType = Literal[
+    "credit_note",
+    "debit_note",
+    "write_off",
+    "fee_waiver",
+    "fx_rounding",
+    "recovery_adjustment",
+]
 DiscrepancyType = Literal[
     "unmatched_payment",
     "missing_document",
@@ -31,6 +41,29 @@ class ReconciliationConfig(BaseModel):
     max_days_after_invoice: int = Field(default=180, ge=0)
 
 
+class InvoiceAdjustmentInput(BaseModel):
+    """Persisted or candidate adjustment applied to an invoice receivable balance."""
+
+    id: Optional[UUID] = None
+    invoice_record_id: UUID
+    adjustment_type: AdjustmentType
+    adjustment_amount: Decimal
+    currency: str
+    effective_date: date
+    verification_status: str = "verified"
+    reference_number: Optional[str] = None
+    notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _validate_signed_amount(self) -> "InvoiceAdjustmentInput":
+        if self.adjustment_type == "fx_rounding":
+            if self.adjustment_amount == Decimal("0"):
+                raise ValueError("fx_rounding adjustment_amount must be non-zero.")
+        elif self.adjustment_amount <= Decimal("0"):
+            raise ValueError(f"{self.adjustment_type} adjustment_amount must be > 0.")
+        return self
+
+
 class ExistingPaymentMatch(BaseModel):
     """Persisted payment_matches row passed into reconciliation/balance functions."""
 
@@ -41,6 +74,12 @@ class ExistingPaymentMatch(BaseModel):
     currency: Optional[str] = None
     confidence_score: Optional[Decimal] = Field(default=None, ge=Decimal("0"), le=Decimal("1"))
     match_status: MatchStatus
+    allocation_method: AllocationMethod = "exact_reference"
+    evidence_reference: Optional[str] = None
+    is_overpayment: bool = False
+    verified_at: Optional[datetime] = None
+    reversed_at: Optional[datetime] = None
+    reversal_reason: Optional[str] = None
     match_reasons: list[str] = Field(default_factory=list)
 
 
@@ -54,6 +93,9 @@ class PaymentMatchCandidate(BaseModel):
     currency: str
     confidence_score: Decimal = Field(ge=Decimal("0"), le=Decimal("1"))
     match_status: MatchStatus
+    allocation_method: AllocationMethod = "exact_reference"
+    evidence_reference: Optional[str] = None
+    is_overpayment: bool = False
     match_reasons: list[str] = Field(default_factory=list)
 
 
@@ -68,7 +110,7 @@ class ReconciliationDiscrepancy(BaseModel):
 
 
 class InvoiceBalanceSummary(BaseModel):
-    """Deterministic invoice balance summary matching API_CONTRACT.md §7.3."""
+    """Authoritative deterministic invoice balance summary."""
 
     invoice_record_id: UUID
     invoice_number: Optional[str] = None
@@ -78,6 +120,15 @@ class InvoiceBalanceSummary(BaseModel):
     confirmed_outstanding: Decimal
     projected_outstanding_if_pending_approved: Decimal
     currency: str
+    confirmed_debit_adjustments: Decimal = Decimal("0.00")
+    confirmed_credit_adjustments: Decimal = Decimal("0.00")
+    confirmed_write_offs: Decimal = Decimal("0.00")
+    confirmed_fee_waivers: Decimal = Decimal("0.00")
+    confirmed_fx_rounding: Decimal = Decimal("0.00")
+    confirmed_recoveries: Decimal = Decimal("0.00")
+    net_payable_amount: Optional[Decimal] = None
+    overpayment_amount: Decimal = Decimal("0.00")
+    invoice_status: str = "issued"
 
 
 class VerificationEventPayload(BaseModel):
@@ -90,7 +141,7 @@ class VerificationEventPayload(BaseModel):
 
 
 class VerificationDecisionResult(BaseModel):
-    """Result of applying an approval or rejection to a payment match."""
+    """Result of applying an approval, rejection, or reversal to a payment match."""
 
     updated_match: ExistingPaymentMatch
     verification_event: Optional[VerificationEventPayload] = None

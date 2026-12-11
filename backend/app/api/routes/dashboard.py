@@ -9,13 +9,18 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.schemas.common import error_responses
 from app.schemas.dashboard import DashboardSummaryResponse, TransactionTimelineResponse
 from app.services.orchestration import get_dashboard_summary, get_invoice_timeline
 
 router = APIRouter(tags=["Dashboard & Timeline"])
 
 
-@router.get("/dashboard/summary", response_model=DashboardSummaryResponse)
+@router.get(
+    "/dashboard/summary",
+    response_model=DashboardSummaryResponse,
+    responses=error_responses(400, 422),
+)
 def dashboard_summary(
     currency: Optional[str] = Query(default=None, min_length=3, max_length=3),
     db: Session = Depends(get_db),
@@ -27,6 +32,7 @@ def dashboard_summary(
 @router.get(
     "/transactions/{invoice_record_id}/timeline",
     response_model=TransactionTimelineResponse,
+    responses=error_responses(400, 404, 422),
 )
 def invoice_timeline(
     invoice_record_id: UUID,

@@ -11,10 +11,11 @@ from .common import MoneyNumber
 
 
 class VerificationActionRequest(BaseModel):
-    """Request for POST /api/v1/verification/{match_id}/approve or /reject."""
+    """Request for POST /api/v1/verification/{match_id}/approve, /reject, or /reverse."""
 
     notes: Optional[str] = None
     reviewer_name: Optional[str] = Field(default=None, max_length=120)
+    allow_overpayment: bool = False
 
 
 class VerificationActionResponse(BaseModel):

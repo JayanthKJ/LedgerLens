@@ -80,9 +80,27 @@ export function BankTransactions() {
     )
   }, [setSceneMode, statusFilter])
 
-  const matchByPaymentId = React.useMemo(
-    () => new Map(matches.map((m) => [m.payment_id, m])),
-    [matches],
+  const matchesByPaymentId = React.useMemo(() => {
+    const grouped = new Map<string, PaymentMatchItem[]>()
+    for (const m of matches) {
+      const list = grouped.get(m.payment_id) ?? []
+      list.push(m)
+      grouped.set(m.payment_id, list)
+    }
+    return grouped
+  }, [matches])
+
+  const primaryMatchForTx = React.useCallback(
+    (txId: string): PaymentMatchItem | null => {
+      const list = matchesByPaymentId.get(txId) ?? []
+      return (
+        list.find((m) => m.match_status === 'pending_review') ??
+        list.find((m) => m.match_status === 'confirmed') ??
+        list[0] ??
+        null
+      )
+    },
+    [matchesByPaymentId],
   )
 
   const defaultCurrency = transactions[0]?.currency ?? 'INR'
@@ -99,14 +117,23 @@ export function BankTransactions() {
     for (const tx of transactions) {
       const c = toCents(tx.amount)
       totalCents += c
-      const m = matchByPaymentId.get(tx.id)
-      if (m?.match_status === 'confirmed') {
-        confirmedCents += toCents(m.allocated_amount)
+      const legs = matchesByPaymentId.get(tx.id) ?? []
+      const txConfirmed = legs
+        .filter((m) => m.match_status === 'confirmed')
+        .reduce((acc, m) => acc + toCents(m.allocated_amount), 0)
+      const txPending = legs
+        .filter((m) => m.match_status === 'pending_review')
+        .reduce((acc, m) => acc + toCents(m.allocated_amount), 0)
+
+      if (txConfirmed > 0) {
+        confirmedCents += txConfirmed
         confirmedCount++
-      } else if (m?.match_status === 'pending_review') {
-        pendingCents += toCents(m.allocated_amount)
+      }
+      if (txPending > 0) {
+        pendingCents += txPending
         pendingCount++
-      } else {
+      }
+      if (txConfirmed === 0 && txPending === 0) {
         unmatchedCents += c
         unmatchedCount++
       }
@@ -121,15 +148,19 @@ export function BankTransactions() {
       pendingCount,
       unmatchedCount,
     }
-  }, [transactions, matchByPaymentId])
+  }, [transactions, matchesByPaymentId])
 
   const query = (searchQuery || globalSearch).trim().toLowerCase()
 
   const filteredTxns = React.useMemo(() => {
     return transactions.filter((tx) => {
-      const m = matchByPaymentId.get(tx.id)
-      const st = m?.match_status ?? 'unmatched'
-      const matchStatus = statusFilter === 'all' || st === statusFilter
+      const legs = matchesByPaymentId.get(tx.id) ?? []
+      const st = primaryMatchForTx(tx.id)?.match_status ?? 'unmatched'
+      const matchStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'unmatched'
+          ? legs.length === 0 || legs.every((m) => m.match_status === 'reversed' || m.match_status === 'unmatched')
+          : legs.some((m) => m.match_status === statusFilter) || st === statusFilter)
       const matchQ =
         !query ||
         (tx.external_reference ?? '').toLowerCase().includes(query) ||
@@ -137,25 +168,27 @@ export function BankTransactions() {
         (tx.reference_text ?? '').toLowerCase().includes(query)
       return matchStatus && matchQ
     })
-  }, [transactions, matchByPaymentId, statusFilter, query])
+  }, [transactions, matchesByPaymentId, primaryMatchForTx, statusFilter, query])
 
   React.useEffect(() => {
     if (transactions.length === 0) return
     if (!selectedTxId || !transactions.some((t) => t.id === selectedTxId)) {
-      const pendingTx = transactions.find(
-        (t) => matchByPaymentId.get(t.id)?.match_status === 'pending_review',
+      const pendingTx = transactions.find((t) =>
+        (matchesByPaymentId.get(t.id) ?? []).some((m) => m.match_status === 'pending_review'),
       )
       setSelectedTxId((pendingTx ?? transactions[0]).id)
     }
-  }, [transactions, selectedTxId, matchByPaymentId])
+  }, [transactions, selectedTxId, matchesByPaymentId])
 
   const selectedTx = React.useMemo(
     () => transactions.find((t) => t.id === selectedTxId) ?? null,
     [transactions, selectedTxId],
   )
-  const selectedMatch = selectedTx
-    ? (matchByPaymentId.get(selectedTx.id) ?? null)
-    : null
+  const selectedMatches = React.useMemo(
+    () => (selectedTx ? (matchesByPaymentId.get(selectedTx.id) ?? []) : []),
+    [selectedTx, matchesByPaymentId],
+  )
+  const selectedMatch = selectedTx ? primaryMatchForTx(selectedTx.id) : null
 
   return (
     <AppShell title="Bank Transactions Ledger" breadcrumb="Transactions">
@@ -340,7 +373,7 @@ export function BankTransactions() {
                     </TableHeader>
                     <TableBody>
                       {filteredTxns.map((tx) => {
-                        const m = matchByPaymentId.get(tx.id)
+                        const m = primaryMatchForTx(tx.id)
                         const st = m?.match_status ?? 'unmatched'
                         const isSel = tx.id === selectedTx?.id
                         return (
@@ -409,15 +442,28 @@ export function BankTransactions() {
 
                   <div className="flex flex-col gap-gutter-xs text-body-sm">
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
-                      <span className="text-on-surface-variant">Direction</span>
+                      <span className="text-on-surface-variant">Event Role</span>
                       <span className="font-label text-on-surface">
-                        {selectedTx.direction}
+                        <StatusBadge status={selectedTx.event_role ?? 'bank_settlement'} />
                       </span>
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
-                      <span className="text-on-surface-variant">Amount</span>
+                      <span className="text-on-surface-variant">Direction</span>
+                      <span className="font-label text-on-surface">
+                        {selectedTx.direction} ({selectedTx.payment_method ?? 'unknown'})
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
+                      <span className="text-on-surface-variant">Amount / Unallocated</span>
                       <span className="font-mono text-on-surface tabular-nums">
-                        {formatMoney(selectedTx.amount, selectedTx.currency)}
+                        {formatMoney(selectedTx.amount, selectedTx.currency)} /{' '}
+                        {formatMoney(
+                          selectedTx.unallocated_amount ??
+                            (selectedMatch?.match_status === 'confirmed'
+                              ? Math.max(0, selectedTx.amount - selectedMatch.allocated_amount)
+                              : selectedTx.amount),
+                          selectedTx.currency,
+                        )}
                       </span>
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
@@ -433,12 +479,14 @@ export function BankTransactions() {
                         Match Confidence
                       </span>
                       <span className="font-mono text-on-surface">
-                        {selectedMatch?.confidence_score !== null &&
-                        selectedMatch?.confidence_score !== undefined
-                          ? `${selectedMatch.confidence_score.toFixed(4)} (${selectedMatch.match_status})`
-                          : selectedMatch
-                            ? selectedMatch.match_status
-                            : 'Unmatched'}
+                        {selectedMatches.length > 1
+                          ? `${selectedMatches.length} split allocations`
+                          : selectedMatch?.confidence_score !== null &&
+                              selectedMatch?.confidence_score !== undefined
+                            ? `${selectedMatch.confidence_score.toFixed(4)} (${selectedMatch.match_status})`
+                            : selectedMatch
+                              ? selectedMatch.match_status
+                              : 'Unmatched'}
                       </span>
                     </div>
                   </div>
@@ -452,6 +500,21 @@ export function BankTransactions() {
                       {selectedTx.sender_name ?? '—'}
                     </p>
                   </div>
+
+                  {selectedTx.evidence_links && selectedTx.evidence_links.length > 0 ? (
+                    <div className="bg-background border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+                      <span className="font-label text-label-sm text-on-surface">
+                        Supporting Evidence ({selectedTx.evidence_links.length})
+                      </span>
+                      <ul className="flex flex-col gap-1 text-body-sm text-on-surface-variant">
+                        {selectedTx.evidence_links.map((ev) => (
+                          <li key={ev.id} className="font-mono text-mono-sm truncate">
+                            [{ev.evidence_type}] {ev.file_name ?? ev.supporting_document_id}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
 
                   <Link to="/reconciliation">
                     <Button className="w-full">Review Allocation</Button>

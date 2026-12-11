@@ -9,13 +9,18 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.schemas.common import error_responses
 from app.schemas.discrepancies import DiscrepancyDetailResponse, DiscrepancyListResponse
 from app.services.orchestration import get_discrepancy_detail, list_discrepancies
 
 router = APIRouter(prefix="/discrepancies", tags=["Discrepancies"])
 
 
-@router.get("", response_model=DiscrepancyListResponse)
+@router.get(
+    "",
+    response_model=DiscrepancyListResponse,
+    responses=error_responses(400, 422),
+)
 def list_all_discrepancies(
     status: Optional[str] = Query(default=None),
     severity: Optional[str] = Query(default=None),
@@ -35,7 +40,11 @@ def list_all_discrepancies(
     )
 
 
-@router.get("/{discrepancy_id}", response_model=DiscrepancyDetailResponse)
+@router.get(
+    "/{discrepancy_id}",
+    response_model=DiscrepancyDetailResponse,
+    responses=error_responses(404, 422),
+)
 def get_discrepancy(
     discrepancy_id: UUID,
     db: Session = Depends(get_db),

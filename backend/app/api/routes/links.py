@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.schemas.common import error_responses
 from app.schemas.links import LinkReviewRequest, LinkSuggestionsResponse
 from app.schemas.records import TransactionLinkItem
 from app.services.orchestration import list_link_suggestions, review_transaction_link
@@ -16,7 +17,11 @@ from app.services.orchestration import list_link_suggestions, review_transaction
 router = APIRouter(prefix="/links", tags=["Record Links"])
 
 
-@router.get("/suggestions", response_model=LinkSuggestionsResponse)
+@router.get(
+    "/suggestions",
+    response_model=LinkSuggestionsResponse,
+    responses=error_responses(400, 422),
+)
 def get_link_suggestions(
     record_id: Optional[UUID] = Query(default=None),
     relationship_type: Optional[str] = Query(default=None),
@@ -49,7 +54,11 @@ def get_link_suggestions(
     )
 
 
-@router.patch("/{link_id}", response_model=TransactionLinkItem)
+@router.patch(
+    "/{link_id}",
+    response_model=TransactionLinkItem,
+    responses=error_responses(400, 404, 409, 422),
+)
 def update_link_status(
     link_id: UUID,
     payload: LinkReviewRequest,

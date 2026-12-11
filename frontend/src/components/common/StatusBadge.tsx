@@ -16,6 +16,16 @@ export type SemanticStatus =
   | 'verified'
   | 'processed'
   | 'ready'
+  | 'paid'
+  | 'partially_paid'
+  | 'overpaid'
+  | 'written_off'
+  | 'partially_recovered'
+  | 'issued'
+  | 'disputed'
+  | 'reversed'
+  | 'bank_settlement'
+  | 'receipt_evidence'
   | 'extracted'
   | 'pending_review'
   | 'needs_review'
@@ -47,6 +57,16 @@ const STATUS_MAP: Record<
   processed: { label: 'Processed', tone: 'success', icon: CheckCircle2 },
   ready: { label: 'Ready', tone: 'success', icon: CheckCircle2 },
   resolved: { label: 'Resolved', tone: 'success', icon: CheckCircle2 },
+  paid: { label: 'Paid', tone: 'success', icon: CheckCircle2 },
+  partially_paid: { label: 'Partially Paid', tone: 'warning', icon: Clock },
+  overpaid: { label: 'Overpaid', tone: 'info', icon: Sparkles },
+  written_off: { label: 'Written Off', tone: 'danger', icon: XCircle },
+  partially_recovered: { label: 'Partial Recovery', tone: 'warning', icon: Clock },
+  issued: { label: 'Issued', tone: 'info', icon: Clock },
+  disputed: { label: 'Disputed', tone: 'danger', icon: AlertTriangle },
+  reversed: { label: 'Reversed', tone: 'danger', icon: XCircle },
+  bank_settlement: { label: 'Bank Settlement', tone: 'success', icon: ShieldCheck },
+  receipt_evidence: { label: 'Receipt Evidence', tone: 'warning', icon: Clock },
   extracted: { label: 'Extracted', tone: 'info', icon: Sparkles },
   uploaded: { label: 'Uploaded', tone: 'info', icon: Clock },
   queued: { label: 'Queued', tone: 'info', icon: Clock },

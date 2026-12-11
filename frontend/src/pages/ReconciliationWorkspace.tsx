@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils'
 import type {
   BankTransactionItem,
   DiscrepancyListItem,
+  InvoiceHistoryResponse,
   InvoiceReconciliationResponse,
   PaymentMatchItem,
   RecordListItem,
@@ -106,6 +107,8 @@ export function ReconciliationWorkspace() {
   >([])
   const [invoiceRecon, setInvoiceRecon] =
     React.useState<InvoiceReconciliationResponse | null>(null)
+  const [invoiceHistory, setInvoiceHistory] =
+    React.useState<InvoiceHistoryResponse | null>(null)
 
   const loadData = React.useCallback(async () => {
     setLoading(true)
@@ -198,16 +201,25 @@ export function ReconciliationWorkspace() {
       records.find((r) => r.record_type === 'invoice')?.id
     if (!invId) {
       setInvoiceRecon(null)
+      setInvoiceHistory(null)
       return
     }
     let cancelled = false
-    provider
-      .getInvoiceReconciliation(invId)
-      .then((res) => {
-        if (!cancelled) setInvoiceRecon(res)
+    Promise.all([
+      provider.getInvoiceReconciliation(invId),
+      provider.getInvoiceHistory(invId).catch(() => null),
+    ])
+      .then(([res, hist]) => {
+        if (!cancelled) {
+          setInvoiceRecon(res)
+          setInvoiceHistory(hist)
+        }
       })
       .catch(() => {
-        if (!cancelled) setInvoiceRecon(null)
+        if (!cancelled) {
+          setInvoiceRecon(null)
+          setInvoiceHistory(null)
+        }
       })
     return () => {
       cancelled = true
@@ -256,7 +268,7 @@ export function ReconciliationWorkspace() {
     }
   }
 
-  const handleDecision = async (decision: 'approved' | 'rejected') => {
+  const handleDecision = async (decision: 'approved' | 'rejected' | 'reversed') => {
     if (!selectedRow?.match) return
     setDeciding(true)
     setActionError(null)
@@ -268,12 +280,16 @@ export function ReconciliationWorkspace() {
       const res =
         decision === 'approved'
           ? await provider.approveMatch(selectedRow.match.id, payload)
-          : await provider.rejectMatch(selectedRow.match.id, payload)
+          : decision === 'reversed'
+            ? await provider.reverseMatch(selectedRow.match.id, payload)
+            : await provider.rejectMatch(selectedRow.match.id, payload)
       setNotes('')
       showToast(
         decision === 'approved'
           ? `Approved ${selectedRow.payment.external_reference ?? 'payment'}. Confirmed outstanding is now ${formatMoney(res.updated_confirmed_outstanding, res.currency)}.`
-          : `Rejected candidate match. Confirmed outstanding remains ${formatMoney(res.updated_confirmed_outstanding, res.currency)}.`,
+          : decision === 'reversed'
+            ? `Reversed allocation for ${selectedRow.payment.external_reference ?? 'payment'}. Confirmed outstanding restored to ${formatMoney(res.updated_confirmed_outstanding, res.currency)}.`
+            : `Rejected candidate match. Confirmed outstanding remains ${formatMoney(res.updated_confirmed_outstanding, res.currency)}.`,
       )
       await Promise.all([loadData(), refreshBadges()])
     } catch (err) {
@@ -590,7 +606,7 @@ export function ReconciliationWorkspace() {
                 {/* Partial / Split Payment Allocation Breakdown */}
                 {invoiceRecon ? (
                   <div className="rounded-xl border border-outline-variant bg-surface-container-low/70 p-gutter-md flex flex-col gap-gutter-sm">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-gutter-xs">
                       <span className="font-label text-label-lg text-on-surface">
                         {selectedRow.invoice
                           ? 'Candidate Invoice: '
@@ -599,15 +615,20 @@ export function ReconciliationWorkspace() {
                           {invoiceRecon.invoice_number}
                         </span>
                       </span>
-                      {selectedRow.invoice ? (
-                        <Link
-                          to={`/documents/${selectedRow.invoice.document_id}/review`}
-                          className="text-primary hover:underline font-label text-label-sm inline-flex items-center gap-1"
-                        >
-                          <span>Inspect Invoice</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      ) : null}
+                      <div className="flex items-center gap-gutter-xs">
+                        {invoiceRecon.invoice_status ? (
+                          <StatusBadge status={invoiceRecon.invoice_status} />
+                        ) : null}
+                        {selectedRow.invoice ? (
+                          <Link
+                            to={`/documents/${selectedRow.invoice.document_id}/review`}
+                            className="text-primary hover:underline font-label text-label-sm inline-flex items-center gap-1"
+                          >
+                            <span>Inspect Invoice</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        ) : null}
+                      </div>
                     </div>
 
                     {/* Stacked Partial/Split Allocation Bar */}
@@ -702,6 +723,22 @@ export function ReconciliationWorkspace() {
                         )}
                       </strong>
                     </p>
+                    {invoiceHistory &&
+                    (invoiceHistory.allocations.length > 0 ||
+                      invoiceHistory.adjustments.length > 0) ? (
+                      <div className="pt-gutter-xs border-t border-outline-variant flex flex-col gap-1 text-body-sm">
+                        <span className="font-label text-label-sm text-on-surface-variant">
+                          Invoice Payment & Adjustment History ({invoiceHistory.allocations.length}{' '}
+                          allocations, {invoiceHistory.adjustments.length} adjustments)
+                        </span>
+                        {invoiceHistory.adjustments.map((adj) => (
+                          <span key={adj.id} className="font-mono text-mono-sm text-on-surface-variant">
+                            {adj.effective_date} · {adj.adjustment_type}: {adj.currency}{' '}
+                            {adj.adjustment_amount.toFixed(2)} ({adj.verification_status})
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -767,7 +804,7 @@ export function ReconciliationWorkspace() {
                   </div>
                 ) : null}
 
-                {/* Human Verification Actions (Never Auto-Approved) */}
+                {/* Human Verification & Reversal Actions */}
                 {selectedRow.match?.match_status === 'pending_review' ? (
                   <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
                     <div className="flex items-center gap-2 text-xs text-amber-300 font-mono">
@@ -805,6 +842,30 @@ export function ReconciliationWorkspace() {
                       >
                         <Check className="w-4 h-4" aria-hidden="true" />
                         <span>Approve Match</span>
+                      </Button>
+                    </div>
+                  </div>
+                ) : selectedRow.match?.match_status === 'confirmed' ? (
+                  <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                    <label className="flex flex-col gap-gutter-xs">
+                      <span className="font-label text-label-lg text-on-surface">
+                        Reversal / Refund Reason
+                      </span>
+                      <Textarea
+                        rows={2}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Record reason if reversing this confirmed allocation..."
+                      />
+                    </label>
+                    <div className="flex items-center justify-end">
+                      <Button
+                        variant="danger"
+                        disabled={deciding}
+                        onClick={() => void handleDecision('reversed')}
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                        <span>Reverse Confirmed Allocation</span>
                       </Button>
                     </div>
                   </div>

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_pdf_report_renderer
 from app.database import get_db
+from app.schemas.common import error_responses
 from app.services.reporting import (
     InvoiceReportContext,
     InvoiceReportRenderer,
@@ -26,7 +27,11 @@ def _safe_report_filename(invoice_number: str | None, invoice_id: UUID) -> str:
     return f"LedgerLens-Invoice-Report-{cleaned}.pdf"
 
 
-@router.get("/invoices/{invoice_record_id}/context", response_model=InvoiceReportContext)
+@router.get(
+    "/invoices/{invoice_record_id}/context",
+    response_model=InvoiceReportContext,
+    responses=error_responses(400, 404, 422),
+)
 def get_invoice_report_context(
     invoice_record_id: UUID,
     db: Session = Depends(get_db),
@@ -35,7 +40,13 @@ def get_invoice_report_context(
     return build_invoice_report_context(db, invoice_record_id)
 
 
-@router.get("/invoices/{invoice_record_id}/pdf")
+@router.get(
+    "/invoices/{invoice_record_id}/pdf",
+    responses={
+        200: {"content": {"application/pdf": {}}},
+        **error_responses(400, 404, 422, 501),
+    },
+)
 def download_invoice_pdf_report(
     invoice_record_id: UUID,
     db: Session = Depends(get_db),
