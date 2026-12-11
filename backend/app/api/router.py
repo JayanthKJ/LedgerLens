@@ -8,6 +8,7 @@ from app.api.routes import (
     dashboard,
     discrepancies,
     documents,
+    forecasting,
     health,
     links,
     payments,
@@ -28,3 +29,4 @@ api_v1_router.include_router(verification.router)
 api_v1_router.include_router(discrepancies.router)
 api_v1_router.include_router(dashboard.router)
 api_v1_router.include_router(reports.router)
+api_v1_router.include_router(forecasting.router)

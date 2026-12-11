@@ -2,6 +2,17 @@
 
 from .dashboard_service import get_dashboard_summary, get_invoice_timeline
 from .discrepancy_service import get_discrepancy_detail, list_discrepancies
+from .forecasting_service import (
+    create_or_get_forecast_run,
+    get_forecast_metadata,
+    get_forecast_run,
+    list_forecast_buckets,
+    list_forecast_customers,
+    list_forecast_evaluations,
+    list_forecast_invoices,
+    list_forecast_runs,
+    run_and_persist_backtest,
+)
 from .document_service import (
     execute_document_processing,
     get_document_extraction_payload,
@@ -36,6 +47,7 @@ __all__ = [
     "add_invoice_adjustment",
     "apply_record_field_corrections",
     "create_manual_allocation",
+    "create_or_get_forecast_run",
     "create_split_allocations",
     "execute_document_processing",
     "get_dashboard_summary",
@@ -43,6 +55,8 @@ __all__ = [
     "get_document_extraction_payload",
     "get_document_or_404",
     "get_financial_record_detail",
+    "get_forecast_metadata",
+    "get_forecast_run",
     "get_invoice_history",
     "get_invoice_reconciliation_summary",
     "get_invoice_timeline",
@@ -51,6 +65,11 @@ __all__ = [
     "list_discrepancies",
     "list_documents",
     "list_financial_records",
+    "list_forecast_buckets",
+    "list_forecast_customers",
+    "list_forecast_evaluations",
+    "list_forecast_invoices",
+    "list_forecast_runs",
     "list_invoice_adjustments",
     "list_link_suggestions",
     "list_payment_events",
@@ -58,6 +77,7 @@ __all__ = [
     "queue_document_processing",
     "resolve_document_file",
     "review_transaction_link",
+    "run_and_persist_backtest",
     "run_reconciliation",
     "sync_record_links",
     "upload_document_file",

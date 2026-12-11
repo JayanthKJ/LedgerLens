@@ -85,7 +85,15 @@ All 4xx/5xx API errors (including FastAPI schema validation errors and unexpecte
 | **Timeline** | `GET /api/v1/transactions/{invoice_record_id}/timeline` | Implemented | Chronological source-linked audit timeline for an invoice |
 | **Reports** | `GET /api/v1/reports/invoices/{invoice_record_id}/context` | Implemented | Full JSON report context for an invoice |
 | **Reports** | `GET /api/v1/reports/invoices/{invoice_record_id}/pdf` | Implemented | Generate & stream ReportLab PDF evidence report |
-| **Forecasting** | *(none)* | **Unavailable (Offline-Only)** | Forecasting runs strictly offline via Python (`backend/app/services/forecasting/`) |
+| **Forecasting** | `POST /api/v1/forecasting/runs` | Implemented | Generate or idempotently replay a point-in-time receivables cash-inflow forecast run |
+| **Forecasting** | `GET /api/v1/forecasting/runs` | Implemented | List persisted historical forecast runs (`scenario`, `snapshot_as_of` filters) |
+| **Forecasting** | `GET /api/v1/forecasting/runs/{run_id}` | Implemented | Retrieve forecast run metadata + daily, weekly, monthly buckets |
+| **Forecasting** | `GET /api/v1/forecasting/runs/{run_id}/buckets` | Implemented | Retrieve filtered bucketed cash-inflow projections (`granularity`, `currency`) |
+| **Forecasting** | `GET /api/v1/forecasting/runs/{run_id}/invoices` | Implemented | Retrieve paginated invoice-level snapshots, exclusions, and expected inflows |
+| **Forecasting** | `GET /api/v1/forecasting/runs/{run_id}/customers` | Implemented | Retrieve paginated customer-level single-currency expected inflow summaries |
+| **Forecasting** | `POST /api/v1/forecasting/backtest` | Implemented | Execute point-in-time historical backtesting & persist `forecast_evaluations` |
+| **Forecasting** | `GET /api/v1/forecasting/evaluations` | Implemented | List persisted forecast-vs-actual evaluation metrics & baseline comparisons |
+| **Forecasting** | `GET /api/v1/forecasting/metadata` | Implemented | Inspect model metadata, data sufficiency level & exclusion counts |
 
 ---
 
@@ -107,7 +115,7 @@ All 4xx/5xx API errors (including FastAPI schema validation errors and unexpecte
 - **F. Integration Notes:** Used by `WorkspaceSettings.tsx` / `apiProvider.getHealth()`.
 
 #### `GET /api/v1/health/ready`
-- **A. Identity:** Health module · `GET /api/v1/health/ready` · Status: **Implemented**. Verifies PostgreSQL connectivity and presence of required tables (`parties`, `documents`, `document_extractions`, `financial_records`, `bank_transactions`, `transaction_links`, `payment_matches`, `verification_events`, `discrepancies`, `payment_evidence_links`, `invoice_adjustments`, `invoice_status_history`).
+- **A. Identity:** Health module · `GET /api/v1/health/ready` · Status: **Implemented**. Verifies PostgreSQL connectivity and presence of required tables (all MVP, Phase 2.3, and Phase 2.4 tables, including `forecast_runs`, `forecast_invoice_snapshots`, `forecast_time_buckets`, `forecast_evaluations`).
 - **B. Request:** No params/body.
 - **C. Response (`200 OK`):**
   ```json
@@ -837,8 +845,141 @@ Allowed `discrepancy_type`: `unmatched_payment`, `missing_document`, `amount_mis
 
 ---
 
-### 3.13 Forecasting Endpoints
-- **Status:** **Unavailable via HTTP API**. Phase 2.1/2.2 forecasting pipelines (`backend/app/services/forecasting/`) run strictly offline against research datasets (`sample_data/dataset.csv` and `synthetic.py`). Do not attempt API requests to forecasting paths until Phase 2.4 introduces forecasting endpoints.
+### 3.13 Receivables Cash-Inflow Forecasting (Phase 2.4)
+
+> **Scope & Financial Safety Guarantees:**  
+> Forecasting endpoints cover **receivables-based cash inflows only** (`receivables_cash_inflow_only`), never total net cash flow. All balances come exclusively from causal replay of `calculate_invoice_balance` on or before `snapshot_as_of`. Multi-currency portfolios are isolated strictly per currency (`INR`, `USD`, etc.). HighRadius `total_open_amount` and synthetic datasets are never used as invoice amounts or live inputs.
+
+#### `POST /api/v1/forecasting/runs`
+- **A. Identity:** Cash-Inflow Forecasting · `POST /api/v1/forecasting/runs` · Status: **Implemented**. Generates and persists an immutable point-in-time receivables cash-inflow forecast run (idempotent over `(snapshot_as_of, horizon_days, scenario, currency_filter, model_name, model_version)`).
+- **B. Request (`application/json`, `ForecastRunCreateRequest`):**
+  - `snapshot_as_of`: `date | null` (ISO `YYYY-MM-DD`, defaults to today UTC)
+  - `horizon_days`: `integer` (`1..365`, default `90`)
+  - `scenario`: `"conservative" | "expected" | "optimistic"` (default `"expected"`)
+  - `currency_filter`: `string | null` (3-letter ISO-4217 code, e.g. `"INR"` or `"USD"`)
+  ```json
+  { "snapshot_as_of": "2026-03-01", "horizon_days": 90, "scenario": "expected", "currency_filter": "USD" }
+  ```
+- **C. Response (`201 Created`, `ForecastRunDetailResponse`):**
+  ```json
+  {
+    "run": {
+      "id": "b7f1e880-0d1c-4b92-83c2-2d9f77e1a004",
+      "idempotency_key": "4a18d2...",
+      "snapshot_as_of": "2026-03-01",
+      "generated_at": "2026-12-11T18:00:00Z",
+      "horizon_days": 90,
+      "scenario": "expected",
+      "model_name": "ledgerlens_delayed_entry_cash_inflow_v1",
+      "model_version": "2.4.0",
+      "data_sufficiency": "insufficient_history",
+      "uncertainty_calibrated": false,
+      "eligible_invoice_count": 2,
+      "excluded_invoice_count": 0,
+      "currency_summaries": [
+        {
+          "currency": "USD",
+          "eligible_invoice_count": 2,
+          "excluded_invoice_count": 0,
+          "total_confirmed_outstanding": 1000.0,
+          "total_pending_review_amount": 0.0,
+          "expected_inflow_7d": 212.45,
+          "expected_inflow_14d": 421.18,
+          "expected_inflow_30d": 768.92,
+          "expected_inflow_60d": 958.31,
+          "expected_inflow_horizon": 991.40,
+          "implied_horizon_collection_rate": 0.9914
+        }
+      ],
+      "model_metadata": {
+        "observed_cleared_history_count": 0,
+        "observed_total_timing_records": 2,
+        "timing_shift_days": 0,
+        "scenario_method": "prior_timing_sensitivity",
+        "min_portfolio_cleared": 5,
+        "min_customer_cleared": 3,
+        "min_risk_at_cutoff": 2,
+        "reused_phase2_1_models": [
+          "delayed_entry_customer_clearance_baseline",
+          "outstanding_invoice_aging_baseline"
+        ],
+        "currency_filter": "USD",
+        "exclusion_counts": {}
+      },
+      "assumptions": [
+        "Forecast covers verified confirmed outstanding receivables only (net of confirmed credits, waivers, write-offs, and confirmed payments).",
+        "Pending allocations (pending_review) do not reduce current confirmed_outstanding until approved.",
+        "Scenario 'expected' applies timing-shift sensitivity of +0 days (method=prior_timing_sensitivity, uncertainty_calibrated=False); balances B_i are never scaled by arbitrary multipliers.",
+        "Distinct currencies are strictly isolated; no implicit FX conversion is applied."
+      ],
+      "limitations": [
+        "Forecasts gross receivables-based cash inflows only; verified cash-outflow schedules are unavailable so total net cash flow is not forecasted.",
+        "HighRadius public CSV is never used for original invoice amounts or synthetic payment fabrication.",
+        "Conservative/optimistic timing shifts represent scenario sensitivity (empirical delay IQR or prior bounds), not statistically calibrated prediction intervals with guaranteed coverage.",
+        "Observed cleared PostgreSQL invoice count (0) is below threshold (5); cold-start due-date timing prior used and uncertainty intervals remain uncalibrated."
+      ]
+    },
+    "daily_buckets": ["... 90 daily TimeBucket objects ..."],
+    "weekly_buckets": ["... weekly TimeBucket objects ..."],
+    "monthly_buckets": ["... monthly TimeBucket objects ..."],
+    "exclusion_counts": {},
+    "idempotent_replay": false
+  }
+  ```
+- **D. Errors:** `400 VALIDATION_ERROR` (non-3-letter currency), `422 VALIDATION_ERROR` (invalid scenario or `horizon_days` outside `1..365`).
+- **E. Side Effects:** First call inserts immutable `forecast_runs`, `forecast_invoice_snapshots`, and `forecast_time_buckets`. Repeated identical requests return `idempotent_replay: true` with existing persisted rows unchanged even if underlying invoices are later modified.
+
+#### `GET /api/v1/forecasting/runs`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/runs` · Status: **Implemented**. Lists persisted historical forecast runs.
+- **B. Request:** Query: `scenario?` (`conservative|expected|optimistic`), `snapshot_as_of?` (`date`), `limit` (`1..200`, default `50`), `offset` (`>=0`, default `0`).
+- **C. Response (`200 OK`, `ForecastRunListResponse`):** `{ "items": [ForecastRunSummarySchema...], "total": int, "limit": int, "offset": int }`.
+- **D. Errors:** `422 VALIDATION_ERROR`.
+- **E. Side Effects:** Read-only.
+
+#### `GET /api/v1/forecasting/runs/{run_id}`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/runs/{run_id}` · Status: **Implemented**. Retrieves full run metadata and `daily_buckets`, `weekly_buckets`, `monthly_buckets`.
+- **B. Request:** Path: `run_id: UUID`.
+- **C. Response (`200 OK`, `ForecastRunDetailResponse`):** Same schema as `POST /api/v1/forecasting/runs` (`idempotent_replay: false`).
+- **D. Errors:** `404 FORECAST_RUN_NOT_FOUND`, `422 VALIDATION_ERROR`.
+- **E. Side Effects:** Read-only.
+
+#### `GET /api/v1/forecasting/runs/{run_id}/buckets`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/runs/{run_id}/buckets` · Status: **Implemented**. Returns filtered bucketed inflows for a forecast run.
+- **B. Request:** Path: `run_id: UUID`. Query: `granularity?` (`daily|weekly|monthly`), `currency?` (3-letter ISO).
+- **C. Response (`200 OK`, `ForecastBucketListResponse`):** `{ "forecast_run_id": UUID, "granularity": str|null, "currency": str|null, "items": [ForecastBucketSchema...], "total": int }`.
+- **D. Errors:** `400 VALIDATION_ERROR`, `404 FORECAST_RUN_NOT_FOUND`, `422 VALIDATION_ERROR`.
+
+#### `GET /api/v1/forecasting/runs/{run_id}/invoices`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/runs/{run_id}/invoices` · Status: **Implemented**. Returns paginated point-in-time invoice snapshots (both eligible contributors and excluded invoices with `exclusion_reason`).
+- **B. Request:** Path: `run_id: UUID`. Query: `eligible_only?` (`bool`), `currency?` (3-letter ISO), `limit` (`1..200`, default `50`), `offset` (`>=0`).
+- **C. Response (`200 OK`, `ForecastInvoiceListResponse`):** `{ "forecast_run_id": UUID, "items": [ForecastInvoiceContributionSchema...], "total": int, "limit": int, "offset": int }`.
+- **D. Errors:** `400 VALIDATION_ERROR`, `404 FORECAST_RUN_NOT_FOUND`, `422 VALIDATION_ERROR`.
+
+#### `GET /api/v1/forecasting/runs/{run_id}/customers`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/runs/{run_id}/customers` · Status: **Implemented**. Returns customer-level single-currency receivables forecast summaries ordered by descending confirmed outstanding.
+- **B. Request:** Path: `run_id: UUID`. Query: `currency?`, `limit` (`1..200`, default `50`), `offset` (`>=0`).
+- **C. Response (`200 OK`, `ForecastCustomerListResponse`):** `{ "forecast_run_id": UUID, "items": [ForecastCustomerSummarySchema...], "total": int, "limit": int, "offset": int }`.
+- **D. Errors:** `400 VALIDATION_ERROR`, `404 FORECAST_RUN_NOT_FOUND`, `422 VALIDATION_ERROR`.
+
+#### `POST /api/v1/forecasting/backtest`
+- **A. Identity:** Cash-Inflow Forecasting · `POST /api/v1/forecasting/backtest` · Status: **Implemented**. Executes point-in-time causal backtesting across cutoffs & horizons (`7, 14, 30, 60, 90`) against verified subsequent collections and persists `ForecastEvaluation` rows for the primary model plus `due_date_cash_baseline` and `outstanding_invoice_aging_baseline`.
+- **B. Request (`application/json`, `ForecastBacktestRequest`):**
+  ```json
+  { "cutoff_dates": ["2026-03-01"], "observation_cutoff": "2026-04-15", "horizons": [7, 14, 30, 60, 90], "currency_filter": "USD" }
+  ```
+- **C. Response (`201 Created`, `ForecastEvaluationListResponse`):** Returns persisted evaluation rows with `evaluation_status` (`"evaluated" | "insufficiently_observed" | "insufficient_history"`), `actual_collected_amount`, `forecast_expected_amount`, `cash_collection_error`, `mae`, `wape`, `brier_score`, `interval_coverage` (`null` until statistical PI calibration is implemented), and `metrics_detail` (`ece`, `mce`, `scenario_band_containment_rate`, `calibration_buckets`). Right-censored horizons (`cutoff_date + horizon_days > observation_cutoff`) set `evaluation_status = "insufficiently_observed"` and null error metrics.
+- **D. Errors:** `400 VALIDATION_ERROR`, `422 VALIDATION_ERROR`.
+- **E. Side Effects:** Persists rows in `forecast_evaluations`. Never modifies invoices, payments, or historical forecast runs.
+
+#### `GET /api/v1/forecasting/evaluations`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/evaluations` · Status: **Implemented**. Lists persisted backtesting evaluation records.
+- **B. Request:** Query: `model_name?`, `currency?`, `horizon_days?` (`1..365`), `limit` (`1..200`), `offset` (`>=0`).
+- **C. Response (`200 OK`, `ForecastEvaluationListResponse`):** `{ "items": [ForecastEvaluationSchema...], "total": int, "limit": int, "offset": int }`.
+
+#### `GET /api/v1/forecasting/metadata`
+- **A. Identity:** Cash-Inflow Forecasting · `GET /api/v1/forecasting/metadata` · Status: **Implemented**. Read-only inspection of model version, reused Phase 2.1 estimators, current ledger data sufficiency (`insufficient_history` | `sufficient_portfolio_history` | `sufficient_customer_history`), uncertainty calibration flag, and invoice exclusion counts at `snapshot_as_of`.
+- **B. Request:** Query: `snapshot_as_of?` (`date`), `currency_filter?` (3-letter ISO).
+- **C. Response (`200 OK`, `ForecastMetadataResponse`)** with zero DB writes.
 
 ---
 
@@ -917,4 +1058,4 @@ $$\text{overpayment\_amount} = \max(0.00,\ \text{confirmed\_paid} - \text{net\_p
 | Invoice Adjustments UI (`write_off`, `fee_waiver`, `fx_rounding`, `recovery_adjustment`, credit/debit notes) | Missing in `apiProvider.ts` / `ReconciliationWorkspace.tsx` | Backend exposes `GET` & `POST /records/{id}/adjustments` | **Frontend feature needed:** Add provider methods & adjustment modal/drawer |
 | Extraction `confidence_scores` & Re-open non-record docs | `ExtractionReview.tsx` reads `extraction_data.confidence_scores`; retry disabled for `"processed"` | Backend exposes `classification_confidence` & row `validation_warnings`, not per-field `confidence_scores`; `/process` intentionally blocks reprocessing once `"processed"` (`409`) | **Frontend adjustment:** Use `classification_confidence` + `field_evidence` |
 | Discrepancy dismissal (`dismissed`) & Customer endpoints | `DiscrepancyStatus` includes `'dismissed'` | No `PATCH /discrepancies/{id}` or `/customers` routes implemented in backend | **Unavailable in backend:** Do not call `PATCH /discrepancies/{id}` |
-| Forecasting endpoints | None | Offline-only under `backend/app/services/forecasting/` | **Unavailable in backend:** Do not call forecasting HTTP routes |
+| Forecasting endpoints | None in current Phase 2.3 frontend | **Implemented in Phase 2.4** (`/api/v1/forecasting/*`, 9 operations across 8 paths) | **Frontend feature ready for Phase 2.5:** Integrate `/forecasting/metadata`, `/forecasting/runs`, and `/forecasting/evaluations` using Section 3.13 |

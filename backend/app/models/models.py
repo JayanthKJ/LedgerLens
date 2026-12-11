@@ -37,6 +37,10 @@ from .enums import (
     DISCREPANCY_STATUSES,
     DOCUMENT_TYPES,
     EXTRACTION_STATUSES,
+    FORECAST_DATA_SUFFICIENCY_LEVELS,
+    FORECAST_EVALUATION_STATUSES,
+    FORECAST_GRANULARITIES,
+    FORECAST_SCENARIOS,
     INVOICE_STATUSES,
     LINK_RELATIONSHIP_TYPES,
     LINK_STATUSES,
@@ -563,3 +567,182 @@ class InvoiceStatusHistoryRecord(Base):
 
     invoice_record: Mapped["FinancialRecord"] = relationship(back_populates="status_history")
     source_document: Mapped[Optional["Document"]] = relationship()
+
+
+class ForecastRun(Base):
+    """Immutable point-in-time receivables cash-inflow forecast run metadata & summary."""
+
+    __tablename__ = "forecast_runs"
+    __table_args__ = (
+        CheckConstraint("horizon_days >= 1 AND horizon_days <= 365", name="horizon_days_valid"),
+        CheckConstraint(sql_in_clause("scenario", FORECAST_SCENARIOS), name="scenario_valid"),
+        CheckConstraint(
+            sql_in_clause("data_sufficiency", FORECAST_DATA_SUFFICIENCY_LEVELS),
+            name="data_sufficiency_valid",
+        ),
+        CheckConstraint("eligible_invoice_count >= 0", name="eligible_count_non_negative"),
+        CheckConstraint("excluded_invoice_count >= 0", name="excluded_count_non_negative"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
+    snapshot_as_of: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now(), index=True
+    )
+    horizon_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    scenario: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    data_sufficiency: Mapped[str] = mapped_column(String(40), nullable=False)
+    uncertainty_calibrated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    eligible_invoice_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    excluded_invoice_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    currency_summaries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB_VARIANT, nullable=False, default=list)
+    model_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB_VARIANT, nullable=False, default=dict)
+    assumptions: Mapped[list[str]] = mapped_column(JSONB_VARIANT, nullable=False, default=list)
+    limitations: Mapped[list[str]] = mapped_column(JSONB_VARIANT, nullable=False, default=list)
+
+    invoice_snapshots: Mapped[list["ForecastInvoiceSnapshot"]] = relationship(
+        back_populates="forecast_run", cascade="all, delete-orphan"
+    )
+    time_buckets: Mapped[list["ForecastTimeBucket"]] = relationship(
+        back_populates="forecast_run", cascade="all, delete-orphan"
+    )
+    evaluations: Mapped[list["ForecastEvaluation"]] = relationship(
+        back_populates="forecast_run"
+    )
+
+
+class ForecastInvoiceSnapshot(Base):
+    """Immutable invoice-level point-in-time snapshot and forecast contribution."""
+
+    __tablename__ = "forecast_invoice_snapshots"
+    __table_args__ = (
+        UniqueConstraint("forecast_run_id", "invoice_record_id", name="uq_forecast_snap_run_inv"),
+        CheckConstraint("confirmed_paid >= 0", name="confirmed_paid_non_negative"),
+        CheckConstraint("pending_payment >= 0", name="pending_payment_non_negative"),
+        CheckConstraint("confirmed_outstanding >= 0", name="confirmed_outstanding_non_negative"),
+        CheckConstraint("expected_collected_in_horizon >= 0", name="expected_inflow_non_negative"),
+        CheckConstraint(
+            "cumulative_probability_horizon >= 0 AND cumulative_probability_horizon <= 1",
+            name="probability_unit_interval",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    forecast_run_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("forecast_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    invoice_record_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("financial_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    invoice_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    customer_party_id: Mapped[Optional[UUID]] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("parties.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    customer_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    snapshot_as_of: Mapped[date] = mapped_column(Date, nullable=False)
+    currency: Mapped[Optional[str]] = mapped_column(CHAR(3), nullable=True, index=True)
+    issue_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    due_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    invoice_age_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    days_past_due: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    is_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, index=True)
+    exclusion_reason: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    original_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2), nullable=True)
+    net_collectible_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2), nullable=True)
+    confirmed_paid: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    pending_payment: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    confirmed_outstanding: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    expected_collected_in_horizon: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=Decimal("0.00")
+    )
+    cumulative_probability_horizon: Mapped[Decimal] = mapped_column(
+        Numeric(7, 6), nullable=False, default=Decimal("0.000000")
+    )
+    probability_source: Mapped[str] = mapped_column(String(60), nullable=False)
+    customer_prior_cleared_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    partial_payment_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    write_off_recovery_state: Mapped[str] = mapped_column(String(40), nullable=False, default="none")
+    adjustment_summary: Mapped[dict[str, Any]] = mapped_column(JSONB_VARIANT, nullable=False, default=dict)
+    feature_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB_VARIANT, nullable=False, default=dict)
+
+    forecast_run: Mapped["ForecastRun"] = relationship(back_populates="invoice_snapshots")
+    invoice_record: Mapped["FinancialRecord"] = relationship()
+
+
+class ForecastTimeBucket(Base):
+    """Aggregated daily, weekly, or monthly cash-inflow bucket per currency for a forecast run."""
+
+    __tablename__ = "forecast_time_buckets"
+    __table_args__ = (
+        UniqueConstraint(
+            "forecast_run_id",
+            "granularity",
+            "currency",
+            "bucket_start_date",
+            name="uq_forecast_bucket_run_gran_curr_start",
+        ),
+        CheckConstraint(sql_in_clause("granularity", FORECAST_GRANULARITIES), name="granularity_valid"),
+        CheckConstraint("expected_inflow >= 0", name="expected_inflow_non_negative"),
+        CheckConstraint("cumulative_expected_inflow >= 0", name="cumulative_inflow_non_negative"),
+        CheckConstraint("invoice_count >= 0", name="invoice_count_non_negative"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    forecast_run_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("forecast_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    granularity: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, index=True)
+    bucket_start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    bucket_end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    bucket_label: Mapped[str] = mapped_column(String(30), nullable=False)
+    expected_inflow: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    cumulative_expected_inflow: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    invoice_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    forecast_run: Mapped["ForecastRun"] = relationship(back_populates="time_buckets")
+
+
+class ForecastEvaluation(Base):
+    """Point-in-time backtesting evaluation comparing forecasts against actual subsequent collections."""
+
+    __tablename__ = "forecast_evaluations"
+    __table_args__ = (
+        CheckConstraint("horizon_days >= 1", name="horizon_days_positive"),
+        CheckConstraint(
+            sql_in_clause("evaluation_status", FORECAST_EVALUATION_STATUSES),
+            name="evaluation_status_valid",
+        ),
+        CheckConstraint("eligible_invoice_count >= 0", name="eligible_count_non_negative"),
+        CheckConstraint("actual_collected_amount >= 0", name="actual_collected_non_negative"),
+        CheckConstraint("forecast_expected_amount >= 0", name="forecast_expected_non_negative"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    forecast_run_id: Mapped[Optional[UUID]] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("forecast_runs.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    cutoff_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    observation_cutoff: Mapped[date] = mapped_column(Date, nullable=False)
+    horizon_days: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, index=True)
+    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    evaluation_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    eligible_invoice_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    observed_settled_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    actual_collected_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    forecast_expected_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    cash_collection_error: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    mae: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 4), nullable=True)
+    wape: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 6), nullable=True)
+    brier_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 6), nullable=True)
+    interval_coverage: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 6), nullable=True)
+    metrics_detail: Mapped[dict[str, Any]] = mapped_column(JSONB_VARIANT, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now()
+    )
+
+    forecast_run: Mapped[Optional["ForecastRun"]] = relationship(back_populates="evaluations")

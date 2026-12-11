@@ -80,6 +80,28 @@ from .enrichment import (
     derive_highradius_enrichment_row,
     enrich_highradius_dataset,
 )
+from .inflow_backtest import (
+    AGING_BASELINE_NAME,
+    DUE_DATE_BASELINE_NAME,
+    BacktestResult,
+    HorizonEvaluationRecord,
+    run_cash_inflow_backtest,
+)
+from .inflow_engine import (
+    MODEL_NAME as INFLOW_MODEL_NAME,
+    MODEL_VERSION as INFLOW_MODEL_VERSION,
+    CashInflowForecastResult,
+    CurrencyForecastSummary,
+    CustomerForecastSummary,
+    InvoiceForecastContribution,
+    TimeBucketForecast,
+    generate_cash_inflow_forecast,
+)
+from .inflow_snapshot import (
+    PointInTimeInvoiceState,
+    PointInTimePortfolioSnapshot,
+    build_point_in_time_snapshot,
+)
 from .preparation import (
     DEFAULT_HIGHRADIUS_RELATIVE_PATH,
     EXPECTED_COLUMNS,
@@ -240,6 +262,22 @@ __all__ = [
     "parse_strict_decimal",
     "prepare_highradius_dataset",
     "resolve_dataset_path",
+    "AGING_BASELINE_NAME",
+    "BacktestResult",
+    "CashInflowForecastResult",
+    "CurrencyForecastSummary",
+    "CustomerForecastSummary",
+    "DUE_DATE_BASELINE_NAME",
+    "HorizonEvaluationRecord",
+    "INFLOW_MODEL_NAME",
+    "INFLOW_MODEL_VERSION",
+    "InvoiceForecastContribution",
+    "PointInTimeInvoiceState",
+    "PointInTimePortfolioSnapshot",
+    "TimeBucketForecast",
+    "build_point_in_time_snapshot",
+    "generate_cash_inflow_forecast",
+    "run_cash_inflow_backtest",
     "run_portfolio_snapshot_backtest",
     "run_rolling_origin_backtest",
     "sanitize_records_as_of",

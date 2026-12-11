@@ -304,3 +304,20 @@ Every important extracted value or match should be traceable to:
 - extracted text snippet or source locator where available.
 
 A link to a source record is preferable to copying long document text into the UI. Keep original files unchanged.
+
+---
+
+## 8. Phase 2.3 & Phase 2.4 Additive Tables (Migrations `0002`–`0004`)
+
+In addition to the frozen MVP schema in Sections 1–7, migrations `0002`–`0004` add the following normalized PostgreSQL tables without breaking any MVP columns or contracts:
+
+### Phase 2.3 (`0002` & `0003`) — Payment Events, Adjustments & Status History
+- `payment_evidence_links`: Links supporting receipt/advice/statement documents (`supporting_document_id`) to canonical `bank_transactions` (`payment_id`) with `evidence_type`, `external_reference`, `reported_amount` (`NUMERIC(14,2)`), `currency` (`CHAR(3)`), `transaction_date`, and unique `(payment_id, supporting_document_id)`.
+- `invoice_adjustments`: Stores `credit_note`, `debit_note`, `write_off`, `fee_waiver`, signed `fx_rounding`, and `recovery` entries against `financial_records` (`invoice_record_id`) with `effective_date` and `verification_status`.
+- `invoice_status_history`: Append-only lifecycle state transitions for invoices (`status`, `effective_at`, `verification_status`, `reason`, optional `source_document_id`).
+
+### Phase 2.4 (`0004`) — Receivables Cash-Inflow Forecasting Persistence
+- `forecast_runs`: Immutable point-in-time run metadata (`idempotency_key` unique SHA-256, `snapshot_as_of`, `horizon_days` `1..365`, `scenario` in `conservative`/`expected`/`optimistic`, `model_name`, `model_version`, `data_sufficiency`, `uncertainty_calibrated`, currency-isolated `currency_summaries` `JSONB`, `model_metadata`, `assumptions`, `limitations`).
+- `forecast_invoice_snapshots`: Immutable invoice-level point-in-time ledger reconstruction (`is_eligible`, `exclusion_reason`, `original_amount`, `net_collectible_amount`, `confirmed_paid`, `pending_payment`, `confirmed_outstanding`, `expected_collected_in_horizon`, `cumulative_probability_horizon` `NUMERIC(7,6)`, `probability_source`, `write_off_recovery_state`, `adjustment_summary`, `feature_metadata`), unique per `(forecast_run_id, invoice_record_id)`.
+- `forecast_time_buckets`: Aggregated `daily`, `weekly`, and `monthly` projections strictly partitioned by `currency` (`bucket_start_date`, `bucket_end_date`, `bucket_label`, `expected_inflow`, `cumulative_expected_inflow`, `invoice_count`), unique per `(forecast_run_id, granularity, currency, bucket_start_date)`.
+- `forecast_evaluations`: Historical point-in-time backtesting results across `(cutoff_date, observation_cutoff, horizon_days, currency, model_name)` tracking `evaluation_status` (`evaluated`, `insufficiently_observed`, `insufficient_history`), `actual_collected_amount`, `forecast_expected_amount`, `cash_collection_error`, `mae`, `wape`, `brier_score`, `interval_coverage`, and `metrics_detail` (`JSONB`).

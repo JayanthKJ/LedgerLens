@@ -153,6 +153,30 @@ DISCREPANCY_STATUSES: tuple[str, ...] = (
     "dismissed",
 )
 
+FORECAST_SCENARIOS: tuple[str, ...] = (
+    "conservative",
+    "expected",
+    "optimistic",
+)
+
+FORECAST_GRANULARITIES: tuple[str, ...] = (
+    "daily",
+    "weekly",
+    "monthly",
+)
+
+FORECAST_DATA_SUFFICIENCY_LEVELS: tuple[str, ...] = (
+    "sufficient_customer_history",
+    "sufficient_portfolio_history",
+    "insufficient_history",
+)
+
+FORECAST_EVALUATION_STATUSES: tuple[str, ...] = (
+    "evaluated",
+    "insufficiently_observed",
+    "insufficient_history",
+)
+
 
 def sql_in_clause(column_name: str, values: tuple[str, ...]) -> str:
     quoted = ", ".join(f"'{v}'" for v in values)
