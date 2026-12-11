@@ -17,6 +17,7 @@ from app.api.routes import (
     reports,
     verification,
 )
+from app.chatbot.api import chat_routes, knowledge_routes
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(health.router)
@@ -30,3 +31,5 @@ api_v1_router.include_router(discrepancies.router)
 api_v1_router.include_router(dashboard.router)
 api_v1_router.include_router(reports.router)
 api_v1_router.include_router(forecasting.router)
+api_v1_router.include_router(chat_routes.router)
+api_v1_router.include_router(knowledge_routes.router)

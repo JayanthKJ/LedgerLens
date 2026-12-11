@@ -977,9 +977,12 @@ class GeminiFinancialRecordPayload(BaseModel):
     currency: Optional[str] = Field(default=None, description="3-letter ISO code if explicitly printed, else null.")
     total_amount: Optional[str] = Field(default=None, description="Decimal string if explicitly printed, else null.")
     purchase_order_reference: Optional[str] = None
+    grn_reference: Optional[str] = None
+    invoice_reference: Optional[str] = None
     accepted_quantity: Optional[str] = None
     received_quantity: Optional[str] = None
     delivery_note_reference: Optional[str] = None
+    tax_amount: Optional[str] = Field(default=None, description="Decimal tax amount string if explicitly printed, else null.")
     line_items: list[GeminiLineItem] = Field(default_factory=list)
     field_evidence: list[GeminiFieldEvidence] = Field(default_factory=list)
 

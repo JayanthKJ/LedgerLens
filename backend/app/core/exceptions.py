@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Optional
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -120,17 +121,24 @@ def error_response(
     code: str,
     message: str,
     details: Any = None,
+    request: Optional[Request] = None,
+    headers: Optional[dict[str, str]] = None,
 ) -> JSONResponse:
-    """Build a JSONResponse matching API_CONTRACT.md §2."""
+    """Build a JSONResponse matching API_CONTRACT.md §2 and chatbot error specs."""
+    is_chat_route = request is not None and "/chat" in request.url.path
+    error_body: dict[str, Any] = {
+        "code": code,
+        "message": message,
+        "details": ([] if (is_chat_route and details is None) else details),
+    }
+    if is_chat_route:
+        req_id = getattr(getattr(request, "state", None), "request_id", None) or f"req_{uuid4().hex[:12]}"
+        error_body["request_id"] = req_id
+
     return JSONResponse(
         status_code=status_code,
-        content={
-            "error": {
-                "code": code,
-                "message": message,
-                "details": details,
-            }
-        },
+        content={"error": error_body},
+        headers=headers,
     )
 
 
@@ -149,59 +157,125 @@ def _sanitize_validation_errors(errors: list[Any]) -> list[dict[str, Any]]:
 
 def register_exception_handlers(app: FastAPI) -> None:
     """Attach centralized exception handlers ensuring safe, contract-compliant errors."""
+    from app.chatbot.security.auth import ChatUnauthorizedError
+    from app.chatbot.security.permissions import ChatForbiddenError
+    from app.chatbot.security.rate_limit import ChatRateLimitError
+    from app.chatbot.security.sanitizer import ChatPayloadTooLargeError
+    from app.chatbot.services.gemini_service import ChatbotUpstreamError
+    from app.chatbot.services.retrieval_service import VectorRetrievalError
 
     @app.exception_handler(AppError)
-    async def _handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
+    async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
         return error_response(
             status_code=exc.status_code,
             code=exc.code,
             message=exc.message,
             details=exc.details,
+            request=request,
+        )
+
+    @app.exception_handler(ChatUnauthorizedError)
+    async def _handle_chat_unauthorized(request: Request, exc: ChatUnauthorizedError) -> JSONResponse:
+        return error_response(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            request=request,
+        )
+
+    @app.exception_handler(ChatForbiddenError)
+    async def _handle_chat_forbidden(request: Request, exc: ChatForbiddenError) -> JSONResponse:
+        return error_response(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            request=request,
+        )
+
+    @app.exception_handler(ChatRateLimitError)
+    async def _handle_chat_rate_limit(request: Request, exc: ChatRateLimitError) -> JSONResponse:
+        return error_response(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            request=request,
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        )
+
+    @app.exception_handler(ChatPayloadTooLargeError)
+    async def _handle_chat_too_large(request: Request, exc: ChatPayloadTooLargeError) -> JSONResponse:
+        return error_response(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            request=request,
+        )
+
+    @app.exception_handler(ChatbotUpstreamError)
+    async def _handle_chatbot_upstream(request: Request, exc: ChatbotUpstreamError) -> JSONResponse:
+        return error_response(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            request=request,
+        )
+
+    @app.exception_handler(VectorRetrievalError)
+    async def _handle_vector_retrieval(request: Request, exc: VectorRetrievalError) -> JSONResponse:
+        return error_response(
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            request=request,
         )
 
     @app.exception_handler(AllocationLimitExceededError)
     async def _handle_allocation_limit(
-        _request: Request, exc: AllocationLimitExceededError
+        request: Request, exc: AllocationLimitExceededError
     ) -> JSONResponse:
         return error_response(
             status_code=status.HTTP_409_CONFLICT,
             code=exc.code,
             message=exc.message,
+            request=request,
         )
 
     @app.exception_handler(InvalidMatchStateError)
     async def _handle_invalid_match_state(
-        _request: Request, exc: InvalidMatchStateError
+        request: Request, exc: InvalidMatchStateError
     ) -> JSONResponse:
         return error_response(
             status_code=status.HTTP_409_CONFLICT,
             code=exc.code,
             message=exc.message,
+            request=request,
         )
 
     @app.exception_handler(ReconciliationError)
     async def _handle_reconciliation_error(
-        _request: Request, exc: ReconciliationError
+        request: Request, exc: ReconciliationError
     ) -> JSONResponse:
         return error_response(
             status_code=status.HTTP_400_BAD_REQUEST,
             code=exc.code,
             message=exc.message,
+            request=request,
         )
 
     @app.exception_handler(RequestValidationError)
     async def _handle_request_validation(
-        _request: Request, exc: RequestValidationError
+        request: Request, exc: RequestValidationError
     ) -> JSONResponse:
         return error_response(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             code="VALIDATION_ERROR",
             message="Request validation failed.",
             details=_sanitize_validation_errors(exc.errors()),
+            request=request,
         )
 
     @app.exception_handler(HTTPException)
-    async def _handle_http_exception(_request: Request, exc: HTTPException) -> JSONResponse:
+    async def _handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
         code = "VALIDATION_ERROR" if exc.status_code < 500 else "INTERNAL_ERROR"
         if exc.status_code == status.HTTP_404_NOT_FOUND:
             code = "RECORD_NOT_FOUND"
@@ -210,24 +284,27 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=exc.status_code,
             code=code,
             message=message,
+            request=request,
         )
 
     @app.exception_handler(SQLAlchemyError)
     async def _handle_sqlalchemy_error(
-        _request: Request, exc: SQLAlchemyError
+        request: Request, exc: SQLAlchemyError
     ) -> JSONResponse:
         logger.exception("Database error during request processing: %s", exc.__class__.__name__)
         return error_response(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             code="DATABASE_ERROR",
             message="A database error occurred while processing the request.",
+            request=request,
         )
 
     @app.exception_handler(Exception)
-    async def _handle_unexpected_error(_request: Request, exc: Exception) -> JSONResponse:
+    async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled server exception: %s", exc.__class__.__name__)
         return error_response(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             code="INTERNAL_ERROR",
             message="An unexpected internal error occurred.",
+            request=request,
         )
