@@ -22,3 +22,8 @@ env/
 uploads/
 *.tmp
 *.log
+
+# Frontend dependencies, build outputs, and archive bundles
+node_modules/
+frontend/dist/
+*.zip

@@ -19,11 +19,25 @@ from .models import (
     VerificationEvent,
     utc_now,
 )
+from app.chatbot.models import (
+    ChatConversation,
+    ChatDocumentIndexState,
+    ChatFeedback,
+    ChatMessage,
+    ChatMessageSource,
+    DocumentChunk,
+)
 
 __all__ = [
     "BankTransaction",
+    "ChatConversation",
+    "ChatDocumentIndexState",
+    "ChatFeedback",
+    "ChatMessage",
+    "ChatMessageSource",
     "Discrepancy",
     "Document",
+    "DocumentChunk",
     "DocumentExtraction",
     "FinancialRecord",
     "ForecastEvaluation",

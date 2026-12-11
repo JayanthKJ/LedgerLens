@@ -1058,6 +1058,7 @@ def _convert_legacy_payload(
             dn_payload = GeminiDeliveryNotePayload(
                 delivery_note_number=rec.record_number,
                 po_reference=rec.purchase_order_reference,
+                invoice_reference=rec.invoice_reference,
                 delivery_date=rec.issue_date,
                 supplier=rec.seller_name,
                 recipient=rec.buyer_name,
@@ -1076,6 +1077,20 @@ def _convert_legacy_payload(
                 source_file=source_file,
                 raw_text=raw_text,
             )
+            if records:
+                extra_patch = dict(records[0].extraction_data)
+                if rec.grn_reference and str(rec.grn_reference).strip():
+                    extra_patch.setdefault("grn_reference", str(rec.grn_reference).strip())
+                if rec.delivery_note_reference and str(rec.delivery_note_reference).strip():
+                    extra_patch.setdefault("delivery_note_reference", str(rec.delivery_note_reference).strip())
+                if rec.tax_amount and str(rec.tax_amount).strip():
+                    try:
+                        parsed_tax = parse_decimal_value(rec.tax_amount)
+                        if parsed_tax is not None:
+                            extra_patch.setdefault("tax_amount", str(parsed_tax))
+                    except ValueError:
+                        pass
+                records[0] = records[0].model_copy(update={"extraction_data": extra_patch})
         else:
             inv_payload = GeminiInvoicePayload(
                 invoice_number=rec.record_number,
@@ -1085,6 +1100,7 @@ def _convert_legacy_payload(
                 buyer=rec.buyer_name,
                 seller=rec.seller_name,
                 currency=rec.currency,
+                tax_amount=rec.tax_amount,
                 total_amount=rec.total_amount,
                 line_items=[
                     {

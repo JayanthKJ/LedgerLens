@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from typing import Optional
+from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from app.api import api_v1_router
 from app.core import Settings, configure_cors, get_settings, register_exception_handlers
@@ -34,6 +35,15 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     )
 
     configure_cors(app, settings)
+
+    @app.middleware("http")
+    async def _attach_request_id(request: Request, call_next):
+        req_id = request.headers.get("X-Request-ID") or f"req_{uuid4().hex[:12]}"
+        request.state.request_id = req_id
+        response = await call_next(request)
+        response.headers.setdefault("X-Request-ID", req_id)
+        return response
+
     register_exception_handlers(app)
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
 

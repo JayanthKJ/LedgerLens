@@ -1058,6 +1058,13 @@ def execute_document_processing(
             doc.error_message = None
             doc.processed_at = utc_now()
             db.commit()
+
+            try:
+                from app.chatbot.services.ingestion_service import try_auto_index_on_extraction
+
+                try_auto_index_on_extraction(db, document_id=doc.id)
+            except Exception:
+                logger.warning("Non-fatal RAG auto-indexing hook skipped for document %s", doc.id)
         except Exception:
             logger.exception("Unexpected failure processing document %s", document_id)
             db.rollback()
