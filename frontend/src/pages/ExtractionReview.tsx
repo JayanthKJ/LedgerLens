@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Edit3,
@@ -13,6 +14,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import { getDocTypeTheme } from '@/components/common/MotionPrimitives'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ErrorState, LoadingState } from '@/components/common/StateMessage'
 import { AppShell } from '@/components/layout/AppShell'
@@ -21,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Select } from '@/components/ui/input'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
+import { useSceneTheme } from '@/hooks/useSceneTheme'
 import { cn } from '@/lib/utils'
 import type {
   BankStatementExtractedData,
@@ -100,6 +103,11 @@ export function ExtractionReview() {
   const navigate = useNavigate()
   const { provider, settings, revision, refreshBadges, showToast } =
     useLedgerLens()
+  const { setSceneMode } = useSceneTheme()
+
+  React.useEffect(() => {
+    setSceneMode('documents')
+  }, [setSceneMode])
 
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -315,6 +323,7 @@ export function ExtractionReview() {
     activeSchemaType === 'grn' ||
     activeSchemaType === 'invoice' ||
     activeSchemaType === 'delivery_note'
+  const docTheme = getDocTypeTheme(doc?.document_type ?? 'other')
 
   const renderFieldOriginBadge = (fieldKey: string, value: string) => {
     if (!value.trim()) {
@@ -949,6 +958,24 @@ export function ExtractionReview() {
     )
   }
 
+  const pipelineStages = [
+    { label: 'Uploaded', done: true },
+    {
+      label: 'OCR & Layout',
+      done: doc?.processing_status === 'processed',
+      active: doc?.processing_status === 'processing',
+    },
+    {
+      label: 'AI Extraction',
+      done: Boolean(record || extraction?.extracted_fields),
+    },
+    {
+      label: 'Validation',
+      done: currentStatus === 'verified',
+      warn: currentStatus === 'needs_review',
+    },
+  ]
+
   const subBar = (
     <>
       <div className="flex items-center gap-gutter-sm flex-wrap">
@@ -981,11 +1008,21 @@ export function ExtractionReview() {
       </div>
 
       <div className="flex items-center gap-gutter-sm">
+        <span
+          className={cn(
+            'px-2.5 py-0.5 rounded-full border font-mono text-xs',
+            docTheme.bgTint,
+            docTheme.borderClass,
+            docTheme.accentText,
+          )}
+        >
+          {docTheme.label}
+        </span>
         <StatusBadge status={currentStatus} />
         <Link to="/relationships">
           <Button variant="outline" size="sm">
             <GitFork className="w-4 h-4" aria-hidden="true" />
-            <span>View Relationships</span>
+            <span>View Graph</span>
           </Button>
         </Link>
       </div>
@@ -1008,245 +1045,291 @@ export function ExtractionReview() {
       ) : !doc ? (
         <ErrorState message="No reviewable document found." />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-          {/* Left Panel: Original Uploaded Document Preview */}
-          <Card className="lg:col-span-6 overflow-hidden flex flex-col">
-            <div className="px-gutter-md py-gutter-sm bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
-              <div className="flex items-center gap-gutter-xs">
-                <Button variant="outline" size="icon" disabled aria-label="Previous page">
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                </Button>
-                <span className="font-body text-body-sm text-on-surface px-gutter-xs tabular-nums">
-                  Page 1 of 1
-                </span>
-                <Button variant="outline" size="icon" disabled aria-label="Next page">
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-gutter-xs">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="Zoom out"
-                  onClick={() => setZoomPct((z) => Math.max(75, z - 10))}
-                >
-                  <ZoomOut className="w-4 h-4" aria-hidden="true" />
-                </Button>
-                <span className="font-mono text-mono-sm text-on-surface px-gutter-xs tabular-nums">
-                  {zoomPct}%
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="Zoom in"
-                  onClick={() => setZoomPct((z) => Math.min(130, z + 10))}
-                >
-                  <ZoomIn className="w-4 h-4" aria-hidden="true" />
-                </Button>
-              </div>
+        <>
+          {/* OCR / AI Pipeline Status Bar */}
+          <Card className="p-gutter-md flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              {pipelineStages.map((st, idx) => (
+                <div key={st.label} className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-xs',
+                      st.warn
+                        ? 'bg-warning-container text-on-warning-container border-warning/30'
+                        : st.done
+                          ? 'bg-success-container text-on-success-container border-success/30'
+                          : st.active
+                            ? 'bg-info-container text-on-info-container border-info/30'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant',
+                    )}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{st.label}</span>
+                  </span>
+                  {idx < pipelineStages.length - 1 ? (
+                    <span className="text-outline-variant font-mono text-xs">
+                      →
+                    </span>
+                  ) : null}
+                </div>
+              ))}
             </div>
-
-            <div className="p-gutter-lg bg-surface-container flex justify-center overflow-auto min-h-[540px]">
-              {fileUrl ? (
-                doc.mime_type.startsWith('image/') ? (
-                  <img
-                    src={fileUrl}
-                    alt={doc.file_name}
-                    style={{ transform: `scale(${zoomPct / 100})` }}
-                    className="max-w-full origin-top rounded-sm border border-outline-variant bg-surface transition-transform duration-state-change"
-                  />
-                ) : (
-                  <iframe
-                    src={fileUrl}
-                    title={doc.file_name}
-                    className="w-full h-[540px] rounded-sm border border-outline-variant bg-surface"
-                  />
-                )
-              ) : (
-                renderMockLeftPreview()
-              )}
-            </div>
+            <span className="font-mono text-xs text-on-surface-variant">
+              Processing: {doc.processing_status} · Extraction: {currentStatus}
+            </span>
           </Card>
 
-          {/* Right Panel: Classification & Type-Specific Extracted Data */}
-          <Card className="lg:col-span-6 p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
-              <div>
-                <div className="flex items-center gap-gutter-sm flex-wrap">
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    {humanizeDocumentType(doc.document_type)} Extraction
-                  </h2>
-                  <Badge tone={doc.document_type === 'other' ? 'warning' : 'info'}>
-                    {humanizeDocumentType(doc.document_type)}
-                    {clsConfidence !== null && clsConfidence !== undefined
-                      ? ` · ${(clsConfidence * 100).toFixed(0)}% conf`
-                      : ''}
-                  </Badge>
-                </div>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  Schema: <span className="font-mono">{activeSchemaType}</span> · Verify extracted fields against source evidence.
-                </p>
-              </div>
-              {isFinancialRecord && record ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsEditing((v) => !v)}
-                >
-                  {isEditing ? (
-                    <>
-                      <X className="w-4 h-4" aria-hidden="true" />
-                      <span>Cancel Edit</span>
-                    </>
-                  ) : (
-                    <>
-                      <Edit3 className="w-4 h-4" aria-hidden="true" />
-                      <span>Edit Fields</span>
-                    </>
-                  )}
-                </Button>
-              ) : null}
-            </div>
-
-            {/* Classification Evidence & Candidate Types */}
-            {(clsEvidence.length > 0 || candidateTypes.length > 1) ? (
-              <div className="rounded border border-outline-variant bg-background p-gutter-sm flex flex-col gap-gutter-xs">
-                {clsEvidence.length > 0 ? (
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    <span className="font-label text-on-surface">Classification Evidence:</span>{' '}
-                    {clsEvidence.join(' · ')}
-                  </p>
-                ) : null}
-                {candidateTypes.length > 1 ? (
-                  <p className="font-mono text-mono-sm text-on-surface-variant">
-                    Candidates:{' '}
-                    {candidateTypes
-                      .map((c) => `${humanizeDocumentType(c.document_type)} (${(c.confidence * 100).toFixed(0)}%)`)
-                      .join(', ')}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Validation Errors & Review Flag */}
-            {(requiresReview || validationErrors.length > 0) ? (
-              <div
-                role="alert"
-                className="rounded border border-warning/50 bg-warning-container/25 px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs"
-              >
-                <div className="flex items-center gap-gutter-xs font-label text-label-lg text-on-surface">
-                  <AlertTriangle className="w-4 h-4 text-warning" aria-hidden="true" />
-                  <span>Human Review Required</span>
-                </div>
-                {validationErrors.length > 0 ? (
-                  <ul className="list-disc pl-5 font-body text-body-sm text-on-surface-variant">
-                    {validationErrors.map((errMsg, idx) => (
-                      <li key={idx}>{errMsg}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Type-Specific Extracted Content */}
-            {isDocInFlight ? (
-              <LoadingState label="Processing document with OCR, classification, and Gemini extraction..." />
-            ) : doc.processing_status === 'failed' ? (
-              <div className="rounded border border-danger/40 bg-danger-container/30 p-gutter-md flex flex-col gap-gutter-sm">
-                <p className="font-title text-title-md text-on-surface">
-                  Document Processing Failed
-                </p>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  {doc.error_message || 'Extraction did not complete.'}
-                </p>
-                <div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            {/* Left Panel: Original Uploaded Document Preview */}
+            <Card className="lg:col-span-6 overflow-hidden flex flex-col">
+              <div className="px-gutter-md py-gutter-sm bg-surface-container-low/90 border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div className="flex items-center gap-gutter-xs">
                   <Button
-                    size="sm"
-                    disabled={saving}
-                    onClick={() => void handleRetryProcessing()}
+                    variant="outline"
+                    size="icon"
+                    disabled
+                    aria-label="Previous page"
                   >
-                    {saving ? 'Queuing...' : 'Retry Processing'}
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  </Button>
+                  <span className="font-body text-body-sm text-on-surface px-gutter-xs tabular-nums">
+                    Page 1 of 1
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    disabled
+                    aria-label="Next page"
+                  >
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </Button>
+                </div>
+                <div className="flex items-center gap-gutter-xs">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Zoom out"
+                    onClick={() => setZoomPct((z) => Math.max(75, z - 10))}
+                  >
+                    <ZoomOut className="w-4 h-4" aria-hidden="true" />
+                  </Button>
+                  <span className="font-mono text-mono-sm text-on-surface px-gutter-xs tabular-nums">
+                    {zoomPct}%
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Zoom in"
+                    onClick={() => setZoomPct((z) => Math.min(140, z + 10))}
+                  >
+                    <ZoomIn className="w-4 h-4" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
-            ) : (
-              renderTypedDetails()
-            )}
 
-            {/* Source Evidence List */}
-            {allEvidence.length > 0 ? (
-              <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
-                <h3 className="font-label text-label-lg text-on-surface">
-                  Source Evidence References ({allEvidence.length})
-                </h3>
-                <div className="flex flex-col gap-gutter-xs max-h-40 overflow-y-auto">
-                  {allEvidence.map((ev, idx) => (
-                    <div
-                      key={idx}
-                      className="text-body-sm font-mono bg-background border border-outline-variant rounded px-gutter-sm py-gutter-xs text-on-surface-variant"
-                    >
-                      <span className="text-primary">{ev.field}</span> (Page {ev.page ?? 1}
-                      {ev.row ? `, Row ${ev.row}` : ''}): &ldquo;{ev.text}&rdquo;
-                    </div>
-                  ))}
-                </div>
+              <div className="p-gutter-lg bg-surface-container-lowest/80 flex justify-center overflow-auto min-h-[540px]">
+                {fileUrl ? (
+                  doc.mime_type.startsWith('image/') ? (
+                    <img
+                      src={fileUrl}
+                      alt={doc.file_name}
+                      style={{ transform: `scale(${zoomPct / 100})` }}
+                      className="max-w-full origin-top rounded-sm border border-outline-variant bg-surface transition-transform duration-state-change"
+                    />
+                  ) : (
+                    <iframe
+                      src={fileUrl}
+                      title={doc.file_name}
+                      className="w-full h-[540px] rounded-sm border border-outline-variant bg-surface"
+                    />
+                  )
+                ) : (
+                  renderMockLeftPreview()
+                )}
               </div>
-            ) : null}
+            </Card>
 
-            {/* Footer Actions for editable financial records */}
-            {isFinancialRecord && record ? (
-              <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-md border-t border-outline-variant">
-                <Button
-                  variant="outline"
-                  disabled={saving}
-                  onClick={() =>
-                    void submitUpdate(
-                      'needs_review',
-                      'Record flagged as Needs Review.',
-                    )
-                  }
-                >
-                  <Flag className="w-4 h-4 text-warning" aria-hidden="true" />
-                  <span>Mark for Review</span>
-                </Button>
-
-                <div className="flex items-center gap-gutter-sm">
-                  {isEditing ? (
-                    <Button
-                      variant="secondary"
-                      disabled={saving}
-                      onClick={() =>
-                        void submitUpdate(
-                          undefined,
-                          'Field corrections saved with original extraction preserved.',
-                        )
-                      }
-                    >
-                      Save Corrections
-                    </Button>
-                  ) : null}
+            {/* Right Panel: Classification & Type-Specific Extracted Data */}
+            <Card className="lg:col-span-6 p-gutter-lg flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+                <div>
+                  <div className="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 className="font-headline text-headline-md text-on-surface">
+                      {humanizeDocumentType(doc.document_type)} Extraction
+                    </h2>
+                    <Badge tone={doc.document_type === 'other' ? 'warning' : 'info'}>
+                      {humanizeDocumentType(doc.document_type)}
+                      {clsConfidence !== null && clsConfidence !== undefined
+                        ? ` · ${(clsConfidence * 100).toFixed(0)}% conf`
+                        : ''}
+                    </Badge>
+                  </div>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Schema: <span className="font-mono">{activeSchemaType}</span> · Verify extracted fields against source evidence.
+                  </p>
+                </div>
+                {isFinancialRecord && record ? (
                   <Button
-                    disabled={saving || (requiresCurrencyForApproval && !form.currency.trim())}
-                    title={
-                      requiresCurrencyForApproval && !form.currency.trim()
-                        ? 'Confirm currency before approving as reconciliation-ready'
-                        : undefined
-                    }
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditing((v) => !v)}
+                  >
+                    {isEditing ? (
+                      <>
+                        <X className="w-4 h-4" aria-hidden="true" />
+                        <span>Cancel Edit</span>
+                      </>
+                    ) : (
+                      <>
+                        <Edit3 className="w-4 h-4" aria-hidden="true" />
+                        <span>Edit Fields</span>
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+              </div>
+
+              {/* Classification Evidence & Candidate Types */}
+              {(clsEvidence.length > 0 || candidateTypes.length > 1) ? (
+                <div className="rounded border border-outline-variant bg-background p-gutter-sm flex flex-col gap-gutter-xs">
+                  {clsEvidence.length > 0 ? (
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      <span className="font-label text-on-surface">Classification Evidence:</span>{' '}
+                      {clsEvidence.join(' · ')}
+                    </p>
+                  ) : null}
+                  {candidateTypes.length > 1 ? (
+                    <p className="font-mono text-mono-sm text-on-surface-variant">
+                      Candidates:{' '}
+                      {candidateTypes
+                        .map((c) => `${humanizeDocumentType(c.document_type)} (${(c.confidence * 100).toFixed(0)}%)`)
+                        .join(', ')}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Validation Errors & Review Flag */}
+              {(requiresReview || validationErrors.length > 0) ? (
+                <div
+                  role="alert"
+                  className="rounded border border-warning/50 bg-warning-container/25 px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs"
+                >
+                  <div className="flex items-center gap-gutter-xs font-label text-label-lg text-on-surface">
+                    <AlertTriangle className="w-4 h-4 text-warning" aria-hidden="true" />
+                    <span>Human Review Required</span>
+                  </div>
+                  {validationErrors.length > 0 ? (
+                    <ul className="list-disc pl-5 font-body text-body-sm text-on-surface-variant">
+                      {validationErrors.map((errMsg, idx) => (
+                        <li key={idx}>{errMsg}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Type-Specific Extracted Content */}
+              {isDocInFlight ? (
+                <LoadingState label="Processing document with OCR, classification, and Gemini extraction..." />
+              ) : doc.processing_status === 'failed' ? (
+                <div className="rounded border border-danger/40 bg-danger-container/30 p-gutter-md flex flex-col gap-gutter-sm">
+                  <p className="font-title text-title-md text-on-surface">
+                    Document Processing Failed
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    {doc.error_message || 'Extraction did not complete.'}
+                  </p>
+                  <div>
+                    <Button
+                      size="sm"
+                      disabled={saving}
+                      onClick={() => void handleRetryProcessing()}
+                    >
+                      {saving ? 'Queuing...' : 'Retry Processing'}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                renderTypedDetails()
+              )}
+
+              {/* Source Evidence List */}
+              {allEvidence.length > 0 ? (
+                <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
+                  <h3 className="font-label text-label-lg text-on-surface">
+                    Source Evidence References ({allEvidence.length})
+                  </h3>
+                  <div className="flex flex-col gap-gutter-xs max-h-40 overflow-y-auto">
+                    {allEvidence.map((ev, idx) => (
+                      <div
+                        key={idx}
+                        className="text-body-sm font-mono bg-background border border-outline-variant rounded px-gutter-sm py-gutter-xs text-on-surface-variant"
+                      >
+                        <span className="text-primary">{ev.field}</span> (Page {ev.page ?? 1}
+                        {ev.row ? `, Row ${ev.row}` : ''}): &ldquo;{ev.text}&rdquo;
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Footer Actions for editable financial records */}
+              {isFinancialRecord && record ? (
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+                  <Button
+                    variant="outline"
+                    disabled={saving}
                     onClick={() =>
                       void submitUpdate(
-                        'verified',
-                        `${form.record_number || doc.file_name} marked Verified.`,
+                        'needs_review',
+                        'Record flagged as Needs Review.',
                       )
                     }
                   >
-                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                    <span>Approve Extraction</span>
+                    <Flag className="w-4 h-4 text-warning" aria-hidden="true" />
+                    <span>Mark for Review</span>
                   </Button>
+
+                  <div className="flex items-center gap-gutter-sm">
+                    {isEditing ? (
+                      <Button
+                        variant="secondary"
+                        disabled={saving}
+                        onClick={() =>
+                          void submitUpdate(
+                            undefined,
+                            'Field corrections saved with original extraction preserved.',
+                          )
+                        }
+                      >
+                        Save Corrections
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="emerald"
+                      disabled={saving || (requiresCurrencyForApproval && !form.currency.trim())}
+                      title={
+                        requiresCurrencyForApproval && !form.currency.trim()
+                          ? 'Confirm currency before approving as reconciliation-ready'
+                          : undefined
+                      }
+                      onClick={() =>
+                        void submitUpdate(
+                          'verified',
+                          `${form.record_number || doc.file_name} marked Verified · Reconciliation Ready.`,
+                        )
+                      }
+                    >
+                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                      <span>Approve Extraction</span>
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ) : null}
-          </Card>
-        </div>
+              ) : null}
+            </Card>
+          </div>
+        </>
       )}
     </AppShell>
   )

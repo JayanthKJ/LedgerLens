@@ -1,6 +1,10 @@
 import * as React from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { FileDown, Info, TableProperties } from 'lucide-react'
+import {
+  AnimatedCounter,
+  TiltCard3D,
+} from '@/components/common/MotionPrimitives'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ErrorState, LoadingState } from '@/components/common/StateMessage'
 import { AppShell } from '@/components/layout/AppShell'
@@ -18,6 +22,7 @@ import {
   TableWrapper,
 } from '@/components/ui/table'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
+import { useSceneTheme } from '@/hooks/useSceneTheme'
 import { cn } from '@/lib/utils'
 import type {
   AuditTrailEntry,
@@ -31,6 +36,8 @@ import { formatDateIso, formatMoney } from '@/utils/format'
 
 export function ReportsAuditTrail() {
   const { provider, revision, showToast } = useLedgerLens()
+  const { setSceneMode } = useSceneTheme()
+  const [searchParams] = useSearchParams()
 
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -95,6 +102,16 @@ export function ReportsAuditTrail() {
   React.useEffect(() => {
     void loadData()
   }, [loadData, revision])
+
+  const isDiscrepancyView = searchParams.get('view') === 'discrepancies'
+  React.useEffect(() => {
+    if (isDiscrepancyView) {
+      setActiveTab('summary')
+      setSceneMode('discrepancies')
+    } else {
+      setSceneMode('reports')
+    }
+  }, [isDiscrepancyView, setSceneMode])
 
   const handleDownloadPdf = async () => {
     if (!invoiceRecord) return
@@ -202,7 +219,7 @@ export function ReportsAuditTrail() {
       subBar={subBar}
     >
       {banner ? (
-        <div className="bg-info-container text-on-info-container px-gutter-md py-gutter-sm rounded border border-primary/30 flex items-center justify-between gap-gutter-sm">
+        <div className="bg-info-container text-on-info-container px-gutter-md py-gutter-sm rounded-md border border-primary/30 flex items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
             <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="font-body text-body-sm">{banner}</span>
@@ -225,46 +242,62 @@ export function ReportsAuditTrail() {
         <>
           {/* Summary Metrics Strip */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-            <Card className="p-gutter-md">
-              <p className="font-label text-label-lg text-on-surface-variant">
+            <TiltCard3D glowColor="rgba(34, 211, 238, 0.16)" className="p-gutter-md">
+              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                 Total Invoiced ({summary.currency ?? 'INR'})
               </p>
-              <p className="font-headline text-headline-lg text-on-surface tabular-nums mt-gutter-xs">
-                {formatMoney(summary.total_invoiced, summary.currency, {
-                  includeCurrency: false,
-                })}
+              <p className="font-headline font-bold text-headline-lg text-on-surface mt-gutter-xs">
+                <AnimatedCounter
+                  value={summary.total_invoiced}
+                  formatter={(v) =>
+                    formatMoney(v, summary.currency, { includeCurrency: false })
+                  }
+                />
               </p>
-            </Card>
-            <Card className="p-gutter-md">
-              <p className="font-label text-label-lg text-on-surface-variant">
+            </TiltCard3D>
+            <TiltCard3D
+              glowColor="rgba(16, 185, 129, 0.2)"
+              className="p-gutter-md border-success/25"
+            >
+              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                 Confirmed Paid ({summary.currency ?? 'INR'})
               </p>
-              <p className="font-headline text-headline-lg text-success tabular-nums mt-gutter-xs">
-                {formatMoney(summary.total_confirmed_paid, summary.currency, {
-                  includeCurrency: false,
-                })}
+              <p className="font-headline font-bold text-headline-lg text-success mt-gutter-xs">
+                <AnimatedCounter
+                  value={summary.total_confirmed_paid}
+                  formatter={(v) =>
+                    formatMoney(v, summary.currency, { includeCurrency: false })
+                  }
+                />
               </p>
-            </Card>
-            <Card className="p-gutter-md">
-              <p className="font-label text-label-lg text-on-surface-variant">
+            </TiltCard3D>
+            <TiltCard3D glowColor="rgba(34, 211, 238, 0.16)" className="p-gutter-md">
+              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                 Confirmed Outstanding ({summary.currency ?? 'INR'})
               </p>
-              <p className="font-headline text-headline-lg text-on-surface tabular-nums mt-gutter-xs">
-                {formatMoney(
-                  summary.total_confirmed_outstanding,
-                  summary.currency,
-                  { includeCurrency: false },
-                )}
+              <p className="font-headline font-bold text-headline-lg text-on-surface mt-gutter-xs">
+                <AnimatedCounter
+                  value={summary.total_confirmed_outstanding}
+                  formatter={(v) =>
+                    formatMoney(v, summary.currency, { includeCurrency: false })
+                  }
+                />
               </p>
-            </Card>
-            <Card className="p-gutter-md">
-              <p className="font-label text-label-lg text-on-surface-variant">
+            </TiltCard3D>
+            <TiltCard3D
+              glowColor="rgba(239, 68, 68, 0.2)"
+              className={cn(
+                'p-gutter-md',
+                openCount > 0 && 'border-danger/35',
+              )}
+            >
+              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                 Open Discrepancies
               </p>
-              <p className="font-headline text-headline-lg text-danger tabular-nums mt-gutter-xs">
-                {openCount} Open
+              <p className="font-headline font-bold text-headline-lg text-danger mt-gutter-xs">
+                <AnimatedCounter value={openCount} /> Open
               </p>
-            </Card>
+            </TiltCard3D>
           </section>
 
           {/* Report Tabs */}
@@ -321,7 +354,7 @@ export function ReportsAuditTrail() {
               </button>
             </div>
 
-            {/* Tab 1: Outstanding & Discrepancies */}
+            {/* Tab 1 */}
             <div
               role="tabpanel"
               aria-labelledby="rep-tab-summary"
@@ -417,7 +450,7 @@ export function ReportsAuditTrail() {
               </TableWrapper>
             </div>
 
-            {/* Tab 2: Source-Linked Invoice Timeline (API_CONTRACT §11) */}
+            {/* Tab 2 */}
             <div
               role="tabpanel"
               aria-labelledby="rep-tab-timeline"
@@ -425,7 +458,7 @@ export function ReportsAuditTrail() {
             >
               <div className="p-gutter-lg flex flex-col gap-gutter-md">
                 {timeline && timeline.events.length > 0 ? (
-                  <ol className="flex flex-col gap-gutter-sm border-l-2 border-outline-variant pl-gutter-md">
+                  <ol className="flex flex-col gap-gutter-sm border-l-2 border-primary/30 pl-gutter-md">
                     {timeline.events.map((ev, idx) => (
                       <li key={idx} className="flex flex-col gap-gutter-xs">
                         <div className="flex items-center gap-gutter-sm flex-wrap">
@@ -456,7 +489,7 @@ export function ReportsAuditTrail() {
               </div>
             </div>
 
-            {/* Tab 3: Evidence Audit Trail */}
+            {/* Tab 3 */}
             <div
               role="tabpanel"
               aria-labelledby="rep-tab-audit"

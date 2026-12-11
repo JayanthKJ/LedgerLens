@@ -60,7 +60,7 @@ export function TableRow({
   return (
     <tr
       className={cn(
-        'hover:bg-surface-container-low transition-colors duration-state-change',
+        'hover:bg-primary/5 transition-colors duration-state-change',
         className,
       )}
       {...props}
@@ -76,7 +76,7 @@ export function TableHead({
     <th
       scope="col"
       className={cn(
-        'px-gutter-md py-gutter-sm bg-surface-container-low border-b border-outline-variant font-label text-label-lg text-on-surface-variant whitespace-nowrap',
+        'px-gutter-md py-gutter-sm bg-surface-container-low/80 border-b border-outline-variant font-label text-label-sm uppercase tracking-wider text-on-surface-variant whitespace-nowrap',
         className,
       )}
       {...props}

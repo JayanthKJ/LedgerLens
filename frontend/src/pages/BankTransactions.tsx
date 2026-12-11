@@ -8,6 +8,10 @@ import {
   Landmark,
   Search,
 } from 'lucide-react'
+import {
+  AnimatedCounter,
+  TiltCard3D,
+} from '@/components/common/MotionPrimitives'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import {
   EmptyState,
@@ -28,12 +32,14 @@ import {
   TableWrapper,
 } from '@/components/ui/table'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
+import { useSceneTheme } from '@/hooks/useSceneTheme'
 import { cn } from '@/lib/utils'
 import type { BankTransactionItem, PaymentMatchItem } from '@/types/ledgerlens'
 import { formatDateIso, formatMoney, fromCents, toCents } from '@/utils/format'
 
 export function BankTransactions() {
   const { provider, revision, globalSearch } = useLedgerLens()
+  const { setSceneMode } = useSceneTheme()
 
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -68,10 +74,18 @@ export function BankTransactions() {
     void loadData()
   }, [loadData, revision])
 
+  React.useEffect(() => {
+    setSceneMode(
+      statusFilter === 'pending_review' ? 'verification' : 'reconciliation',
+    )
+  }, [setSceneMode, statusFilter])
+
   const matchByPaymentId = React.useMemo(
     () => new Map(matches.map((m) => [m.payment_id, m])),
     [matches],
   )
+
+  const defaultCurrency = transactions[0]?.currency ?? 'INR'
 
   const metrics = React.useMemo(() => {
     let totalCents = 0
@@ -156,25 +170,34 @@ export function BankTransactions() {
             aria-label="Transaction summary"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
           >
-            <Card className="p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <TiltCard3D
+              glowColor="rgba(34, 211, 238, 0.16)"
+              className="p-gutter-md flex flex-col justify-between gap-gutter-xs"
+            >
               <div className="flex items-center justify-between">
-                <span className="font-label text-label-lg text-on-surface-variant">
+                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                   Statement Credits
                 </span>
                 <Landmark className="w-4 h-4 text-primary" aria-hidden="true" />
               </div>
-              <p className="font-headline text-headline-lg text-on-surface tabular-nums">
-                {formatMoney(metrics.total, 'INR')}
+              <p className="font-headline font-bold text-headline-lg text-on-surface">
+                <AnimatedCounter
+                  value={metrics.total}
+                  formatter={(v) => formatMoney(v, defaultCurrency)}
+                />
               </p>
               <span className="font-body text-body-sm text-on-surface-variant">
                 {transactions.length} rows ·{' '}
                 {transactions[0]?.source_file_name ?? 'Statement'}
               </span>
-            </Card>
+            </TiltCard3D>
 
-            <Card className="p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <TiltCard3D
+              glowColor="rgba(16, 185, 129, 0.2)"
+              className="p-gutter-md flex flex-col justify-between gap-gutter-xs border-success/25"
+            >
               <div className="flex items-center justify-between">
-                <span className="font-label text-label-lg text-on-surface-variant">
+                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                   Confirmed Allocated
                 </span>
                 <CheckCircle2
@@ -182,32 +205,44 @@ export function BankTransactions() {
                   aria-hidden="true"
                 />
               </div>
-              <p className="font-headline text-headline-lg text-success tabular-nums">
-                {formatMoney(metrics.confirmed, 'INR')}
+              <p className="font-headline font-bold text-headline-lg text-success">
+                <AnimatedCounter
+                  value={metrics.confirmed}
+                  formatter={(v) => formatMoney(v, defaultCurrency)}
+                />
               </p>
               <span className="font-body text-body-sm text-on-surface-variant">
                 {metrics.confirmedCount} confirmed transaction(s)
               </span>
-            </Card>
+            </TiltCard3D>
 
-            <Card className="p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <TiltCard3D
+              glowColor="rgba(245, 158, 11, 0.18)"
+              className="p-gutter-md flex flex-col justify-between gap-gutter-xs"
+            >
               <div className="flex items-center justify-between">
-                <span className="font-label text-label-lg text-on-surface-variant">
+                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                   Pending Review
                 </span>
                 <Clock className="w-4 h-4 text-warning" aria-hidden="true" />
               </div>
-              <p className="font-headline text-headline-lg text-warning tabular-nums">
-                {formatMoney(metrics.pending, 'INR')}
+              <p className="font-headline font-bold text-headline-lg text-warning">
+                <AnimatedCounter
+                  value={metrics.pending}
+                  formatter={(v) => formatMoney(v, defaultCurrency)}
+                />
               </p>
               <span className="font-body text-body-sm text-on-surface-variant">
                 {metrics.pendingCount} candidate(s) awaiting verification
               </span>
-            </Card>
+            </TiltCard3D>
 
-            <Card className="p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <TiltCard3D
+              glowColor="rgba(239, 68, 68, 0.18)"
+              className="p-gutter-md flex flex-col justify-between gap-gutter-xs"
+            >
               <div className="flex items-center justify-between">
-                <span className="font-label text-label-lg text-on-surface-variant">
+                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                   Unmatched Credits
                 </span>
                 <HelpCircle
@@ -215,13 +250,16 @@ export function BankTransactions() {
                   aria-hidden="true"
                 />
               </div>
-              <p className="font-headline text-headline-lg text-danger tabular-nums">
-                {formatMoney(metrics.unmatched, 'INR')}
+              <p className="font-headline font-bold text-headline-lg text-danger">
+                <AnimatedCounter
+                  value={metrics.unmatched}
+                  formatter={(v) => formatMoney(v, defaultCurrency)}
+                />
               </p>
               <span className="font-body text-body-sm text-on-surface-variant">
                 {metrics.unmatchedCount} transaction(s) without invoice match
               </span>
-            </Card>
+            </TiltCard3D>
           </section>
 
           {/* Filter & Action Toolbar */}
@@ -249,6 +287,7 @@ export function BankTransactions() {
                 <option value="all">All Match Statuses</option>
                 <option value="confirmed">Confirmed</option>
                 <option value="pending_review">Pending Review</option>
+                <option value="rejected">Rejected</option>
                 <option value="unmatched">Unmatched</option>
               </Select>
             </div>
@@ -294,7 +333,7 @@ export function BankTransactions() {
                         <TableHead>Date</TableHead>
                         <TableHead>Sender → Receiver</TableHead>
                         <TableHead className="text-right">
-                          Amount (INR)
+                          Amount ({defaultCurrency})
                         </TableHead>
                         <TableHead>Match Status</TableHead>
                       </tr>
@@ -311,7 +350,7 @@ export function BankTransactions() {
                             onClick={() => setSelectedTxId(tx.id)}
                             className={cn(
                               'cursor-pointer',
-                              isSel && 'bg-info-container/20',
+                              isSel && 'bg-primary/10',
                             )}
                           >
                             <TableCell>
@@ -355,7 +394,7 @@ export function BankTransactions() {
               {selectedTx ? (
                 <>
                   <div className="border-b border-outline-variant pb-gutter-sm">
-                    <span className="font-label text-label-sm text-primary">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-primary">
                       BANK TRANSACTION EVIDENCE
                     </span>
                     <h2 className="font-mono text-headline-md text-on-surface">
@@ -363,9 +402,8 @@ export function BankTransactions() {
                     </h2>
                     <p className="font-body text-body-sm text-on-surface-variant">
                       Source:{' '}
-                      {selectedTx.source_file_name ??
-                        'BANK-STATEMENT-2026-12.pdf'}{' '}
-                      · Row {selectedTx.source_row_number ?? '—'}
+                      {selectedTx.source_file_name ?? 'Bank Statement'} · Row{' '}
+                      {selectedTx.source_row_number ?? '—'}
                     </p>
                   </div>
 
@@ -373,7 +411,7 @@ export function BankTransactions() {
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
                       <span className="text-on-surface-variant">Direction</span>
                       <span className="font-label text-on-surface">
-                        {selectedTx.direction} (Receivable)
+                        {selectedTx.direction}
                       </span>
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
@@ -398,12 +436,14 @@ export function BankTransactions() {
                         {selectedMatch?.confidence_score !== null &&
                         selectedMatch?.confidence_score !== undefined
                           ? `${selectedMatch.confidence_score.toFixed(4)} (${selectedMatch.match_status})`
-                          : 'Unmatched'}
+                          : selectedMatch
+                            ? selectedMatch.match_status
+                            : 'Unmatched'}
                       </span>
                     </div>
                   </div>
 
-                  <div className="bg-background border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+                  <div className="bg-surface-container-low/70 border border-outline-variant rounded-lg p-gutter-sm flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-on-surface">
                       Raw Statement Narration
                     </span>

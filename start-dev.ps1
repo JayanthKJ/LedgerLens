@@ -19,6 +19,10 @@
 .PARAMETER FrontendPort
     Port for the Vite frontend dev server. Defaults to 5173.
 
+.PARAMETER BindHost
+    Host interface to bind both servers to. Defaults to '0.0.0.0' so devices on the
+    local Wi-Fi/LAN network can connect.
+
 .PARAMETER NoReload
     Disable Uvicorn auto-reload on backend file changes.
 
@@ -45,6 +49,9 @@ param(
 
     [ValidateRange(1, 65535)]
     [int]$FrontendPort = 5173,
+
+    [ValidateNotNullOrEmpty()]
+    [string]$BindHost = '0.0.0.0',
 
     [switch]$NoReload,
 
@@ -95,6 +102,44 @@ Write-Host "[$safeTitle] Process exited with code `$exitCode." -ForegroundColor 
 "@
 }
 
+function Get-LocalLanIPv4 {
+    try {
+        $routes = Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+            Sort-Object -Property RouteMetric, InterfaceMetric
+        foreach ($route in $routes) {
+            $ips = Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                Where-Object {
+                    $_.IPAddress -notlike '127.*' -and
+                    $_.IPAddress -notlike '169.254.*' -and
+                    $_.PrefixOrigin -ne 'WellKnown'
+                }
+            if ($ips) {
+                return ($ips | Select-Object -First 1 -ExpandProperty IPAddress)
+            }
+        }
+    }
+    catch {
+        # Fall back to .NET host lookup below
+    }
+
+    try {
+        $hostAddresses = [System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName()) |
+            Where-Object {
+                $_.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and
+                $_.IPAddressToString -notlike '127.*' -and
+                $_.IPAddressToString -notlike '169.254.*'
+            }
+        if ($hostAddresses) {
+            return ($hostAddresses | Select-Object -First 1).IPAddressToString
+        }
+    }
+    catch {
+        return $null
+    }
+
+    return $null
+}
+
 function Test-PortInUse {
     param([Parameter(Mandatory)][int]$Port)
     try {
@@ -109,7 +154,16 @@ function Test-PortInUse {
 $repoRoot = $PSScriptRoot
 $backendDir = Join-Path $repoRoot 'backend'
 $frontendDir = Join-Path $repoRoot 'frontend'
-$pythonExe = Join-Path $repoRoot '.venv\Scripts\python.exe'
+$pythonExe = Join-Path $backendDir '.venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $pythonExe -PathType Leaf)) {
+    $pythonExe = Join-Path $repoRoot '.venv\Scripts\python.exe'
+}
+if (-not (Test-Path -LiteralPath $pythonExe -PathType Leaf)) {
+    $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+    if ($pythonCmd) {
+        $pythonExe = $pythonCmd.Source
+    }
+}
 
 if (-not (Test-Path -LiteralPath $backendDir -PathType Container)) {
     throw "Backend directory not found: $backendDir"
@@ -118,7 +172,7 @@ if (-not (Test-Path -LiteralPath $frontendDir -PathType Container)) {
     throw "Frontend directory not found: $frontendDir"
 }
 if (-not (Test-Path -LiteralPath $pythonExe -PathType Leaf)) {
-    throw "Virtual environment Python not found at '$pythonExe'. Create it and run: pip install -r backend\requirements.txt"
+    throw "Python not found at '.venv\Scripts\python.exe' or on PATH. Create .venv and run: pip install -r backend\requirements.txt"
 }
 
 $npmCmd = Get-Command npm -ErrorAction SilentlyContinue
@@ -140,26 +194,35 @@ $uvicornArgs = @('-m', 'uvicorn', 'app.main:app')
 if (-not $NoReload) {
     $uvicornArgs += '--reload'
 }
-$uvicornArgs += @('--host', '127.0.0.1', '--port', $BackendPort.ToString())
+$uvicornArgs += @('--host', $BindHost, '--port', $BackendPort.ToString())
 
 $safePythonExe = Escape-SingleQuoted $pythonExe
 $backendCommand = "& '$safePythonExe' $($uvicornArgs -join ' ')"
-$frontendCommand = "npm run dev -- --port $FrontendPort"
+$frontendCommand = "npm run dev -- --host $BindHost --port $FrontendPort"
 
-$backendUrl = "http://127.0.0.1:$BackendPort"
-$frontendUrl = "http://localhost:$FrontendPort"
+$lanIp = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '::') { Get-LocalLanIPv4 } else { $null }
+$localBackendHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '::') { '127.0.0.1' } else { $BindHost }
+$localFrontendHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '::') { 'localhost' } else { $BindHost }
+
+$backendUrl = "http://${localBackendHost}:$BackendPort"
+$frontendUrl = "http://${localFrontendHost}:$FrontendPort"
+$backendNetworkUrl = if ($lanIp) { "http://${lanIp}:$BackendPort" } else { $null }
+$frontendNetworkUrl = if ($lanIp) { "http://${lanIp}:$FrontendPort" } else { $null }
+
+$backendPaneUrl = if ($backendNetworkUrl) { "$backendUrl | LAN: $backendNetworkUrl (Docs: $backendNetworkUrl/docs)" } else { "$backendUrl (Docs: $backendUrl/docs)" }
+$frontendPaneUrl = if ($frontendNetworkUrl) { "$frontendUrl | LAN: $frontendNetworkUrl" } else { $frontendUrl }
 
 $backendScript = New-ServerPaneScript `
     -Title 'LedgerLens Backend (FastAPI)' `
     -WorkingDirectory $backendDir `
-    -Url "$backendUrl (Docs: $backendUrl/docs)" `
+    -Url $backendPaneUrl `
     -CommandLine $backendCommand `
     -AccentColor 'Cyan'
 
 $frontendScript = New-ServerPaneScript `
     -Title 'LedgerLens Frontend (Vite)' `
     -WorkingDirectory $frontendDir `
-    -Url $frontendUrl `
+    -Url $frontendPaneUrl `
     -CommandLine $frontendCommand `
     -AccentColor 'Green'
 
@@ -174,6 +237,10 @@ if ($DryRun) {
     Write-Host "DryRun Mode: $effectiveMode" -ForegroundColor Cyan
     Write-Host "Backend  : $backendCommand (cwd: $backendDir)"
     Write-Host "Frontend : $frontendCommand (cwd: $frontendDir)"
+    if ($frontendNetworkUrl) {
+        Write-Host "Wi-Fi/LAN Frontend : $frontendNetworkUrl" -ForegroundColor Green
+        Write-Host "Wi-Fi/LAN Backend  : $backendNetworkUrl" -ForegroundColor Cyan
+    }
     return
 }
 
@@ -205,3 +272,7 @@ else {
 
 Write-Host "  Backend  : $backendUrl (Swagger docs: $backendUrl/docs)" -ForegroundColor Cyan
 Write-Host "  Frontend : $frontendUrl" -ForegroundColor Green
+if ($frontendNetworkUrl) {
+    Write-Host "  Wi-Fi/LAN Frontend : $frontendNetworkUrl" -ForegroundColor Green
+    Write-Host "  Wi-Fi/LAN Backend  : $backendNetworkUrl" -ForegroundColor Cyan
+}

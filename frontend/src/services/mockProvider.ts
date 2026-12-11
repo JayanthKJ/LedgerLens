@@ -987,7 +987,9 @@ export const mockProvider: LedgerLensDataProvider = {
   async uploadDocument(
     file: File,
     documentType?: DocumentType | string,
+    onProgress?: (pct: number) => void,
   ): Promise<DocumentUploadResponse> {
+    onProgress?.(35)
     const state = loadState()
     const duplicate = state.documents.find(
       (d) => d.file_name.toLowerCase() === file.name.toLowerCase(),
@@ -1167,6 +1169,7 @@ export const mockProvider: LedgerLensDataProvider = {
     })
 
     saveState(state)
+    onProgress?.(100)
     return {
       document_id: docId,
       file_name: file.name,

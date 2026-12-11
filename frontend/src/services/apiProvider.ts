@@ -30,13 +30,34 @@ import type {
 import type { LedgerLensDataProvider } from './dataProvider'
 
 const DEFAULT_BASE_URL = 'http://localhost:8000/api/v1'
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 function getBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL as string | undefined
-  return (configured && configured.trim() ? configured : DEFAULT_BASE_URL).replace(
+  const raw = (configured && configured.trim() ? configured : DEFAULT_BASE_URL).replace(
     /\/+$/,
     '',
   )
+
+  if (typeof window === 'undefined') {
+    return raw
+  }
+
+  const pageHost = window.location.hostname
+  if (!pageHost || LOOPBACK_HOSTS.has(pageHost.toLowerCase())) {
+    return raw
+  }
+
+  try {
+    const parsed = new URL(raw)
+    if (LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return parsed.pathname.replace(/\/+$/, '') || '/api/v1'
+    }
+  } catch {
+    // Keep relative or non-standard URLs untouched
+  }
+
+  return raw
 }
 
 async function requestJson<T>(
@@ -98,15 +119,51 @@ export const apiProvider: LedgerLensDataProvider = {
   async uploadDocument(
     file: File,
     documentType?: DocumentType | string,
+    onProgress?: (pct: number) => void,
   ): Promise<DocumentUploadResponse> {
     const form = new FormData()
     form.append('file', file)
     if (documentType) {
       form.append('document_type', documentType)
     }
-    return requestJson<DocumentUploadResponse>('/documents/upload', {
-      method: 'POST',
-      body: form,
+    if (!onProgress) {
+      return requestJson<DocumentUploadResponse>('/documents/upload', {
+        method: 'POST',
+        body: form,
+      })
+    }
+    const url = `${getBaseUrl()}/documents/upload`
+    return new Promise<DocumentUploadResponse>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', url)
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0) {
+          onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)))
+        }
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            onProgress(100)
+            resolve(JSON.parse(xhr.responseText) as DocumentUploadResponse)
+          } catch {
+            reject(new Error('Invalid JSON response from upload endpoint'))
+          }
+        } else {
+          let message = `Request failed (${xhr.status})`
+          try {
+            const errBody = JSON.parse(xhr.responseText) as Partial<ApiErrorEnvelope>
+            if (errBody?.error?.message) {
+              message = `${errBody.error.code}: ${errBody.error.message}`
+            }
+          } catch {
+            // ignore non-JSON errors
+          }
+          reject(new Error(message))
+        }
+      }
+      xhr.onerror = () => reject(new Error('Network error during document upload'))
+      xhr.send(form)
     })
   },
 

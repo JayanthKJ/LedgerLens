@@ -6,6 +6,7 @@ import type {
 
 const SETTINGS_KEY = 'ledgerlens_workspace_settings_v1'
 const THEME_KEY = 'ledgerlens_theme_v1'
+const ENV_MODE_KEY = 'ledgerlens_env_data_mode_v1'
 
 export function getEnvDataMode(): DataMode {
   const raw = (import.meta.env.VITE_DATA_MODE as string | undefined) ?? 'mock'
@@ -29,23 +30,30 @@ export function getDefaultSettings(): WorkspaceSettings {
     duplicateChecksumGuard: true,
     exactReferenceAutoConfirm: true,
     enforceAllocationCeiling: true,
-    themeMode: 'light',
+    themeMode: 'dark',
   }
 }
 
 export function loadWorkspaceSettings(): WorkspaceSettings {
   const defaults = getDefaultSettings()
+  const envMode = defaults.dataMode
   try {
+    const prevEnvMode = localStorage.getItem(ENV_MODE_KEY)
+    const envChanged = prevEnvMode !== envMode
+    localStorage.setItem(ENV_MODE_KEY, envMode)
+
     const raw = localStorage.getItem(SETTINGS_KEY)
     if (!raw) return defaults
     const parsed = JSON.parse(raw) as Partial<WorkspaceSettings>
-    return {
+    const resolvedDataMode = envChanged
+      ? envMode
+      : parsed.dataMode === 'api' || parsed.dataMode === 'mock'
+        ? parsed.dataMode
+        : envMode
+    const next: WorkspaceSettings = {
       ...defaults,
       ...parsed,
-      dataMode:
-        parsed.dataMode === 'api' || parsed.dataMode === 'mock'
-          ? parsed.dataMode
-          : defaults.dataMode,
+      dataMode: resolvedDataMode,
       themeMode:
         parsed.themeMode === 'light' ||
         parsed.themeMode === 'dark' ||
@@ -53,6 +61,10 @@ export function loadWorkspaceSettings(): WorkspaceSettings {
           ? parsed.themeMode
           : defaults.themeMode,
     }
+    if (envChanged) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
+    }
+    return next
   } catch {
     return defaults
   }

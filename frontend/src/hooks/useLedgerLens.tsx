@@ -13,10 +13,39 @@ import type {
   WorkspaceSettings,
 } from '@/types/ledgerlens'
 
+export interface SellerSession {
+  username: string
+  role: 'seller'
+  signedInAt: string
+}
+
+const SESSION_KEY = 'ledgerlens_seller_session_v1'
+
+function loadSellerSession(): SellerSession | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<SellerSession>
+    if (parsed.role === 'seller' && parsed.username) {
+      return {
+        username: parsed.username,
+        role: 'seller',
+        signedInAt: parsed.signedInAt ?? new Date().toISOString(),
+      }
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
 interface AppContextValue {
   provider: LedgerLensDataProvider
   settings: WorkspaceSettings
   updateSettings: (next: WorkspaceSettings) => void
+  sellerSession: SellerSession | null
+  signInSeller: (username: string) => void
+  signOutSeller: () => void
   documentCount: number
   pendingMatchCount: number
   notifications: NotificationItem[]
@@ -43,6 +72,9 @@ export function LedgerLensProvider({
   )
   const [provider, setProvider] = React.useState<LedgerLensDataProvider>(() =>
     getActiveDataProvider(),
+  )
+  const [sellerSession, setSellerSession] = React.useState<SellerSession | null>(
+    () => loadSellerSession(),
   )
   const [documentCount, setDocumentCount] = React.useState(0)
   const [pendingMatchCount, setPendingMatchCount] = React.useState(0)
@@ -76,6 +108,7 @@ export function LedgerLensProvider({
   }, [settings.themeMode])
 
   const refreshBadges = React.useCallback(async () => {
+    if (!sellerSession) return
     try {
       const [docs, matches, notifs] = await Promise.all([
         provider.listDocuments({ limit: 100 }),
@@ -88,7 +121,7 @@ export function LedgerLensProvider({
     } catch {
       // Pages surface API connectivity errors individually
     }
-  }, [provider])
+  }, [provider, sellerSession])
 
   React.useEffect(() => {
     void refreshBadges()
@@ -104,6 +137,43 @@ export function LedgerLensProvider({
     [],
   )
 
+  const signInSeller = React.useCallback(
+    (username: string) => {
+      const cleanName = username.trim()
+      const session: SellerSession = {
+        username: cleanName,
+        role: 'seller',
+        signedInAt: new Date().toISOString(),
+      }
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+      } catch {
+        // ignore storage errors
+      }
+      setSellerSession(session)
+      const nextSettings: WorkspaceSettings = {
+        ...settings,
+        reviewerLabel: `${cleanName} (Seller Ops)`,
+      }
+      saveWorkspaceSettings(nextSettings)
+      setSettings(nextSettings)
+      setRevision((r) => r + 1)
+    },
+    [settings],
+  )
+
+  const signOutSeller = React.useCallback(() => {
+    try {
+      sessionStorage.removeItem(SESSION_KEY)
+    } catch {
+      // ignore storage errors
+    }
+    setSellerSession(null)
+    setDocumentCount(0)
+    setPendingMatchCount(0)
+    setNotifications([])
+  }, [])
+
   const markAllRead = React.useCallback(async () => {
     await provider.markAllNotificationsRead()
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
@@ -115,7 +185,7 @@ export function LedgerLensProvider({
     showToast(
       provider.mode === 'mock'
         ? 'Demo dataset reset to canonical baseline (INV-1042: INR 70,000.00 confirmed outstanding).'
-        : 'Live API state refreshed from backend.',
+        : 'Workspace data refreshed from backend.',
     )
   }, [provider, showToast])
 
@@ -129,6 +199,9 @@ export function LedgerLensProvider({
       provider,
       settings,
       updateSettings,
+      sellerSession,
+      signInSeller,
+      signOutSeller,
       documentCount,
       pendingMatchCount,
       notifications,
@@ -146,6 +219,9 @@ export function LedgerLensProvider({
       provider,
       settings,
       updateSettings,
+      sellerSession,
+      signInSeller,
+      signOutSeller,
       documentCount,
       pendingMatchCount,
       notifications,

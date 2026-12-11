@@ -42,6 +42,7 @@ export interface LedgerLensDataProvider {
   uploadDocument(
     file: File,
     documentType?: DocumentType | string,
+    onProgress?: (pct: number) => void,
   ): Promise<DocumentUploadResponse>
   processDocument(documentId: string): Promise<DocumentProcessResponse>
   getDocument(documentId: string): Promise<DocumentDetailResponse>

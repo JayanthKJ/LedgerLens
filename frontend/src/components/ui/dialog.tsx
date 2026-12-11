@@ -10,8 +10,8 @@ interface DialogProps {
 }
 
 /**
- * Accessible native <dialog> modal with light-dismiss (`closedby="any"` + fallback)
- * and native top-layer / Esc handling.
+ * Accessible native <dialog> modal with light-dismiss (`closedby="any"` + fallback),
+ * smooth entrance animation, and native top-layer / Esc handling.
  */
 export function Dialog({
   open,
@@ -69,7 +69,7 @@ export function Dialog({
         pressedOutsideRef.current = false
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-2xl bg-surface text-on-surface border border-outline-variant rounded-md shadow-sm p-0 overflow-hidden',
+        'm-auto w-[calc(100%-2rem)] max-w-2xl glass-surface text-on-surface rounded-md shadow-2xl p-0 overflow-hidden transition-all duration-200 open:animate-[dialogIn_180ms_ease-out]',
         className,
       )}
     >

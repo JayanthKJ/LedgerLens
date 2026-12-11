@@ -1,21 +1,33 @@
-import { AlertCircle, Inbox, Loader2, RefreshCw } from 'lucide-react'
+import { AlertCircle, Inbox, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DashboardSkeleton } from '@/components/common/MotionPrimitives'
 
 export function LoadingState({
   label = 'Loading financial records...',
+  compact = false,
 }: {
   label?: string
+  compact?: boolean
 }) {
+  if (!compact) {
+    return (
+      <div role="status" aria-live="polite" className="space-y-4">
+        <div className="flex items-center gap-2 text-primary font-mono text-mono-sm">
+          <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
+          <span>{label}</span>
+        </div>
+        <DashboardSkeleton />
+      </div>
+    )
+  }
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="bg-surface border border-outline-variant rounded-md p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center"
+      className="glass-surface rounded-md p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center"
     >
-      <Loader2
-        className="w-6 h-6 text-primary animate-spin"
-        aria-hidden="true"
-      />
+      <div className="w-8 h-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
       <p className="font-body text-body-md text-on-surface-variant">{label}</p>
     </div>
   )
@@ -31,7 +43,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="bg-surface border border-danger/40 rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
+      className="glass-surface border border-danger/40 rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md glow-danger"
     >
       <div className="flex items-start gap-gutter-sm">
         <AlertCircle
@@ -67,8 +79,8 @@ export function EmptyState({
   action?: React.ReactNode
 }) {
   return (
-    <div className="bg-surface border border-outline-variant rounded-md p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center">
-      <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+    <div className="glass-surface rounded-md p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center">
+      <div className="w-11 h-11 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
         <Inbox className="w-5 h-5" aria-hidden="true" />
       </div>
       <p className="font-title text-title-md text-on-surface">{title}</p>
