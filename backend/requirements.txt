@@ -12,6 +12,7 @@ rapidfuzz>=3.14.0
 networkx>=3.4
 pypdf>=6.0.0
 pypdfium2>=5.0.0
+reportlab>=4.2.0
 rapidocr>=3.9.0
 onnxruntime>=1.19.0
 pillow>=11.0.0

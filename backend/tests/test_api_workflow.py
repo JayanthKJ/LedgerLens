@@ -340,11 +340,20 @@ def test_full_demo_workflow_reconciliation_approval_timeline_and_reporting(
     assert "verification_approved" in tl_types
     assert all(e["source_document_id"] is not None for e in tl_events)
 
-    # PDF Report endpoint: 501 when Team Member 4 renderer is absent, 200 PDF when mounted.
-    unmounted_pdf = api_client.get(f"/api/v1/reports/invoices/{inv_record_id}/pdf")
-    assert unmounted_pdf.status_code == 501
-    assert unmounted_pdf.json()["error"]["code"] == "REPORTING_NOT_IMPLEMENTED"
+    # PDF Report endpoint: integrated Team Member 4 renderer returns real PDF bytes by default,
+    # and /context returns the verified InvoiceReportContext.
+    ctx_resp = api_client.get(f"/api/v1/reports/invoices/{inv_record_id}/context")
+    assert ctx_resp.status_code == 200
+    assert Decimal(str(ctx_resp.json()["balance_summary"]["confirmed_paid"])) == Decimal("50000.00")
 
+    pdf_resp = api_client.get(f"/api/v1/reports/invoices/{inv_record_id}/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"] == "application/pdf"
+    assert "LedgerLens-Invoice-Report-INV-1042.pdf" in pdf_resp.headers["content-disposition"]
+    assert pdf_resp.content.startswith(b"%PDF-1.")
+    assert len(pdf_resp.content) > 1000
+
+    # Also verify dependency-override hook captures the verified InvoiceReportContext.
     captured_contexts: list[InvoiceReportContext] = []
 
     class _StubRenderer:
@@ -353,11 +362,9 @@ def test_full_demo_workflow_reconciliation_approval_timeline_and_reporting(
             return b"%PDF-1.4\n%Stub LedgerLens Report\n%%EOF"
 
     api_client.app.dependency_overrides[get_pdf_report_renderer] = lambda: _StubRenderer()  # type: ignore[attr-defined]
-    pdf_resp = api_client.get(f"/api/v1/reports/invoices/{inv_record_id}/pdf")
-    assert pdf_resp.status_code == 200
-    assert pdf_resp.headers["content-type"] == "application/pdf"
-    assert "LedgerLens-Invoice-Report-INV-1042.pdf" in pdf_resp.headers["content-disposition"]
-    assert pdf_resp.content.startswith(b"%PDF-1.4")
+    override_resp = api_client.get(f"/api/v1/reports/invoices/{inv_record_id}/pdf")
+    assert override_resp.status_code == 200
+    assert override_resp.content.startswith(b"%PDF-1.4")
 
     assert len(captured_contexts) == 1
     ctx = captured_contexts[0]

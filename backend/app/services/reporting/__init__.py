@@ -6,6 +6,7 @@ from .interface import (
     get_report_renderer,
     register_report_renderer,
 )
+from .pdf_generator import InvoicePdfGenerator, render_invoice_report_pdf
 from .schemas import (
     InvoiceReportContext,
     ReportDiscrepancyItem,
@@ -17,6 +18,7 @@ from .schemas import (
 )
 
 __all__ = [
+    "InvoicePdfGenerator",
     "InvoiceReportContext",
     "InvoiceReportRenderer",
     "ReportDiscrepancyItem",
@@ -28,4 +30,5 @@ __all__ = [
     "build_invoice_report_context",
     "get_report_renderer",
     "register_report_renderer",
+    "render_invoice_report_pdf",
 ]
