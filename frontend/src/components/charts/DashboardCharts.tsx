@@ -14,6 +14,7 @@ import {
 import type { EChartsCoreOption } from 'echarts/core'
 import { EChartBox } from '@/components/charts/EChartBox'
 import { EmptyState } from '@/components/common/StateMessage'
+import { useLedgerLens } from '@/hooks/useLedgerLens'
 import type {
   BankTransactionItem,
   DashboardSummaryResponse,
@@ -35,6 +36,12 @@ export function TransactionFlowSankey({
   matches: PaymentMatchItem[]
   transactions: BankTransactionItem[]
 }) {
+  const { settings } = useLedgerLens()
+  const isDark =
+    settings.themeMode === 'dark' ||
+    (settings.themeMode === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches)
   const sankeyData = React.useMemo(() => {
     const inrRecords = records.filter(
       (r) => (r.currency ?? '').trim().toUpperCase() === 'INR',
@@ -205,10 +212,14 @@ export function TransactionFlowSankey({
       tooltip: {
         trigger: 'item',
         triggerOn: 'mousemove',
-        backgroundColor: 'rgba(10, 15, 30, 0.94)',
-        borderColor: 'rgba(34, 211, 238, 0.35)',
+        backgroundColor: isDark ? 'rgba(10, 15, 30, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+        borderColor: isDark ? 'rgba(34, 211, 238, 0.35)' : 'rgba(15, 23, 42, 0.14)',
         borderWidth: 1,
-        textStyle: { color: '#f1f5f9', fontFamily: 'Inter, sans-serif', fontSize: 12 },
+        textStyle: {
+          color: isDark ? '#f1f5f9' : '#0f172a',
+          fontFamily: 'Inter Variable, Inter, sans-serif',
+          fontSize: 12,
+        },
         formatter: (params: unknown) => {
           const p = params as {
             dataType?: string
@@ -216,10 +227,12 @@ export function TransactionFlowSankey({
             value?: number
             data?: { source?: string; target?: string; value?: number }
           }
+          const valColor = isDark ? '#22d3ee' : '#0284c7'
+          const nodeColor = isDark ? '#93c5fd' : '#2563eb'
           if (p.dataType === 'edge' && p.data) {
-            return `<div style="font-weight:600;margin-bottom:2px">${p.data.source} → ${p.data.target}</div><div style="font-family:monospace;color:#22d3ee">${formatMoney(p.data.value ?? 0, 'INR')}</div>`
+            return `<div style="font-weight:600;margin-bottom:2px">${p.data.source} → ${p.data.target}</div><div style="font-family:monospace;color:${valColor}">${formatMoney(p.data.value ?? 0, 'INR')}</div>`
           }
-          return `<div style="font-weight:600">${p.name ?? ''}</div><div style="font-family:monospace;color:#93c5fd">${formatMoney(p.value ?? 0, 'INR')}</div>`
+          return `<div style="font-weight:600">${p.name ?? ''}</div><div style="font-family:monospace;color:${nodeColor}">${formatMoney(p.value ?? 0, 'INR')}</div>`
         },
       },
       series: [
@@ -235,22 +248,22 @@ export function TransactionFlowSankey({
           top: 14,
           bottom: 14,
           label: {
-            color: '#cbd5e1',
-            fontFamily: 'Inter, sans-serif',
+            color: isDark ? '#cbd5e1' : '#0f172a',
+            fontFamily: 'Inter Variable, Inter, sans-serif',
             fontSize: 11,
             fontWeight: 500,
           },
           lineStyle: {
             color: 'gradient',
             curveness: 0.48,
-            opacity: 0.38,
+            opacity: isDark ? 0.38 : 0.48,
           },
           data: sankeyData.nodes,
           links: sankeyData.links,
         },
       ],
     }
-  }, [sankeyData])
+  }, [sankeyData, isDark])
 
   if (!sankeyData) {
     return (
@@ -340,7 +353,7 @@ export function SettlementDonutChart({
             innerRadius={62}
             outerRadius={86}
             paddingAngle={3}
-            stroke="rgba(5,7,13,0.7)"
+            stroke="var(--ll-surface)"
             strokeWidth={2}
           >
             {data.map((entry) => (
@@ -349,10 +362,10 @@ export function SettlementDonutChart({
           </Pie>
           <RechartsTooltip
             contentStyle={{
-              backgroundColor: 'rgba(10, 15, 30, 0.94)',
-              borderColor: 'rgba(34, 211, 238, 0.35)',
+              backgroundColor: 'var(--ll-surface)',
+              borderColor: 'var(--ll-outline-variant)',
               borderRadius: '10px',
-              color: '#f1f5f9',
+              color: 'var(--ll-on-surface)',
               fontSize: '12px',
             }}
             formatter={(val) => formatMoney(Number(val ?? 0), 'INR')}
@@ -454,17 +467,17 @@ export function ReceivablesTrendChart({
           </defs>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(148, 163, 184, 0.14)"
+            stroke="var(--ll-chart-grid)"
             vertical={false}
           />
           <XAxis
             dataKey="date"
-            tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-            axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
+            tick={{ fill: 'var(--ll-chart-text)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+            axisLine={{ stroke: 'var(--ll-chart-grid)' }}
             tickLine={false}
           />
           <YAxis
-            tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+            tick={{ fill: 'var(--ll-chart-text)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) =>
@@ -475,10 +488,10 @@ export function ReceivablesTrendChart({
           />
           <RechartsTooltip
             contentStyle={{
-              backgroundColor: 'rgba(10, 15, 30, 0.94)',
-              borderColor: 'rgba(59, 130, 246, 0.35)',
+              backgroundColor: 'var(--ll-surface)',
+              borderColor: 'var(--ll-outline-variant)',
               borderRadius: '10px',
-              color: '#f1f5f9',
+              color: 'var(--ll-on-surface)',
               fontSize: '12px',
             }}
             formatter={(val, name) => [

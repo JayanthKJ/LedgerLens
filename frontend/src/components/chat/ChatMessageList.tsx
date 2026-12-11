@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AlertCircle,
   ArrowDown,
@@ -68,6 +69,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   onEditResend,
   onZoomImage,
 }: MessageRowProps) {
+  const { t } = useTranslation()
   const [copied, setCopied] = React.useState(false)
   const [rating, setRating] = React.useState<'positive' | 'negative' | null>(
     () =>
@@ -217,7 +219,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     setEditing(false)
                   }}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   size="sm"
@@ -227,7 +229,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     onEditResend(message, editDraft.trim())
                   }}
                 >
-                  Save &amp; Resend
+                  {t('common.save')} &amp; {t('chat.send')}
                 </Button>
               </div>
             </div>
@@ -238,7 +240,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           ) : message.status === 'streaming' && !message.content ? (
             <div
               className="flex items-center gap-1.5 py-1"
-              aria-label="Assistant is typing"
+              aria-label={t('chat.typing')}
             >
               <span className="w-2 h-2 rounded-full bg-primary animate-bounce" />
               <span
@@ -290,11 +292,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     setEditDraft(message.content)
                     setEditing(true)
                   }}
-                  aria-label="Edit and resend prompt"
+                  aria-label={t('common.edit')}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-label text-on-surface-variant hover:text-primary hover:bg-surface-container-low cursor-pointer"
                 >
                   <Pencil className="w-3 h-3" aria-hidden="true" />
-                  <span>Edit</span>
+                  <span>{t('common.edit')}</span>
                 </button>
               ) : null
             ) : (
@@ -302,18 +304,18 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  aria-label="Copy response"
+                  aria-label={t('chat.copy')}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-label text-on-surface-variant hover:text-primary hover:bg-surface-container-low cursor-pointer"
                 >
                   {copied ? (
                     <>
                       <Check className="w-3 h-3 text-success" aria-hidden="true" />
-                      <span>Copied</span>
+                      <span>{t('chat.copied')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3 h-3" aria-hidden="true" />
-                      <span>Copy</span>
+                      <span>{t('chat.copy')}</span>
                     </>
                   )}
                 </button>
@@ -322,11 +324,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                   <button
                     type="button"
                     onClick={onRegenerate}
-                    aria-label="Regenerate response"
+                    aria-label={t('chat.regenerate')}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-label text-on-surface-variant hover:text-primary hover:bg-surface-container-low cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                    <span>Regenerate</span>
+                    <span>{t('chat.regenerate')}</span>
                   </button>
                 ) : null}
 
@@ -338,7 +340,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-label text-danger hover:bg-danger-container/25 cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                    <span>Retry</span>
+                    <span>{t('common.retry')}</span>
                   </button>
                 ) : (
                   <>
@@ -346,7 +348,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                       type="button"
                       disabled={sendingFeedback}
                       onClick={() => void handleRate('positive')}
-                      aria-label="Thumbs up"
+                      aria-label={t('chat.thumbsUp')}
                       aria-pressed={rating === 'positive'}
                       className={cn(
                         'p-1.5 rounded-md transition-colors cursor-pointer',
@@ -361,7 +363,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                       type="button"
                       disabled={sendingFeedback}
                       onClick={() => void handleRate('negative')}
-                      aria-label="Thumbs down"
+                      aria-label={t('chat.thumbsDown')}
                       aria-pressed={rating === 'negative'}
                       className={cn(
                         'p-1.5 rounded-md transition-colors cursor-pointer',
@@ -387,12 +389,12 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             <Input
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Optional: what should be improved?"
-              aria-label="Feedback comment"
+              placeholder={t('chat.feedbackPlaceholder')}
+              aria-label={t('chat.feedbackPlaceholder')}
               className="py-1 text-xs"
             />
             <Button size="sm" type="submit" disabled={sendingFeedback}>
-              Send
+              {t('chat.send')}
             </Button>
             <Button
               size="sm"
@@ -400,7 +402,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               type="button"
               onClick={() => setShowCommentBox(false)}
             >
-              Dismiss
+              {t('common.cancel')}
             </Button>
           </form>
         ) : null}
@@ -449,6 +451,7 @@ export function ChatMessageList({
   ) => Promise<void>
   onEditResend: (msg: ChatMessage, nextText: string) => void
 }) {
+  const { t } = useTranslation()
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const [autoFollow, setAutoFollow] = React.useState(true)
   const [visibleLimit, setVisibleLimit] = React.useState(WINDOW_STEP)
@@ -564,7 +567,7 @@ export function ChatMessageList({
             className="rounded-full shadow-lg glass-surface border-primary/40"
           >
             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Jump to latest</span>
+            <span>{t('chat.jumpToLatest')}</span>
           </Button>
         </div>
       ) : null}

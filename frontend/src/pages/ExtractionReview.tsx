@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -99,6 +100,7 @@ const FIELDS_BY_RECORD_TYPE: Record<string, FieldDef[]> = {
 }
 
 export function ExtractionReview() {
+  const { t } = useTranslation()
   const { documentId } = useParams<{ documentId: string }>()
   const navigate = useNavigate()
   const { provider, settings, revision, refreshBadges, showToast } =
@@ -672,55 +674,55 @@ export function ExtractionReview() {
                 <tbody>
                   {rows.length > 0
                     ? rows.map((row, idx) => (
-                        <tr key={idx} className="border-b border-outline-variant/60">
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm">
-                            {row.row_number ?? idx + 1}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm whitespace-nowrap">
-                            {formatDateIso(row.transaction_date)}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-primary">
-                            {row.transaction_reference ?? '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-body text-body-sm">
-                            {row.description ?? '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
-                            {row.debit_amount ? formatMoney(row.debit_amount, row.currency || bs?.currency || 'INR') : '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
-                            {row.credit_amount ? formatMoney(row.credit_amount, row.currency || bs?.currency || 'INR') : '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
-                            {row.balance !== null && row.balance !== undefined
-                              ? formatMoney(row.balance, row.currency || bs?.currency || 'INR')
-                              : '—'}
-                          </td>
-                        </tr>
-                      ))
+                      <tr key={idx} className="border-b border-outline-variant/60">
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm">
+                          {row.row_number ?? idx + 1}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm whitespace-nowrap">
+                          {formatDateIso(row.transaction_date)}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-primary">
+                          {row.transaction_reference ?? '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-body text-body-sm">
+                          {row.description ?? '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
+                          {row.debit_amount ? formatMoney(row.debit_amount, row.currency || bs?.currency || 'INR') : '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
+                          {row.credit_amount ? formatMoney(row.credit_amount, row.currency || bs?.currency || 'INR') : '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
+                          {row.balance !== null && row.balance !== undefined
+                            ? formatMoney(row.balance, row.currency || bs?.currency || 'INR')
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))
                     : (extraction?.bank_transactions ?? []).map((tx, idx) => (
-                        <tr key={idx} className="border-b border-outline-variant/60">
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm">
-                            {tx.source_row_number ?? idx + 1}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm whitespace-nowrap">
-                            {formatDateIso(tx.transaction_date)}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-primary">
-                            {tx.external_reference ?? '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-body text-body-sm">
-                            {tx.reference_text ?? '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
-                            {tx.direction === 'debit' ? formatMoney(tx.amount, tx.currency) : '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
-                            {tx.direction === 'credit' ? formatMoney(tx.amount, tx.currency) : '—'}
-                          </td>
-                          <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">—</td>
-                        </tr>
-                      ))}
+                      <tr key={idx} className="border-b border-outline-variant/60">
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm">
+                          {tx.source_row_number ?? idx + 1}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm whitespace-nowrap">
+                          {formatDateIso(tx.transaction_date)}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-primary">
+                          {tx.external_reference ?? '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-body text-body-sm">
+                          {tx.reference_text ?? '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
+                          {tx.direction === 'debit' ? formatMoney(tx.amount, tx.currency) : '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">
+                          {tx.direction === 'credit' ? formatMoney(tx.amount, tx.currency) : '—'}
+                        </td>
+                        <td className="px-gutter-sm py-gutter-xs font-mono text-mono-sm text-right tabular-nums">—</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -898,18 +900,18 @@ export function ExtractionReview() {
     const poOrInvItems =
       activeSchemaType === 'purchase_order'
         ? (typedData as PurchaseOrderExtractedData | null)?.line_items.map((li) => ({
+          description: li.description,
+          quantity: li.ordered_quantity ?? '',
+          unit_price: li.unit_price ?? 0,
+          line_total: li.line_total ?? 0,
+        })) ?? []
+        : activeSchemaType === 'invoice'
+          ? (typedData as InvoiceExtractedData | null)?.line_items.map((li) => ({
             description: li.description,
-            quantity: li.ordered_quantity ?? '',
+            quantity: li.quantity ?? '',
             unit_price: li.unit_price ?? 0,
             line_total: li.line_total ?? 0,
           })) ?? []
-        : activeSchemaType === 'invoice'
-          ? (typedData as InvoiceExtractedData | null)?.line_items.map((li) => ({
-              description: li.description,
-              quantity: li.quantity ?? '',
-              unit_price: li.unit_price ?? 0,
-              line_total: li.line_total ?? 0,
-            })) ?? []
           : record?.line_items ?? extraction?.extracted_fields?.line_items ?? []
 
     return (
@@ -989,14 +991,14 @@ export function ExtractionReview() {
           className="inline-flex items-center gap-gutter-xs text-on-surface-variant hover:text-primary font-label text-label-lg"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>All Documents</span>
+          <span>{t('extraction.allDocs')}</span>
         </Link>
         <span className="text-outline-variant">|</span>
         <label
           htmlFor="doc-switcher"
           className="font-label text-label-lg text-on-surface-variant"
         >
-          Document:
+          {t('extraction.documentLabel')}:
         </label>
         <Select
           id="doc-switcher"
@@ -1027,7 +1029,7 @@ export function ExtractionReview() {
         <Link to="/relationships">
           <Button variant="outline" size="sm">
             <GitFork className="w-4 h-4" aria-hidden="true" />
-            <span>View Graph</span>
+            <span>{t('extraction.viewGraph')}</span>
           </Button>
         </Link>
       </div>
@@ -1039,16 +1041,16 @@ export function ExtractionReview() {
 
   return (
     <AppShell
-      title="Document Intelligence & Extraction Review"
-      breadcrumb={doc?.file_name ?? 'Extraction Review'}
+      title={t('extraction.title')}
+      breadcrumb={doc?.file_name ?? t('extraction.breadcrumb')}
       subBar={subBar}
     >
       {loading ? (
-        <LoadingState label="Loading document preview and extracted fields..." />
+        <LoadingState label={t('common.loading')} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
       ) : !doc ? (
-        <ErrorState message="No reviewable document found." />
+        <ErrorState message={t('common.noData')} />
       ) : (
         <>
           {/* OCR / AI Pipeline Status Bar */}
@@ -1153,7 +1155,7 @@ export function ExtractionReview() {
                   <div className="w-full flex flex-col items-center gap-gutter-md">
                     {previewFailed ? (
                       <div className="w-full max-w-lg rounded-lg border border-outline-variant bg-surface-container-low/90 px-4 py-2.5 text-xs text-on-surface-variant flex items-center justify-between gap-2">
-                        <span>Source image preview unavailable — showing structured extracted view.</span>
+                        <span>{t('extraction.previewUnavailable')}</span>
                         {fileUrl ? (
                           <a
                             href={fileUrl}
@@ -1200,12 +1202,12 @@ export function ExtractionReview() {
                     {isEditing ? (
                       <>
                         <X className="w-4 h-4" aria-hidden="true" />
-                        <span>Cancel Edit</span>
+                        <span>{t('extraction.cancelEdit')}</span>
                       </>
                     ) : (
                       <>
                         <Edit3 className="w-4 h-4" aria-hidden="true" />
-                        <span>Edit Fields</span>
+                        <span>{t('extraction.editFields')}</span>
                       </>
                     )}
                   </Button>
@@ -1269,7 +1271,7 @@ export function ExtractionReview() {
                       disabled={saving}
                       onClick={() => void handleRetryProcessing()}
                     >
-                      {saving ? 'Queuing...' : 'Retry Processing'}
+                      {saving ? t('common.loading') : t('documents.retryProcess')}
                     </Button>
                   </div>
                 </div>
@@ -1281,7 +1283,7 @@ export function ExtractionReview() {
               {allEvidence.length > 0 ? (
                 <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
                   <h3 className="font-label text-label-lg text-on-surface">
-                    Source Evidence References ({allEvidence.length})
+                    {t('extraction.sourceReferences', { count: allEvidence.length })}
                   </h3>
                   <div className="flex flex-col gap-gutter-xs max-h-40 overflow-y-auto">
                     {allEvidence.map((ev, idx) => (
@@ -1311,7 +1313,7 @@ export function ExtractionReview() {
                     }
                   >
                     <Flag className="w-4 h-4 text-warning" aria-hidden="true" />
-                    <span>Mark for Review</span>
+                    <span>{t('extraction.markReview')}</span>
                   </Button>
 
                   <div className="flex items-center gap-gutter-sm">
@@ -1322,11 +1324,11 @@ export function ExtractionReview() {
                         onClick={() =>
                           void submitUpdate(
                             undefined,
-                            'Field corrections saved with original extraction preserved.',
+                            t('toasts.workspaceRefreshed'),
                           )
                         }
                       >
-                        Save Corrections
+                        {t('extraction.saveCorrections')}
                       </Button>
                     ) : null}
                     <Button
@@ -1340,12 +1342,12 @@ export function ExtractionReview() {
                       onClick={() =>
                         void submitUpdate(
                           'verified',
-                          `${form.record_number || doc.file_name} marked Verified · Reconciliation Ready.`,
+                          `${form.record_number || doc.file_name} marked Verified.`,
                         )
                       }
                     >
                       <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                      <span>Approve Extraction</span>
+                      <span>{t('extraction.approveExtraction')}</span>
                     </Button>
                   </div>
                 </div>

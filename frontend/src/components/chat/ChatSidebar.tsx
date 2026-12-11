@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -66,6 +67,7 @@ export function ChatSidebar({
   onDeleteConversation: (conversationId: string) => Promise<void>
   onLoadMore: () => void
 }) {
+  const { t } = useTranslation()
   const [search, setSearch] = React.useState('')
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [draftTitle, setDraftTitle] = React.useState('')
@@ -153,7 +155,7 @@ export function ChatSidebar({
           }}
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>New chat</span>
+          <span>{t('chat.newChat')}</span>
         </Button>
         <button
           type="button"
@@ -184,8 +186,8 @@ export function ChatSidebar({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter conversations..."
-            aria-label="Filter conversation titles"
+            placeholder={t('chat.filterChats')}
+            aria-label={t('chat.filterChats')}
             className="pl-8 py-1.5 text-xs"
           />
         </div>
@@ -193,7 +195,7 @@ export function ChatSidebar({
 
       <div className="flex-1 overflow-y-auto p-2 space-y-4">
         {loading ? (
-          <div className="space-y-2 p-1" aria-label="Loading chat history">
+          <div className="space-y-2 p-1" aria-label={t('common.loading')}>
             {Array.from({ length: 5 }).map((_, idx) => (
               <Skeleton key={idx} className="h-10 w-full rounded-lg" />
             ))}
@@ -205,20 +207,29 @@ export function ChatSidebar({
               aria-hidden="true"
             />
             <p className="font-label text-xs text-on-surface">
-              {search.trim() ? 'No matching chats' : 'No saved conversations'}
+              {search.trim() ? t('chat.noMatchingChats') : t('chat.noSavedChats')}
             </p>
             <p className="font-body text-[11px] text-on-surface-variant">
               {search.trim()
-                ? 'Try a different keyword.'
-                : 'Start a new prompt to begin.'}
+                ? t('empty.noActivityDesc')
+                : t('chat.startPromptHint')}
             </p>
           </div>
         ) : (
-          grouped.map((group) => (
-            <div key={group.label} className="space-y-1">
-              <p className="px-2 font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
-                {group.label}
-              </p>
+          grouped.map((group) => {
+            const bucketKey =
+              group.label === 'Today'
+                ? 'chat.today'
+                : group.label === 'Yesterday'
+                  ? 'chat.yesterday'
+                  : group.label === 'Previous 7 days'
+                    ? 'chat.previous7d'
+                    : 'chat.older'
+            return (
+              <div key={group.label} className="space-y-1">
+                <p className="px-2 font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
+                  {t(bucketKey)}
+                </p>
               <div className="space-y-1">
                 {group.items.map((conv) => {
                   const isActive = conv.conversation_id === activeId
@@ -321,7 +332,8 @@ export function ChatSidebar({
                 })}
               </div>
             </div>
-          ))
+            )
+          })
         )}
 
         {hasMore ? (
@@ -335,10 +347,10 @@ export function ChatSidebar({
               {loadingMore ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  <span>Loading older...</span>
+                  <span>{t('chat.loadingOlderChats')}</span>
                 </>
               ) : (
-                <span>Load older chats</span>
+                <span>{t('chat.loadOlderChats')}</span>
               )}
             </Button>
           </div>
@@ -356,11 +368,10 @@ export function ChatSidebar({
               id="delete-chat-dialog-title"
               className="font-headline text-headline-md text-on-surface"
             >
-              Delete Conversation
+              {t('chat.deleteDialogTitle')}
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Delete <strong className="text-on-surface">{deleteTarget.title}</strong>?
-              This permanently removes its persisted messages from the backend.
+              {t('chat.deleteDialogConfirm', { title: deleteTarget.title })}
             </p>
             <div className="flex justify-end gap-2">
               <Button
@@ -369,7 +380,7 @@ export function ChatSidebar({
                 disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 variant="danger"
@@ -377,7 +388,7 @@ export function ChatSidebar({
                 disabled={deleting}
                 onClick={() => void confirmDelete()}
               >
-                {deleting ? 'Deleting...' : 'Delete'}
+                {deleting ? t('common.loading') : t('common.delete')}
               </Button>
             </div>
           </div>

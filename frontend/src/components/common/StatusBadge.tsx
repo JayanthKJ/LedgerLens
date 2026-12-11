@@ -8,6 +8,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 
 export type SemanticStatus =
@@ -97,6 +98,7 @@ export function StatusBadge({
   labelOverride?: string
   className?: string
 }) {
+  const { t } = useTranslation()
   const key = status.toLowerCase() as SemanticStatus
   const cfg = STATUS_MAP[key] ?? {
     label: status.replace(/_/g, ' '),
@@ -104,13 +106,15 @@ export function StatusBadge({
     icon: HelpCircle,
   }
   const Icon = cfg.icon
+  const localizedLabel =
+    labelOverride ?? t(`status.${key}`, { defaultValue: cfg.label })
   return (
     <Badge tone={cfg.tone} className={className}>
       <Icon
         className={`w-3.5 h-3.5 shrink-0 ${cfg.spin ? 'animate-spin' : ''}`}
         aria-hidden="true"
       />
-      <span>{labelOverride ?? cfg.label}</span>
+      <span>{localizedLabel}</span>
     </Badge>
   )
 }

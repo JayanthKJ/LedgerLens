@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import i18n from '@/i18n'
 import {
   getActiveDataProvider,
   type LedgerLensDataProvider,
@@ -193,7 +194,7 @@ export function LedgerLensProvider({
   const markAllRead = React.useCallback(async () => {
     await provider.markAllNotificationsRead()
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-    showToast('All notifications marked read.', 'info')
+    showToast(i18n.t('toasts.notificationsRead'), 'info')
   }, [provider, showToast])
 
   const resetDemoData = React.useCallback(async () => {
@@ -202,8 +203,8 @@ export function LedgerLensProvider({
     await queryClient.invalidateQueries()
     showToast(
       provider.mode === 'mock'
-        ? 'Demo dataset reset to canonical baseline (INV-1042: INR 70,000.00 confirmed outstanding).'
-        : 'Workspace data refreshed from backend.',
+        ? i18n.t('toasts.workspaceRefreshed')
+        : i18n.t('toasts.workspaceRefreshed'),
     )
   }, [provider, queryClient, showToast])
 

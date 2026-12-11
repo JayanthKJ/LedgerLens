@@ -7,6 +7,7 @@ import {
   useLocation,
 } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Toaster } from 'sonner'
 import { LoadingState } from '@/components/common/StateMessage'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -94,20 +95,45 @@ function RequireSellerSession({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-function ThemedToaster() {
+function useResolvedTheme(): 'light' | 'dark' {
   const { settings } = useLedgerLens()
+  const [sysDark, setSysDark] = React.useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true,
+  )
+
+  React.useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => setSysDark(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  if (settings.themeMode === 'dark') return 'dark'
+  if (settings.themeMode === 'light') return 'light'
+  return sysDark ? 'dark' : 'light'
+}
+
+function ThemedToaster() {
+  const resolvedTheme = useResolvedTheme()
   return (
     <Toaster
-      theme={settings.themeMode === 'light' ? 'light' : 'dark'}
+      theme={resolvedTheme}
       position="bottom-right"
       richColors
       closeButton
       toastOptions={{
         className:
-          'glass-surface border border-cyan-400/25 font-body text-body-sm',
+          'glass-surface border border-cyan-500/25 font-body text-body-sm',
       }}
     />
   )
+}
+
+function AppSuspenseFallback() {
+  const { t } = useTranslation()
+  return <LoadingState compact label={t('loading.workspace')} />
 }
 
 export function App() {
@@ -123,9 +149,7 @@ export function App() {
               </React.Suspense>
 
               <div className="relative z-10 min-h-screen w-full">
-                <React.Suspense
-                  fallback={<LoadingState compact label="Loading workspace..." />}
-                >
+                <React.Suspense fallback={<AppSuspenseFallback />}>
                   <Routes>
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/login" element={<LoginPage />} />

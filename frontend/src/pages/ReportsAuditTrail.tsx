@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, FileDown, Info, Receipt, TableProperties, Wallet } from 'lucide-react'
 import { Stat } from '@/components/ui/stat'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -32,6 +33,7 @@ import type {
 import { formatDateIso, formatMoney } from '@/utils/format'
 
 export function ReportsAuditTrail() {
+  const { t } = useTranslation()
   const { provider, revision, showToast } = useLedgerLens()
   const { setSceneMode } = useSceneTheme()
   const [searchParams] = useSearchParams()
@@ -178,7 +180,7 @@ export function ReportsAuditTrail() {
     <>
       <div className="flex flex-wrap items-center gap-gutter-sm">
         <label className="flex items-center gap-gutter-xs font-label text-label-lg text-on-surface-variant">
-          <span>From:</span>
+          <span>{t('reports.from')}:</span>
           <Input
             type="date"
             value={fromDate}
@@ -187,7 +189,7 @@ export function ReportsAuditTrail() {
           />
         </label>
         <label className="flex items-center gap-gutter-xs font-label text-label-lg text-on-surface-variant">
-          <span>To:</span>
+          <span>{t('reports.to')}:</span>
           <Input
             type="date"
             value={toDate}
@@ -200,7 +202,7 @@ export function ReportsAuditTrail() {
       <div className="flex items-center gap-gutter-sm">
         <Button variant="outline" size="sm" onClick={handleExportCsv}>
           <TableProperties className="w-4 h-4" aria-hidden="true" />
-          <span>Export CSV</span>
+          <span>{t('reports.exportCsv')}</span>
         </Button>
         <Button
           size="sm"
@@ -209,7 +211,7 @@ export function ReportsAuditTrail() {
         >
           <FileDown className="w-4 h-4" aria-hidden="true" />
           <span>
-            {downloading ? 'Generating PDF...' : 'Download Evidence PDF'}
+            {downloading ? t('common.loading') : t('reports.downloadPdf')}
           </span>
         </Button>
       </div>
@@ -218,8 +220,8 @@ export function ReportsAuditTrail() {
 
   return (
     <AppShell
-      title="Reports & Evidence Audit Trail"
-      breadcrumb="Reports & Audit Trail"
+      title={t('reports.title')}
+      breadcrumb={t('reports.breadcrumb')}
       subBar={subBar}
     >
       {banner ? (
@@ -239,7 +241,7 @@ export function ReportsAuditTrail() {
       ) : null}
 
       {loading ? (
-        <LoadingState label="Assembling audit trail and reconciliation summary..." />
+        <LoadingState label={t('loading.reports')} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
       ) : summary ? (
@@ -247,42 +249,42 @@ export function ReportsAuditTrail() {
           {/* Summary Metrics Strip */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
             <Stat
-              label={`Total Invoiced (${summary.currency ?? 'INR'})`}
+              label={`${t('dashboard.totalInvoiced')} (${summary.currency ?? 'INR'})`}
               value={summary.total_invoiced}
               formatter={(v) =>
                 formatMoney(v, summary.currency, { includeCurrency: false })
               }
               tone="primary"
               icon={<Receipt className="w-4 h-4 text-primary" aria-hidden="true" />}
-              subtitle="INR invoiced total"
+              subtitle={summary.currency ?? 'INR'}
             />
             <Stat
-              label={`Confirmed Paid (${summary.currency ?? 'INR'})`}
+              label={`${t('reconciliation.confirmedPaid')} (${summary.currency ?? 'INR'})`}
               value={summary.total_confirmed_paid}
               formatter={(v) =>
                 formatMoney(v, summary.currency, { includeCurrency: false })
               }
               tone="success"
               icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
-              subtitle="Verified allocations"
+              subtitle={t('status.confirmed')}
             />
             <Stat
-              label={`Confirmed Outstanding (${summary.currency ?? 'INR'})`}
+              label={`${t('dashboard.confirmedOutstanding')} (${summary.currency ?? 'INR'})`}
               value={summary.total_confirmed_outstanding}
               formatter={(v) =>
                 formatMoney(v, summary.currency, { includeCurrency: false })
               }
               tone="default"
               icon={<Wallet className="w-4 h-4 text-electric" aria-hidden="true" />}
-              subtitle="Remaining INR balance"
+              subtitle={t('reconciliation.outstanding')}
             />
             <Stat
-              label="Open Discrepancies"
+              label={t('dashboard.openDiscrepancies')}
               value={openCount}
-              formatter={(v) => `${Math.round(v)} Open`}
+              formatter={(v) => `${Math.round(v)}`}
               tone={openCount > 0 ? 'danger' : 'success'}
               icon={<AlertTriangle className="w-4 h-4 text-danger" aria-hidden="true" />}
-              subtitle="Flagged audit exceptions"
+              subtitle={t('dashboard.flaggedReview')}
             />
           </section>
 
@@ -295,15 +297,15 @@ export function ReportsAuditTrail() {
               }
             >
               <div className="px-gutter-lg py-gutter-sm border-b border-outline-variant flex items-center justify-between gap-4 overflow-x-auto">
-                <TabsList aria-label="Report views">
+                <TabsList aria-label={t('reports.breadcrumb')}>
                   <TabsTrigger value="summary">
-                    Outstanding &amp; Discrepancies
+                    {t('reports.tabSummary')}
                   </TabsTrigger>
                   <TabsTrigger value="timeline">
-                    Evidence Timeline ({timeline?.events.length ?? 0})
+                    {t('reports.tabTimeline', { count: timeline?.events.length ?? 0 })}
                   </TabsTrigger>
                   <TabsTrigger value="audit">
-                    Evidence Audit Trail ({auditTrail.length})
+                    {t('reports.tabAudit', { count: auditTrail.length })}
                   </TabsTrigger>
                 </TabsList>
               </div>
@@ -388,8 +390,8 @@ export function ReportsAuditTrail() {
                               className="text-primary hover:underline font-label text-label-lg"
                             >
                               {d.discrepancy_type === 'missing_document'
-                                ? 'View Graph'
-                                : 'Review'}
+                                ? t('extraction.viewGraph')
+                                : t('common.review')}
                             </Link>
                           </TableCell>
                         </TableRow>

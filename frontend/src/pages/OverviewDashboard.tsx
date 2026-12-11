@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   ArrowRight,
@@ -62,6 +63,7 @@ import {
 } from '@/utils/format'
 
 export function OverviewDashboard() {
+  const { t } = useTranslation()
   const { provider, revision, globalSearch } = useLedgerLens()
   const { setSceneMode } = useSceneTheme()
   const prefersReduced = useReducedMotion()
@@ -353,14 +355,14 @@ export function OverviewDashboard() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-on-surface-variant mr-1">
           <Calendar className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-          <span>Range:</span>
+          <span>{t('dashboard.range')}:</span>
         </span>
         {(
           [
-            ['all', 'All Time'],
-            ['7d', '7D'],
-            ['30d', '30D'],
-            ['custom', 'Custom'],
+            ['all', t('dashboard.allTime')],
+            ['7d', t('dashboard.d7')],
+            ['30d', t('dashboard.d30')],
+            ['custom', t('dashboard.custom')],
           ] as Array<[DatePreset, string]>
         ).map(([preset, label]) => (
           <button
@@ -382,15 +384,15 @@ export function OverviewDashboard() {
           <div className="flex items-center gap-1.5">
             <Input
               type="date"
-              aria-label="From date"
+              aria-label={t('dashboard.from')}
               value={dateFrom}
               onChange={(e) => setDateRange(e.target.value, dateTo)}
               className="w-auto py-1 text-xs font-mono"
             />
-            <span className="text-xs text-on-surface-variant">to</span>
+            <span className="text-xs text-on-surface-variant">{t('dashboard.to')}</span>
             <Input
               type="date"
-              aria-label="To date"
+              aria-label={t('dashboard.to')}
               value={dateTo}
               onChange={(e) => setDateRange(dateFrom, e.target.value)}
               className="w-auto py-1 text-xs font-mono"
@@ -402,19 +404,19 @@ export function OverviewDashboard() {
       <div className="flex flex-wrap items-center gap-2">
         <Filter className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
         <Select
-          aria-label="Filter dashboard activity by status"
+          aria-label={t('dashboard.matchStatusCol')}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as SmartStatusFilter)}
           className="py-1 text-xs font-label"
         >
-          <option value="all">All Match States</option>
-          <option value="confirmed">Confirmed Only</option>
-          <option value="pending_review">Pending Review Only</option>
+          <option value="all">{t('dashboard.allStates')}</option>
+          <option value="confirmed">{t('dashboard.confirmedOnly')}</option>
+          <option value="pending_review">{t('dashboard.pendingOnly')}</option>
         </Select>
         {datePreset !== 'all' || statusFilter !== 'all' ? (
           <Button variant="ghost" size="sm" onClick={resetFilters}>
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Reset</span>
+            <span>{t('common.reset')}</span>
           </Button>
         ) : null}
       </div>
@@ -423,16 +425,16 @@ export function OverviewDashboard() {
 
   return (
     <AppShell
-      title="Overview Dashboard"
-      breadcrumb="Overview"
+      title={t('dashboard.title')}
+      breadcrumb={t('dashboard.breadcrumb')}
       subBar={subBar}
     >
       {isLoading ? (
-        <LoadingState label="Loading receivables telemetry..." />
+        <LoadingState label={t('loading.dashboard')} />
       ) : isError ? (
         <ErrorState
           message={
-            error instanceof Error ? error.message : 'Failed to load dashboard'
+            error instanceof Error ? error.message : t('errors.generic')
           }
           onRetry={() => void refetch()}
         />
@@ -440,51 +442,63 @@ export function OverviewDashboard() {
         <>
           {/* 5 Animated KPI Stat Cards */}
           <section
-            aria-label="Financial and document summary"
+            aria-label={t('dashboard.title')}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md"
           >
             <Stat
-              label="Documents Processed"
+              label={t('dashboard.docsProcessed')}
               value={documents.length}
               tone="primary"
               icon={<FolderCheck className="w-4 h-4 text-primary" aria-hidden="true" />}
-              subtitle="PO, GRN, Invoice & Bank Stmt"
+              subtitle={t('dashboard.docsSub')}
             />
             <Stat
-              label="Awaiting Review"
+              label={t('dashboard.awaitingReview')}
               value={awaitingReviewCount}
               tone="warning"
               icon={<ClipboardCheck className="w-4 h-4 text-warning" aria-hidden="true" />}
-              subtitle={`${needsReviewRecords.length} extraction · ${pendingMatches.length} match`}
+              subtitle={t('dashboard.awaitingSub', {
+                extraction: needsReviewRecords.length,
+                match: pendingMatches.length,
+              })}
             />
             <Stat
-              label="Confirmed Paid (INR)"
+              label={t('dashboard.confirmedPaidInr')}
               value={summary.total_confirmed_paid}
               formatter={(v) => formatMoney(v, summary.currency)}
               tone="success"
               icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
-              subtitle={`${matches.filter((m) => m.match_status === 'confirmed').length} confirmed allocation(s)`}
+              subtitle={t('dashboard.allocationsCount', {
+                count: matches.filter((m) => m.match_status === 'confirmed').length,
+              })}
             />
             <Stat
-              label="Confirmed Outstanding"
+              label={t('dashboard.confirmedOutstanding')}
               value={summary.total_confirmed_outstanding}
               formatter={(v) => formatMoney(v, summary.currency)}
               tone="default"
               icon={<Wallet className="w-4 h-4 text-electric" aria-hidden="true" />}
               subtitle={
                 summary.total_overpayment && summary.total_overpayment > 0
-                  ? `Overpayment credit: ${formatMoney(summary.total_overpayment, summary.currency)}`
+                  ? t('dashboard.overpaymentCredit', {
+                      amount: formatMoney(summary.total_overpayment, summary.currency),
+                    })
                   : focalInvoice
-                    ? `Projected: ${formatMoney(focalInvoice.projected_outstanding_if_pending_approved, focalInvoice.currency)}`
-                    : 'Deterministic INR balance'
+                    ? t('dashboard.projected', {
+                        amount: formatMoney(
+                          focalInvoice.projected_outstanding_if_pending_approved,
+                          focalInvoice.currency,
+                        ),
+                      })
+                    : t('dashboard.deterministicBalance')
               }
             />
             <Stat
-              label="Open Discrepancies"
+              label={t('dashboard.openDiscrepancies')}
               value={summary.open_discrepancies}
               tone={summary.open_discrepancies > 0 ? 'danger' : 'success'}
               icon={<AlertTriangle className="w-4 h-4 text-danger" aria-hidden="true" />}
-              subtitle="Flagged for verification"
+              subtitle={t('dashboard.flaggedReview')}
             />
           </section>
 
@@ -493,15 +507,15 @@ export function OverviewDashboard() {
             <Card hairline className="lg:col-span-7 p-gutter-lg flex flex-col justify-between gap-gutter-md">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    INR Transaction Flow Sankey
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('dashboard.sankeyTitle')}
                   </h2>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Live capital flow across POs, invoices, bank credits, and verification states
+                    {t('dashboard.sankeySub')}
                   </p>
                 </div>
                 <Badge tone="primary" className="font-mono">
-                  ECharts Flow
+                  {t('dashboard.echartsBadge')}
                 </Badge>
               </div>
 
@@ -514,13 +528,13 @@ export function OverviewDashboard() {
 
               <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
                 <span className="font-body text-body-sm text-on-surface-variant">
-                  3D Lineage Explorer
+                  {t('dashboard.lineageLabel')}
                 </span>
                 <Link
                   to="/relationships"
                   className="inline-flex items-center gap-gutter-xs text-primary hover:underline font-label text-label-lg"
                 >
-                  <span>Inspect 3D Evidence Graph</span>
+                  <span>{t('dashboard.inspectGraph')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -529,11 +543,11 @@ export function OverviewDashboard() {
             <Card hairline className="lg:col-span-5 p-gutter-lg flex flex-col justify-between gap-gutter-md">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    Settlement Breakdown
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('dashboard.settlementTitle')}
                   </h2>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Confirmed paid vs. pending review vs. unallocated balance
+                    {t('dashboard.settlementSub')}
                   </p>
                 </div>
                 <Badge tone="primary" className="font-mono">
@@ -546,14 +560,14 @@ export function OverviewDashboard() {
               {focalInvoice ? (
                 <div className="space-y-2 text-body-sm border-t border-outline-variant pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-on-surface-variant">Total Invoiced</span>
+                    <span className="text-on-surface-variant">{t('dashboard.totalInvoiced')}</span>
                     <span className="font-mono font-semibold text-on-surface tabular-nums">
                       {formatMoney(focalInvoice.invoice_amount, focalInvoice.currency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-success">
-                      Confirmed Paid ({breakdown.confirmedPct}%)
+                      {t('dashboard.confirmedPaidLabel', { pct: breakdown.confirmedPct })}
                     </span>
                     <span className="font-mono text-on-surface tabular-nums">
                       {formatMoney(focalInvoice.confirmed_paid, focalInvoice.currency)}
@@ -561,7 +575,7 @@ export function OverviewDashboard() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-warning">
-                      Pending Review ({breakdown.pendingPct}%)
+                      {t('dashboard.pendingReviewLabel', { pct: breakdown.pendingPct })}
                     </span>
                     <span className="font-mono text-on-surface tabular-nums">
                       {formatMoney(focalInvoice.pending_payment, focalInvoice.currency)}
@@ -569,7 +583,7 @@ export function OverviewDashboard() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-on-surface-variant">
-                      Unallocated ({breakdown.unallocPct}%)
+                      {t('dashboard.unallocatedLabel', { pct: breakdown.unallocPct })}
                     </span>
                     <span className="font-mono text-on-surface tabular-nums">
                       {formatMoney(breakdown.unallocated, focalInvoice.currency)}
@@ -585,21 +599,21 @@ export function OverviewDashboard() {
             <Card className="lg:col-span-7 p-gutter-lg flex flex-col justify-between gap-gutter-md">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    INR Invoiced vs. Bank Credits Timeline
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('dashboard.trendTitle')}
                   </h2>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Chronological comparison of issued INR invoices and recorded INR receipts
+                    {t('dashboard.trendSub')}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-xs font-mono">
                   <span className="inline-flex items-center gap-1.5 text-electric">
                     <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                    Invoiced
+                    {t('dashboard.invoicedLegend')}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-success">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    Bank Credits
+                    {t('dashboard.creditsLegend')}
                   </span>
                 </div>
               </div>
@@ -614,17 +628,17 @@ export function OverviewDashboard() {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    Live Evidence Insights
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('dashboard.insightsTitle')}
                   </h2>
                 </div>
-                <Badge tone="info">Real Data Only</Badge>
+                <Badge tone="info">{t('dashboard.realDataOnly')}</Badge>
               </div>
 
               {realInsights.length === 0 ? (
                 <EmptyState
-                  title="No workspace insights yet"
-                  description="Upload and reconcile documents to generate deterministic ledger observations."
+                  title={t('empty.noInsights')}
+                  description={t('empty.noInsightsDesc')}
                 />
               ) : (
                 <div className="flex flex-col gap-2.5">
@@ -651,7 +665,7 @@ export function OverviewDashboard() {
               {/* Compact Queue Distribution */}
               <div className="pt-3 border-t border-outline-variant space-y-2.5">
                 <p className="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-                  Queue Status ({transactions.length} rows)
+                  {t('dashboard.queueStatus', { count: transactions.length })}
                 </p>
                 {matchDistribution.map((bar) => (
                   <div key={bar.label} className="flex items-center gap-2.5 text-xs">
@@ -683,22 +697,21 @@ export function OverviewDashboard() {
               <Card className="p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between gap-gutter-sm">
                   <div>
-                    <h2 className="font-headline text-headline-md text-on-surface">
-                      Pending Verification Queue
+                    <h2 className="type-section-heading text-on-surface">
+                      {t('dashboard.pendingQueueTitle')}
                     </h2>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      Uncertain AI extractions and ambiguous payment allocations do
-                      not affect confirmed balances until verified.
+                      {t('dashboard.pendingQueueSub')}
                     </p>
                   </div>
                   <Badge tone={awaitingReviewCount > 0 ? 'warning' : 'success'}>
-                    {awaitingReviewCount} Actionable
+                    {t('dashboard.actionableCount', { count: awaitingReviewCount })}
                   </Badge>
                 </div>
 
                 {awaitingReviewCount === 0 ? (
                   <p className="font-body text-body-sm text-on-surface-variant py-gutter-sm">
-                    All extractions and payment match candidates have been reviewed.
+                    {t('dashboard.queueClear')}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-gutter-sm">
@@ -743,7 +756,7 @@ export function OverviewDashboard() {
                             ) : null}
                           </div>
                           <Link to="/reconciliation" className="shrink-0">
-                            <Button>Review Match</Button>
+                            <Button>{t('dashboard.reviewMatch')}</Button>
                           </Link>
                         </div>
                       )
@@ -775,7 +788,7 @@ export function OverviewDashboard() {
                           to={`/documents/${rec.document_id}/review`}
                           className="shrink-0"
                         >
-                          <Button variant="outline">Inspect Extraction</Button>
+                          <Button variant="outline">{t('dashboard.inspectExtraction')}</Button>
                         </Link>
                       </div>
                     ))}
@@ -786,33 +799,33 @@ export function OverviewDashboard() {
               {/* Recent Reconciliation Activity Table */}
               <Card className="overflow-hidden">
                 <div className="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    Recent Transactions &amp; Match Ledger
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('dashboard.recentActivityTitle')}
                   </h2>
                   <Link
                     to="/reconciliation"
                     className="text-primary hover:underline font-label text-label-lg"
                   >
-                    Open Workspace
+                    {t('dashboard.openWorkspace')}
                   </Link>
                 </div>
                 {activityRows.length === 0 ? (
                   <div className="p-gutter-lg">
                     <EmptyState
-                      title="No matching activity rows"
-                      description="Adjust your date range, status filter, or global search query."
+                      title={t('empty.noActivity')}
+                      description={t('empty.noActivityDesc')}
                     />
                   </div>
                 ) : (
-                  <TableWrapper label="Recent reconciliation activity">
+                  <TableWrapper label={t('dashboard.recentActivityTitle')}>
                     <Table>
                       <TableHeader>
                         <tr>
-                          <TableHead>Payment Ref</TableHead>
-                          <TableHead>Invoice</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead className="text-right">Allocated</TableHead>
-                          <TableHead>Match Status</TableHead>
+                          <TableHead>{t('dashboard.paymentRef')}</TableHead>
+                          <TableHead>{t('dashboard.invoiceCol')}</TableHead>
+                          <TableHead>{t('dashboard.dateCol')}</TableHead>
+                          <TableHead className="text-right">{t('dashboard.allocatedCol')}</TableHead>
+                          <TableHead>{t('dashboard.matchStatusCol')}</TableHead>
                         </tr>
                       </TableHeader>
                       <TableBody>
@@ -862,18 +875,18 @@ export function OverviewDashboard() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-danger" aria-hidden="true" />
-                    <h2 className="font-headline text-headline-md text-on-surface">
-                      Discrepancy Alerts
+                    <h2 className="type-section-heading text-on-surface">
+                      {t('dashboard.discrepancyAlertsTitle')}
                     </h2>
                   </div>
                   <Badge tone={discrepancies.length > 0 ? 'danger' : 'success'}>
-                    {discrepancies.length} Open
+                    {t('dashboard.openCount', { count: discrepancies.length })}
                   </Badge>
                 </div>
 
                 {discrepancies.length === 0 ? (
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    No open discrepancies detected.
+                    {t('dashboard.noDiscrepancies')}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-2.5">
@@ -905,7 +918,7 @@ export function OverviewDashboard() {
                     to="/reports?view=discrepancies"
                     className="text-primary hover:underline font-label text-label-sm"
                   >
-                    View all in Reports →
+                    {t('dashboard.viewAllReports')}
                   </Link>
                 </div>
               </Card>
@@ -913,19 +926,19 @@ export function OverviewDashboard() {
               {/* Recent Document Activity */}
               <Card className="p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-headline text-headline-md text-on-surface">
-                    Recent Documents
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('dashboard.recentDocsTitle')}
                   </h2>
                   <Link
                     to="/documents"
                     className="text-primary hover:underline font-label text-label-lg"
                   >
-                    All Docs
+                    {t('dashboard.allDocs')}
                   </Link>
                 </div>
                 {documents.length === 0 ? (
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    No documents uploaded yet.
+                    {t('dashboard.noDocsYet')}
                   </p>
                 ) : (
                   <ol className="flex flex-col gap-gutter-md">
@@ -978,15 +991,15 @@ export function OverviewDashboard() {
             <AlertTriangle className="w-5 h-5 text-danger" aria-hidden="true" />
             <h2
               id="disc-detail-title"
-              className="font-headline text-headline-md text-on-surface"
+              className="type-section-heading text-on-surface"
             >
-              Discrepancy Evidence Detail
+              {t('dialogs.discrepancyDetailTitle')}
             </h2>
           </div>
           <Button
             variant="outline"
             size="icon"
-            aria-label="Close discrepancy modal"
+            aria-label={t('common.close')}
             onClick={() => setDiscrepancyModalOpen(false)}
           >
             <X className="w-4 h-4" />
@@ -1053,7 +1066,7 @@ export function OverviewDashboard() {
                   onClick={() => setDiscrepancyModalOpen(false)}
                 >
                   <Button>
-                    <span>Inspect in Workspace</span>
+                    <span>{t('common.inspect')}</span>
                     <ExternalLink className="w-4 h-4" />
                   </Button>
                 </Link>

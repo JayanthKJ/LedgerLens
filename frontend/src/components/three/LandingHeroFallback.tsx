@@ -90,24 +90,24 @@ export function LandingHeroFallback({
 
         {/* Orbiting Document Nodes */}
         <g transform="translate(590, 145)">
-          <rect width="128" height="62" rx="10" fill="rgba(13,20,38,0.85)" stroke="#8B5CF6" strokeOpacity="0.6" />
-          <text x="14" y="24" fill="#A78BFA" fontSize="10" fontFamily="monospace">PURCHASE ORDER</text>
-          <text x="14" y="45" fill="#F8FAFC" fontSize="13" fontFamily="monospace">PO-2026-041</text>
+          <rect width="128" height="62" rx="10" fill="var(--ll-surface)" fillOpacity="0.92" stroke="#8B5CF6" strokeOpacity="0.6" />
+          <text x="14" y="24" fill="#8B5CF6" fontSize="10" fontFamily="monospace">PURCHASE ORDER</text>
+          <text x="14" y="45" fill="var(--ll-on-surface)" fontSize="13" fontFamily="monospace">PO-2026-041</text>
         </g>
         <g transform="translate(995, 130)">
-          <rect width="128" height="62" rx="10" fill="rgba(13,20,38,0.85)" stroke="#22D3EE" strokeOpacity="0.6" />
-          <text x="14" y="24" fill="#22D3EE" fontSize="10" fontFamily="monospace">INVOICE</text>
-          <text x="14" y="45" fill="#F8FAFC" fontSize="13" fontFamily="monospace">INV-1042</text>
+          <rect width="128" height="62" rx="10" fill="var(--ll-surface)" fillOpacity="0.92" stroke="#0891B2" strokeOpacity="0.6" />
+          <text x="14" y="24" fill="#0891B2" fontSize="10" fontFamily="monospace">INVOICE</text>
+          <text x="14" y="45" fill="var(--ll-on-surface)" fontSize="13" fontFamily="monospace">INV-1042</text>
         </g>
         <g transform="translate(590, 445)">
-          <rect width="128" height="62" rx="10" fill="rgba(13,20,38,0.85)" stroke="#F59E0B" strokeOpacity="0.6" />
-          <text x="14" y="24" fill="#FBBF24" fontSize="10" fontFamily="monospace">GOODS RECEIPT</text>
-          <text x="14" y="45" fill="#F8FAFC" fontSize="13" fontFamily="monospace">GRN-2026-088</text>
+          <rect width="128" height="62" rx="10" fill="var(--ll-surface)" fillOpacity="0.92" stroke="#D97706" strokeOpacity="0.6" />
+          <text x="14" y="24" fill="#D97706" fontSize="10" fontFamily="monospace">GOODS RECEIPT</text>
+          <text x="14" y="45" fill="var(--ll-on-surface)" fontSize="13" fontFamily="monospace">GRN-2026-088</text>
         </g>
         <g transform="translate(990, 460)">
-          <rect width="136" height="62" rx="10" fill="rgba(13,20,38,0.85)" stroke="#10B981" strokeOpacity="0.6" />
-          <text x="14" y="24" fill="#34D399" fontSize="10" fontFamily="monospace">BANK STATEMENT</text>
-          <text x="14" y="45" fill="#F8FAFC" fontSize="13" fontFamily="monospace">UTR-AXIS-9048</text>
+          <rect width="136" height="62" rx="10" fill="var(--ll-surface)" fillOpacity="0.92" stroke="#059669" strokeOpacity="0.6" />
+          <text x="14" y="24" fill="#059669" fontSize="10" fontFamily="monospace">BANK STATEMENT</text>
+          <text x="14" y="45" fill="var(--ll-on-surface)" fontSize="13" fontFamily="monospace">UTR-AXIS-9048</text>
         </g>
       </svg>
     </div>

@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   ArrowRight,
@@ -65,6 +66,7 @@ interface QueueRow {
 }
 
 export function ReconciliationWorkspace() {
+  const { t } = useTranslation()
   const { provider, settings, revision, refreshBadges, showToast } =
     useLedgerLens()
   const { setSceneMode } = useSceneTheme()
@@ -307,12 +309,12 @@ export function ReconciliationWorkspace() {
   }
 
   const filterButtons: { key: QueueFilter; label: string }[] = [
-    { key: 'all', label: `All (${counts.all})` },
-    { key: 'confirmed', label: `Confirmed (${counts.confirmed})` },
-    { key: 'pending_review', label: `Pending (${counts.pending_review})` },
-    { key: 'rejected', label: `Rejected (${counts.rejected})` },
-    { key: 'unmatched', label: `Unmatched (${counts.unmatched})` },
-    { key: 'discrepancy', label: `Discrepancy (${counts.discrepancy})` },
+    { key: 'all', label: `${t('common.all')} (${counts.all})` },
+    { key: 'confirmed', label: `${t('status.confirmed')} (${counts.confirmed})` },
+    { key: 'pending_review', label: `${t('status.pending_review')} (${counts.pending_review})` },
+    { key: 'rejected', label: `${t('status.rejected')} (${counts.rejected})` },
+    { key: 'unmatched', label: `${t('status.unmatched')} (${counts.unmatched})` },
+    { key: 'discrepancy', label: `${t('status.discrepancy')} (${counts.discrepancy})` },
   ]
 
   const invoiceProgress = React.useMemo(() => {
@@ -374,7 +376,7 @@ export function ReconciliationWorkspace() {
 
       <Button disabled={running} onClick={() => void handleRunReconciliation()}>
         <Play className="w-4 h-4" aria-hidden="true" />
-        <span>{running ? 'Running...' : 'Run Reconciliation'}</span>
+        <span>{running ? t('reconciliation.runningBtn') : t('reconciliation.runBtn')}</span>
       </Button>
     </>
   )
@@ -390,12 +392,12 @@ export function ReconciliationWorkspace() {
 
   return (
     <AppShell
-      title="Payment Reconciliation Workspace"
-      breadcrumb="Reconciliation"
+      title={t('reconciliation.title')}
+      breadcrumb={t('reconciliation.breadcrumb')}
       subBar={subBar}
     >
       {loading ? (
-        <LoadingState label="Loading payment matches and invoice balances..." />
+        <LoadingState label={t('loading.reconciliation')} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
       ) : (
@@ -403,30 +405,30 @@ export function ReconciliationWorkspace() {
           {/* Left: Bank Statement Transactions Queue */}
           <Card className="lg:col-span-7 overflow-hidden">
             <div className="px-gutter-md py-gutter-sm border-b border-outline-variant flex items-center justify-between">
-              <h2 className="font-title text-title-md text-on-surface">
-                Bank Statement Transactions
+              <h2 className="type-card-title text-on-surface">
+                {t('reconciliation.queueTitle')}
               </h2>
               <span className="font-mono text-mono-sm text-on-surface-variant">
-                {transactions[0]?.source_file_name ?? 'Statement Queue'}
+                {transactions[0]?.source_file_name ?? '—'}
               </span>
             </div>
 
             {filteredRows.length === 0 ? (
               <div className="p-gutter-lg">
                 <EmptyState
-                  title="No transactions match this filter"
-                  description="Select All or run reconciliation after uploading a bank statement."
+                  title={t('empty.noActivity')}
+                  description={t('empty.noActivityDesc')}
                 />
               </div>
             ) : (
-              <TableWrapper label="Reconciliation queue table">
+              <TableWrapper label={t('reconciliation.queueTitle')}>
                 <Table className="[&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-2.5">
                   <TableHeader>
                     <tr>
-                      <TableHead>Payment Ref / Date</TableHead>
-                      <TableHead>Invoice Ref</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>{t('reconciliation.paymentRefCol')}</TableHead>
+                      <TableHead>{t('reconciliation.invoiceRefCol')}</TableHead>
+                      <TableHead className="text-right">{t('reconciliation.amountCol')}</TableHead>
+                      <TableHead>{t('reconciliation.statusCol')}</TableHead>
                     </tr>
                   </TableHeader>
                   <TableBody>
@@ -505,7 +507,7 @@ export function ReconciliationWorkspace() {
                 <div className="flex items-start justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
                   <div>
                     <span className="font-mono text-[11px] uppercase tracking-wider text-primary">
-                      HUMAN VERIFICATION GATE
+                      {t('reconciliation.gateLabel')}
                     </span>
                     <h2 className="font-mono text-headline-md text-on-surface">
                       {selectedRow.payment.external_reference ?? selectedRow.id}
@@ -525,8 +527,8 @@ export function ReconciliationWorkspace() {
                 <div className="rounded-xl border border-outline-variant bg-surface-container-lowest/80 p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-11 gap-3 items-center">
                     {/* Bank Transaction Node */}
-                    <div className="sm:col-span-4 rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3">
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-mono text-[11px]">
+                    <div className="sm:col-span-4 rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3">
+                      <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-mono text-[11px]">
                         <Landmark className="w-3.5 h-3.5" />
                         <span>BANK TXN</span>
                       </div>
@@ -534,7 +536,7 @@ export function ReconciliationWorkspace() {
                         {selectedRow.payment.external_reference ??
                           selectedRow.payment.id.slice(0, 10)}
                       </p>
-                      <p className="font-mono text-xs text-emerald-300 mt-0.5 tabular-nums">
+                      <p className="font-mono text-xs text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
                         {formatMoney(
                           selectedRow.payment.amount,
                           selectedRow.payment.currency,
@@ -588,20 +590,20 @@ export function ReconciliationWorkspace() {
                     </div>
 
                     {/* Invoice Node */}
-                    <div className="sm:col-span-4 rounded-lg border border-cyan-400/30 bg-cyan-500/10 p-3">
-                      <div className="flex items-center gap-1.5 text-cyan-400 font-mono text-[11px]">
+                    <div className="sm:col-span-4 rounded-lg border border-blue-500/35 dark:border-cyan-400/30 bg-blue-500/10 dark:bg-cyan-500/10 p-3">
+                      <div className="flex items-center gap-1.5 text-blue-700 dark:text-cyan-400 font-mono text-[11px]">
                         <Receipt className="w-3.5 h-3.5" />
                         <span>INVOICE</span>
                       </div>
                       <p className="font-mono text-sm text-on-surface mt-1 truncate">
                         {selectedRow.invoice?.record_number ??
                           invoiceRecon?.invoice_number ??
-                          'No Candidate'}
+                          '—'}
                       </p>
-                      <p className="font-mono text-xs text-cyan-300 mt-0.5 tabular-nums">
+                      <p className="font-mono text-xs text-blue-700 dark:text-cyan-300 mt-0.5 tabular-nums">
                         {selectedRow.match
-                          ? `Alloc: ${formatMoney(selectedRow.match.allocated_amount, selectedRow.match.currency)}`
-                          : 'Unallocated'}
+                          ? formatMoney(selectedRow.match.allocated_amount, selectedRow.match.currency)
+                          : t('status.unmatched')}
                       </p>
                     </div>
                   </div>
@@ -612,9 +614,7 @@ export function ReconciliationWorkspace() {
                   <div className="rounded-xl border border-outline-variant bg-surface-container-low/70 p-gutter-md flex flex-col gap-gutter-sm">
                     <div className="flex items-center justify-between gap-gutter-xs">
                       <span className="font-label text-label-lg text-on-surface">
-                        {selectedRow.invoice
-                          ? 'Candidate Invoice: '
-                          : 'Focal Invoice: '}
+                        {t('reconciliation.focalInvoice')}:{' '}
                         <span className="font-mono text-primary">
                           {invoiceRecon.invoice_number}
                         </span>
@@ -628,7 +628,7 @@ export function ReconciliationWorkspace() {
                             to={`/documents/${selectedRow.invoice.document_id}/review`}
                             className="text-primary hover:underline font-label text-label-sm inline-flex items-center gap-1"
                           >
-                            <span>Inspect Invoice</span>
+                            <span>{t('common.inspect')}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
                         ) : null}
@@ -667,7 +667,7 @@ export function ReconciliationWorkspace() {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
                       <div>
                         <p className="font-body text-xs text-on-surface-variant">
-                          Invoice Total
+                          {t('reconciliation.invoiceTotal')}
                         </p>
                         <p className="font-mono text-mono-md text-on-surface tabular-nums">
                           {formatMoney(
@@ -678,9 +678,7 @@ export function ReconciliationWorkspace() {
                       </div>
                       <div>
                         <p className="font-body text-xs text-on-surface-variant">
-                          {selectedRow.match
-                            ? 'Allocation'
-                            : 'Payment'}
+                          {t('reconciliation.allocationCol')}
                         </p>
                         <p className="font-mono text-mono-md text-warning tabular-nums">
                           {formatMoney(
@@ -692,7 +690,7 @@ export function ReconciliationWorkspace() {
                       </div>
                       <div>
                         <p className="font-body text-xs text-on-surface-variant">
-                          Confirmed Paid
+                          {t('reconciliation.confirmedPaid')}
                         </p>
                         <p className="font-mono text-mono-md text-success tabular-nums">
                           <AnimatedCounter
@@ -705,7 +703,7 @@ export function ReconciliationWorkspace() {
                       </div>
                       <div>
                         <p className="font-body text-xs text-on-surface-variant">
-                          Outstanding
+                          {t('reconciliation.outstanding')}
                         </p>
                         <p className="font-mono text-mono-md text-on-surface font-semibold tabular-nums">
                           <AnimatedCounter
@@ -719,7 +717,7 @@ export function ReconciliationWorkspace() {
                     </div>
 
                     <p className="font-body text-xs text-on-surface-variant pt-gutter-xs border-t border-outline-variant tabular-nums">
-                      Projected outstanding if pending approved:{' '}
+                      {t('reconciliation.projectedOutstanding')}{' '}
                       <strong className="text-on-surface">
                         {formatMoney(
                           invoiceRecon.projected_outstanding_if_pending_approved,
@@ -749,10 +747,10 @@ export function ReconciliationWorkspace() {
                 {/* Evidence Reasons (only shown from API match_reasons) */}
                 <div className="flex flex-col gap-gutter-xs">
                   <h3 className="font-title text-title-md text-on-surface">
-                    Matching Evidence
+                    {t('reconciliation.matchingEvidence')}
                     {selectedRow.match?.confidence_score !== null &&
                     selectedRow.match?.confidence_score !== undefined
-                      ? ` · Confidence ${selectedRow.match.confidence_score.toFixed(2)}`
+                      ? ` · ${selectedRow.match.confidence_score.toFixed(2)}`
                       : ''}
                   </h3>
                   {selectedRow.match &&
@@ -811,22 +809,21 @@ export function ReconciliationWorkspace() {
                 {/* Human Verification & Reversal Actions */}
                 {selectedRow.match?.match_status === 'pending_review' ? (
                   <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-                    <div className="flex items-center gap-2 text-xs text-amber-300 font-mono">
+                    <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 font-mono">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>
-                        Manual reviewer action required. Balances remain unchanged
-                        until you approve.
+                        {t('reconciliation.gateLabel')}
                       </span>
                     </div>
                     <label className="flex flex-col gap-gutter-xs">
                       <span className="font-label text-label-lg text-on-surface">
-                        Verification Notes
+                        {t('reconciliation.notesLabel')}
                       </span>
                       <Textarea
                         rows={2}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Record reason for approving or rejecting this allocation..."
+                        placeholder={t('reconciliation.notesPlaceholder')}
                       />
                     </label>
 
@@ -837,7 +834,7 @@ export function ReconciliationWorkspace() {
                         onClick={() => void handleDecision('rejected')}
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
-                        <span>Reject Match</span>
+                        <span>{t('reconciliation.rejectMatch')}</span>
                       </Button>
                       <Button
                         variant="emerald"
@@ -845,7 +842,7 @@ export function ReconciliationWorkspace() {
                         onClick={() => void handleDecision('approved')}
                       >
                         <Check className="w-4 h-4" aria-hidden="true" />
-                        <span>Approve Match</span>
+                        <span>{t('reconciliation.approveMatch')}</span>
                       </Button>
                     </div>
                   </div>
@@ -853,13 +850,13 @@ export function ReconciliationWorkspace() {
                   <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
                     <label className="flex flex-col gap-gutter-xs">
                       <span className="font-label text-label-lg text-on-surface">
-                        Reversal / Refund Reason
+                        {t('reconciliation.reversalLabel')}
                       </span>
                       <Textarea
                         rows={2}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Record reason if reversing this confirmed allocation..."
+                        placeholder={t('reconciliation.notesPlaceholder')}
                       />
                     </label>
                     <div className="flex items-center justify-end">
@@ -869,7 +866,7 @@ export function ReconciliationWorkspace() {
                         onClick={() => void handleDecision('reversed')}
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
-                        <span>Reverse Confirmed Allocation</span>
+                        <span>{t('reconciliation.reverseAllocation')}</span>
                       </Button>
                     </div>
                   </div>
@@ -877,8 +874,8 @@ export function ReconciliationWorkspace() {
               </>
             ) : (
               <EmptyState
-                title="No transaction selected"
-                description="Select a bank statement row on the left to inspect allocation evidence."
+                title={t('common.noData')}
+                description={t('empty.noActivityDesc')}
               />
             )}
           </Card>

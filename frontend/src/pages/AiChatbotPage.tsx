@@ -18,6 +18,7 @@ import {
 } from '@/components/chat/ChatComposer'
 import { ChatMessageList } from '@/components/chat/ChatMessageList'
 import { ChatSidebar } from '@/components/chat/ChatSidebar'
+import { useTranslation } from 'react-i18next'
 import { LedgerLogo } from '@/components/common/LedgerLogo'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
@@ -32,25 +33,6 @@ import type {
 
 const LAST_CHAT_STORAGE_KEY = 'ledgerlens_last_conversation_id_v1'
 
-const SUGGESTED_PROMPTS = [
-  {
-    category: 'Invoices',
-    prompt: 'Summarize all open INR and USD invoices and flag any overdue or unverified fields.',
-  },
-  {
-    category: 'Payments',
-    prompt: 'Which bank credits are currently unmatched or pending human verification?',
-  },
-  {
-    category: 'Reconciliation',
-    prompt: 'List open discrepancies and explain why pending matches have not reduced confirmed outstanding.',
-  },
-  {
-    category: 'Cash Flow',
-    prompt: 'What is our expected INR cash inflow over the next 30 and 90 days?',
-  },
-]
-
 function makeLocalId(prefix: string): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? `${prefix}-${crypto.randomUUID()}`
@@ -58,6 +40,7 @@ function makeLocalId(prefix: string): string {
 }
 
 export function AiChatbotPage() {
+  const { t } = useTranslation()
   const { showToast, signOutSeller } = useLedgerLens()
   const { setSceneMode } = useSceneTheme()
 
@@ -726,7 +709,7 @@ export function AiChatbotPage() {
   )
 
   return (
-    <AppShell title="AI Chatbot" breadcrumb="AI Chatbot">
+    <AppShell title={t('chat.title')} breadcrumb={t('chat.breadcrumb')}>
       <div
         className="glass-surface hairline-gradient rounded-xl flex h-[calc(100vh-11.5rem)] lg:h-[calc(100vh-7.75rem)] min-h-[520px] overflow-hidden relative"
         onDragOver={(e) => {
@@ -749,7 +732,7 @@ export function AiChatbotPage() {
           <div className="absolute inset-0 z-40 bg-primary/12 backdrop-blur-xs border-2 border-dashed border-primary rounded-xl flex flex-col items-center justify-center gap-2 pointer-events-none">
             <Upload className="w-8 h-8 text-primary" aria-hidden="true" />
             <p className="font-headline text-headline-md text-on-surface">
-              Drop png, jpg, webp, or pdf to attach
+              {t('chat.dropFilesHint')}
             </p>
           </div>
         ) : null}
@@ -799,10 +782,10 @@ export function AiChatbotPage() {
               ) : null}
               <Sparkles className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
               <span className="font-label text-sm text-on-surface truncate">
-                {activeConversation?.title ?? 'New LedgerLens Assistant Thread'}
+                {activeConversation?.title ?? t('chat.newThreadTitle')}
               </span>
               <Badge tone="info" className="hidden sm:inline-flex font-mono text-[10px]">
-                Grounded Contract v1.0
+                {t('chat.contractBadge')}
               </Badge>
             </div>
 
@@ -814,15 +797,15 @@ export function AiChatbotPage() {
                 className="hidden sm:inline-flex"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>New chat</span>
+                <span>{t('chat.newChat')}</span>
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={messages.length === 0}
                 onClick={handleExportMarkdown}
-                aria-label="Export conversation as Markdown"
-                title="Export Markdown"
+                aria-label={t('chat.exportMd')}
+                title={t('chat.exportMd')}
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
               </Button>
@@ -844,7 +827,7 @@ export function AiChatbotPage() {
                 onClick={() => void loadInitialConversations()}
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Retry</span>
+                <span>{t('common.retry')}</span>
               </Button>
             </div>
           ) : null}
@@ -855,22 +838,37 @@ export function AiChatbotPage() {
                 <div className="flex justify-center">
                   <LedgerLogo
                     size="lg"
-                    subtitle="LEDGER INTELLIGENCE ASSISTANT"
+                    subtitle={t('common.brandTagline')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="font-headline font-bold text-2xl text-on-surface">
-                    Ask anything about your ledgers &amp; evidence
+                  <h2 className="type-page-heading text-2xl text-on-surface">
+                    {t('chat.welcomeHeading')}
                   </h2>
                   <p className="font-body text-sm text-on-surface-variant max-w-lg mx-auto">
-                    Inspect verified invoices, unmatched bank statement credits,
-                    open discrepancies, and receivables cash-inflow projections
-                    backed by source citations.
+                    {t('chat.welcomeSub')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                  {SUGGESTED_PROMPTS.map((item) => (
+                  {[
+                    {
+                      category: t('chat.prompts.invoicesCat'),
+                      prompt: t('chat.prompts.invoicesText'),
+                    },
+                    {
+                      category: t('chat.prompts.paymentsCat'),
+                      prompt: t('chat.prompts.paymentsText'),
+                    },
+                    {
+                      category: t('chat.prompts.reconCat'),
+                      prompt: t('chat.prompts.reconText'),
+                    },
+                    {
+                      category: t('chat.prompts.cashflowCat'),
+                      prompt: t('chat.prompts.cashflowText'),
+                    },
+                  ].map((item) => (
                     <button
                       key={item.category}
                       type="button"
@@ -898,7 +896,7 @@ export function AiChatbotPage() {
               onLoadOlder={() => void handleLoadOlderMessages()}
               onCopy={(text) => {
                 void navigator.clipboard.writeText(text).catch(() => {})
-                showToast('Response copied to clipboard.')
+                showToast(t('toasts.copied'))
               }}
               onRetry={handleRetryMessage}
               onRegenerate={handleRegenerate}

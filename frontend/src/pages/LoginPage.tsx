@@ -2,25 +2,23 @@ import * as React from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
   Building2,
-  CheckCircle2,
   Eye,
   EyeOff,
-  GitFork,
   Loader2,
   Lock,
-  ShieldCheck,
   ShoppingBag,
   User,
 } from 'lucide-react'
 import { z } from 'zod'
+import { LanguageSelector } from '@/components/common/LanguageSelector'
 import { LedgerLogo } from '@/components/common/LedgerLogo'
-import { MagneticButton } from '@/components/common/MotionPrimitives'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -34,8 +32,8 @@ interface LocationState {
 }
 
 const signInSchema = z.object({
-  username: z.string().trim().min(1, 'Please enter your Seller username.'),
-  password: z.string().min(4, 'Password must be at least 4 characters.'),
+  username: z.string().trim().min(1, 'auth.validation.usernameRequired'),
+  password: z.string().min(4, 'auth.validation.passwordMin'),
 })
 
 const registerSchema = z
@@ -43,23 +41,28 @@ const registerSchema = z
     organisationName: z
       .string()
       .trim()
-      .min(2, 'Organisation name must be at least 2 characters.'),
-    username: z.string().trim().min(2, 'Operator name must be at least 2 characters.'),
-    password: z.string().min(4, 'Password must be at least 4 characters.'),
-    confirmPassword: z.string().min(4, 'Please confirm your password.'),
+      .min(2, 'auth.validation.orgMin'),
+    username: z.string().trim().min(2, 'auth.validation.operatorMin'),
+    password: z.string().min(4, 'auth.validation.passwordMin'),
+    confirmPassword: z.string().min(4, 'auth.validation.confirmMin'),
   })
   .refine((vals) => vals.password === vals.confirmPassword, {
-    message: 'Passwords do not match.',
+    message: 'auth.validation.passwordMismatch',
     path: ['confirmPassword'],
   })
 
 type SignInFormValues = z.infer<typeof signInSchema>
 type RegisterFormValues = z.infer<typeof registerSchema>
 
+type ServerErrorState =
+  | null
+  | { type: 'buyer_unsupported' }
+  | { type: 'connection_failed'; message: string }
+
 export function LoginPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const prefersReduced = useReducedMotion()
   const { setSceneMode } = useSceneTheme()
   const { provider, settings, updateSettings, signInSeller, sellerSession } =
     useLedgerLens()
@@ -69,8 +72,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = React.useState(false)
   const [showRegPassword, setShowRegPassword] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
-  const [serverError, setServerError] = React.useState<string | null>(null)
-  const [shakeKey, setShakeKey] = React.useState(0)
+  const [serverError, setServerError] = React.useState<ServerErrorState>(null)
 
   const targetRoute =
     (location.state as LocationState | null)?.from?.pathname || '/dashboard'
@@ -102,20 +104,15 @@ export function LoginPage() {
     },
   })
 
-  const triggerFailure = (message: string) => {
-    setServerError(message)
-    setShakeKey((k) => k + 1)
-  }
-
   const completeSellerAuth = async (cleanUser: string, orgName?: string) => {
     if (role !== 'seller') {
-      triggerFailure('Buyer workspace access is coming soon and not yet enabled.')
+      setServerError({ type: 'buyer_unsupported' })
       return
     }
+    if (loading) return
     setLoading(true)
     setServerError(null)
     try {
-      // Preserve exact backend health check when running in Live API mode
       await provider.getHealth()
       if (orgName && orgName.trim()) {
         updateSettings({
@@ -128,34 +125,23 @@ export function LoginPage() {
       navigate(targetRoute, { replace: true })
     } catch (err) {
       const msg =
-        err instanceof Error
-          ? err.message
-          : 'Unable to reach workspace service.'
-      triggerFailure(
-        `Connection check failed: ${msg}. Ensure the backend server is running or switch to Demo Mode below.`,
-      )
+        err instanceof Error ? err.message : t('errors.network')
+      setServerError({ type: 'connection_failed', message: msg })
     } finally {
       setLoading(false)
     }
   }
 
-  const onSignInSubmit = signInForm.handleSubmit(
-    async (values) => {
-      await completeSellerAuth(values.username.trim())
-    },
-    () => {
-      setShakeKey((k) => k + 1)
-    },
-  )
+  const onSignInSubmit = signInForm.handleSubmit(async (values) => {
+    await completeSellerAuth(values.username.trim())
+  })
 
-  const onRegisterSubmit = registerForm.handleSubmit(
-    async (values) => {
-      await completeSellerAuth(values.username.trim(), values.organisationName.trim())
-    },
-    () => {
-      setShakeKey((k) => k + 1)
-    },
-  )
+  const onRegisterSubmit = registerForm.handleSubmit(async (values) => {
+    await completeSellerAuth(
+      values.username.trim(),
+      values.organisationName.trim(),
+    )
+  })
 
   const handleFallbackDemoSignIn = () => {
     const cleanUser =
@@ -165,7 +151,8 @@ export function LoginPage() {
       ).trim() || 'Ananya Rao'
     const orgName =
       authTab === 'register'
-        ? registerForm.getValues('organisationName').trim() || settings.organisationName
+        ? registerForm.getValues('organisationName').trim() ||
+          settings.organisationName
         : settings.organisationName
     updateSettings({
       ...settings,
@@ -176,189 +163,129 @@ export function LoginPage() {
     navigate(targetRoute, { replace: true })
   }
 
+  const translateErr = (msg?: string) => (msg ? t(msg, { defaultValue: msg }) : '')
+
+  const renderServerErrorSlot = () => (
+    <div className="min-h-[52px] flex items-center">
+      {serverError ? (
+        <div
+          role="alert"
+          className="w-full rounded-lg border border-danger/45 bg-danger-container/35 px-3 py-1.5 text-xs text-danger dark:text-red-200 space-y-1"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
+            <span className="line-clamp-2">
+              {serverError.type === 'buyer_unsupported'
+                ? t('auth.buyerUnsupported')
+                : t('auth.connectionFailed', { message: serverError.message })}
+            </span>
+          </div>
+          {provider.mode === 'api' && serverError.type === 'connection_failed' ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleFallbackDemoSignIn}
+              className="w-full h-7 text-xs"
+            >
+              {t('auth.switchToDemo')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+
   return (
-    <div className="min-h-screen relative z-10 flex flex-col justify-between p-4 sm:p-8 ambient-radial">
-      {/* Top Minimal Nav */}
+    <div className="min-h-screen relative z-10 flex flex-col justify-between px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5 ambient-radial">
+      {/* Top Bar: Home link left + Language & Theme controls right */}
       <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-4">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-sm font-label text-slate-300 hover:text-cyan-300 transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-sm font-label text-on-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Home</span>
+          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('auth.backToHome')}</span>
         </Link>
 
-        <Link to="/">
-          <LedgerLogo size="sm" wordmarkClassName="text-white" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <LanguageSelector compact />
+          <ThemeToggle compact />
+        </div>
       </header>
 
-      {/* Split-Screen Auth Shell */}
-      <main className="flex-1 flex items-center py-8">
-        <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Editorial Security & Trust Panel */}
-          <motion.section
-            aria-label="LedgerLens workspace security overview"
-            initial={prefersReduced ? false : { opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="hidden lg:flex lg:col-span-6 flex-col gap-6 pr-6"
-          >
-            <div className="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 text-cyan-300 font-mono text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Evidence-Grounded Receivables Workspace</span>
-            </div>
-
-            <div className="space-y-3">
-              <h1 className="font-display font-extrabold text-4xl xl:text-[2.75rem] leading-[1.1] tracking-tight text-white">
-                Every INR balance backed by{' '}
-                <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-violet-400 bg-clip-text text-transparent">
-                  verifiable source proof.
-                </span>
-              </h1>
-              <p className="font-body text-base text-slate-300 max-w-xl leading-relaxed">
-                Sign in to inspect OCR-anchored Purchase Orders, Goods Receipts,
-                Invoices, and Bank Statement reconciliations with deterministic
-                human verification gates.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-              {[
-                {
-                  icon: ShieldCheck,
-                  title: 'Human-Gated Approvals',
-                  desc: 'Pending payment allocations never alter confirmed balances until approved.',
-                  accent: 'text-emerald-300 border-emerald-400/25 bg-emerald-500/10',
-                },
-                {
-                  icon: GitFork,
-                  title: 'Strict Lineage Graph',
-                  desc: 'Deterministic PO → GRN & PO → Invoice edges with page/row citations.',
-                  accent: 'text-cyan-300 border-cyan-400/25 bg-cyan-500/10',
-                },
-              ].map((feat) => {
-                const Icon = feat.icon
-                return (
-                  <div
-                    key={feat.title}
-                    className="glass-surface hairline-gradient rounded-xl p-4 space-y-2"
-                  >
-                    <div
-                      className={cn(
-                        'w-8 h-8 rounded-lg border flex items-center justify-center',
-                        feat.accent,
-                      )}
-                    >
-                      <Icon className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <h2 className="font-headline font-semibold text-sm text-white">
-                      {feat.title}
-                    </h2>
-                    <p className="font-body text-xs text-slate-400 leading-relaxed">
-                      {feat.desc}
-                    </p>
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-400 pt-2">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                SHA-256 Deduplication
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
-                Null-Currency Guard
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-violet-400" />
-                Provider: {provider.mode.toUpperCase()}
-              </span>
-            </div>
-          </motion.section>
-
-          {/* Right Glassmorphic Auth Card */}
-          <div className="lg:col-span-6 flex justify-center lg:justify-end">
-            <motion.div
-              key={shakeKey}
-              initial={
-                prefersReduced
-                  ? false
-                  : shakeKey > 0
-                    ? { x: 0 }
-                    : { opacity: 0, y: 18, scale: 0.98 }
-              }
-              animate={
-                prefersReduced
-                  ? { opacity: 1 }
-                  : shakeKey > 0
-                    ? { x: [0, -9, 9, -6, 6, -3, 3, 0] }
-                    : { opacity: 1, y: 0, scale: 1 }
-              }
-              transition={
-                shakeKey > 0
-                  ? { duration: 0.42 }
-                  : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
-              }
-              className="w-full max-w-md glass-surface hairline-gradient rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5"
+      {/* Desktop: Login left half (centered horizontally & vertically) + 3D open right half */}
+      <main className="flex-1 flex items-center py-2 sm:py-3">
+        <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left Half: Static Centered Auth Panel (Zero Movement) */}
+          <div className="lg:col-span-6 flex items-center justify-center">
+            <div
+              className={cn(
+                'w-full max-w-[460px] glass-surface hairline-gradient rounded-2xl p-5 sm:p-6 shadow-2xl',
+                'flex flex-col gap-3',
+                'bg-surface/95 dark:bg-surface-elevated/88 backdrop-blur-xl',
+              )}
             >
-              <div className="space-y-1.5 text-center">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">
-                  Evidence Workspace Access
-                </span>
-                <h2 className="font-display font-bold text-2xl text-white">
-                  {authTab === 'signin'
-                    ? 'Sign in to LedgerLens'
-                    : 'Create Operator Session'}
-                </h2>
-                <p className="font-body text-xs text-slate-400">
-                  {authTab === 'signin'
-                    ? 'Select your role and enter operator credentials.'
-                    : 'Initialize your organisation profile and workspace session.'}
-                </p>
+              {/* Prominent Brand & Auth Heading */}
+              <div className="flex flex-col items-center text-center gap-1.5">
+                <Link
+                  to="/"
+                  className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                >
+                  <LedgerLogo size="md" subtitle={t('common.brandTagline')} />
+                </Link>
+                <div className="min-h-[42px] flex flex-col justify-center">
+                  <h1 className="font-display font-bold text-lg sm:text-xl text-on-surface leading-tight">
+                    {authTab === 'signin'
+                      ? t('auth.signInTitle')
+                      : t('auth.registerTitle')}
+                  </h1>
+                  <p className="font-body text-xs text-on-surface-muted mt-0.5 line-clamp-1">
+                    {authTab === 'signin'
+                      ? t('auth.subtitleSignIn')
+                      : t('auth.subtitleRegister')}
+                  </p>
+                </div>
               </div>
 
-              {/* Role Selector Cards */}
+              {/* Fixed-Height Role Selector Cards */}
               <div
                 className="grid grid-cols-2 gap-3"
                 role="radiogroup"
-                aria-label="Account role"
+                aria-label={t('auth.roleGroupLabel')}
               >
-                <motion.button
+                <button
                   type="button"
                   role="radio"
                   aria-checked={role === 'seller'}
-                  whileTap={prefersReduced ? undefined : { scale: 0.98 }}
                   onClick={() => {
                     setRole('seller')
                     setServerError(null)
                   }}
                   className={cn(
-                    'relative text-left rounded-xl p-3 border transition-all cursor-pointer flex flex-col gap-1.5',
+                    'h-[76px] text-left rounded-xl px-3 py-2 border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45',
                     role === 'seller'
-                      ? 'border-cyan-400/70 bg-gradient-to-br from-blue-500/15 to-cyan-500/10 shadow-[0_0_24px_-8px_rgba(34,211,238,0.5)]'
-                      : 'border-outline-variant bg-surface-container-low/50 hover:border-cyan-400/40',
+                      ? 'border-blue-600/70 bg-blue-500/10 dark:border-cyan-400/70 dark:bg-gradient-to-br dark:from-blue-500/15 dark:to-cyan-500/10'
+                      : 'border-outline-variant bg-surface-container-low/60 hover:border-blue-500/40',
                   )}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="w-6 h-6 rounded-md bg-blue-500/12 dark:bg-cyan-500/15 border border-blue-500/30 dark:border-cyan-400/35 flex items-center justify-center text-blue-600 dark:text-cyan-300 shrink-0">
                       <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </div>
-                    <Badge tone="primary" className="text-[10px]">
-                      Active
+                    <Badge tone="primary" className="text-[10px] shrink-0">
+                      {t('common.active')}
                     </Badge>
                   </div>
-                  <div>
-                    <p className="font-label font-semibold text-sm text-white">
-                      Seller
+                  <div className="min-w-0">
+                    <p className="font-label font-semibold text-sm text-on-surface leading-tight truncate">
+                      {t('auth.sellerRole')}
                     </p>
-                    <p className="font-body text-[11px] text-slate-400">
-                      Receivables &amp; Recon
+                    <p className="font-body text-[11px] text-on-surface-muted leading-tight truncate">
+                      {t('auth.sellerHint')}
                     </p>
                   </div>
-                </motion.button>
+                </button>
 
                 <button
                   type="button"
@@ -366,332 +293,362 @@ export function LoginPage() {
                   aria-checked={false}
                   aria-disabled="true"
                   disabled
-                  title="Buyer portal is not yet supported by the backend API"
-                  className="relative text-left rounded-xl p-3 border border-outline-variant/60 bg-surface-container-lowest/40 opacity-60 cursor-not-allowed flex flex-col gap-1.5"
+                  title={t('auth.buyerUnsupported')}
+                  className="h-[76px] text-left rounded-xl px-3 py-2 border border-outline-variant/70 bg-surface-container-low/40 opacity-65 cursor-not-allowed flex flex-col justify-between"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="w-7 h-7 rounded-lg bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-400">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="w-6 h-6 rounded-md bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-on-surface-muted shrink-0">
                       <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
                     </div>
-                    <Badge tone="warning" className="text-[10px]">
-                      Coming soon
+                    <Badge tone="warning" className="text-[10px] shrink-0">
+                      {t('common.comingSoon')}
                     </Badge>
                   </div>
-                  <div>
-                    <p className="font-label font-semibold text-sm text-slate-300">
-                      Buyer
+                  <div className="min-w-0">
+                    <p className="font-label font-semibold text-sm text-on-surface-variant leading-tight truncate">
+                      {t('auth.buyerRole')}
                     </p>
-                    <p className="font-body text-[11px] text-slate-500">
-                      Payables Portal
+                    <p className="font-body text-[11px] text-on-surface-subtle leading-tight truncate">
+                      {t('auth.buyerHint')}
                     </p>
                   </div>
                 </button>
               </div>
 
+              {/* Fixed-Height Tabs + Grid-Locked Equal Height Forms */}
               <Tabs
                 value={authTab}
                 onValueChange={(v) => {
                   setAuthTab(v as 'signin' | 'register')
                   setServerError(null)
                 }}
-                className="space-y-4"
+                className="flex flex-col gap-3"
               >
-                <TabsList className="grid grid-cols-2 w-full">
-                  <TabsTrigger value="signin">Sign In</TabsTrigger>
-                  <TabsTrigger value="register">Register Operator</TabsTrigger>
+                <TabsList className="grid grid-cols-2 w-full h-10">
+                  <TabsTrigger value="signin" className="h-8 truncate px-2">
+                    {t('auth.tabSignIn')}
+                  </TabsTrigger>
+                  <TabsTrigger value="register" className="h-8 truncate px-2">
+                    {t('auth.tabRegister')}
+                  </TabsTrigger>
                 </TabsList>
 
-                {/* Sign In Tab */}
-                <TabsContent value="signin">
-                  <form onSubmit={onSignInSubmit} className="space-y-4" noValidate>
-                    <div className="flex flex-col gap-1.5">
-                      <label
-                        htmlFor="signin-username"
-                        className="font-label text-xs text-slate-200"
-                      >
-                        Username
-                      </label>
-                      <div className="relative">
-                        <User
-                          className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                        <Input
-                          id="signin-username"
-                          type="text"
-                          autoComplete="username"
-                          aria-invalid={Boolean(signInForm.formState.errors.username)}
-                          placeholder="Enter seller username (e.g. Ananya Rao)"
-                          className="pl-9 py-2.5"
-                          {...signInForm.register('username')}
-                        />
-                      </div>
-                      {signInForm.formState.errors.username ? (
-                        <p className="text-xs text-danger font-body" role="alert">
-                          {signInForm.formState.errors.username.message}
-                        </p>
-                      ) : null}
-                    </div>
+                {/* Equal-Height CSS Grid Overlay: both tabs occupy the exact same box */}
+                <div className="grid [&>*]:col-start-1 [&>*]:row-start-1 items-stretch">
+                  {/* Sign In Panel */}
+                  <TabsContent
+                    value="signin"
+                    forceMount
+                    aria-hidden={authTab !== 'signin'}
+                    className={cn(
+                      'mt-0 flex flex-col',
+                      authTab === 'signin'
+                        ? 'visible opacity-100 pointer-events-auto'
+                        : 'invisible opacity-0 pointer-events-none select-none',
+                    )}
+                  >
+                    <form
+                      onSubmit={onSignInSubmit}
+                      className="flex-1 flex flex-col justify-between gap-2.5"
+                      noValidate
+                    >
+                      <div className="flex flex-col gap-2.5">
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="signin-username"
+                            className="font-label text-xs text-on-surface"
+                          >
+                            {t('auth.username')}
+                          </label>
+                          <div className="relative h-10">
+                            <User
+                              className="w-4 h-4 text-on-surface-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                              aria-hidden="true"
+                            />
+                            <Input
+                              id="signin-username"
+                              type="text"
+                              autoComplete="username"
+                              tabIndex={authTab === 'signin' ? undefined : -1}
+                              aria-invalid={Boolean(signInForm.formState.errors.username)}
+                              placeholder={t('auth.usernamePlaceholder')}
+                              className="h-10 pl-9"
+                              {...signInForm.register('username')}
+                            />
+                          </div>
+                          <div className="min-h-[18px] flex items-center">
+                            {signInForm.formState.errors.username ? (
+                              <p className="text-[11px] leading-tight text-danger font-body truncate" role="alert">
+                                {translateErr(signInForm.formState.errors.username.message)}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
 
-                    <div className="flex flex-col gap-1.5">
-                      <label
-                        htmlFor="signin-password"
-                        className="font-label text-xs text-slate-200"
-                      >
-                        Password
-                      </label>
-                      <div className="relative">
-                        <Lock
-                          className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                        <Input
-                          id="signin-password"
-                          type={showPassword ? 'text' : 'password'}
-                          autoComplete="current-password"
-                          aria-invalid={Boolean(signInForm.formState.errors.password)}
-                          placeholder="Enter password (min 4 chars)"
-                          className="pl-9 pr-10 py-2.5"
-                          {...signInForm.register('password')}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((v) => !v)}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-cyan-300 cursor-pointer"
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="signin-password"
+                            className="font-label text-xs text-on-surface"
+                          >
+                            {t('auth.password')}
+                          </label>
+                          <div className="relative h-10">
+                            <Lock
+                              className="w-4 h-4 text-on-surface-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                              aria-hidden="true"
+                            />
+                            <Input
+                              id="signin-password"
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete="current-password"
+                              tabIndex={authTab === 'signin' ? undefined : -1}
+                              aria-invalid={Boolean(signInForm.formState.errors.password)}
+                              placeholder={t('auth.passwordPlaceholder')}
+                              className="h-10 pl-9 pr-11"
+                              {...signInForm.register('password')}
+                            />
+                            <button
+                              type="button"
+                              tabIndex={authTab === 'signin' ? undefined : -1}
+                              onClick={() => setShowPassword((v) => !v)}
+                              aria-label={
+                                showPassword
+                                  ? t('auth.hidePassword')
+                                  : t('auth.showPassword')
+                              }
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md text-on-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 cursor-pointer"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="w-4 h-4" />
+                              ) : (
+                                <Eye className="w-4 h-4" />
+                              )}
+                            </button>
+                          </div>
+                          <div className="min-h-[18px] flex items-center">
+                            {signInForm.formState.errors.password ? (
+                              <p className="text-[11px] leading-tight text-danger font-body truncate" role="alert">
+                                {translateErr(signInForm.formState.errors.password.message)}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5">
+                        {renderServerErrorSlot()}
+                        <Button
+                          type="submit"
+                          disabled={loading}
+                          tabIndex={authTab === 'signin' ? undefined : -1}
+                          className="w-full h-11"
                         >
-                          {showPassword ? (
-                            <EyeOff className="w-4 h-4" />
+                          {loading ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                              <span>{t('auth.submittingSignIn')}</span>
+                            </>
                           ) : (
-                            <Eye className="w-4 h-4" />
+                            <>
+                              <span>{t('auth.submitSignIn')}</span>
+                              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </>
                           )}
-                        </button>
+                        </Button>
                       </div>
-                      {signInForm.formState.errors.password ? (
-                        <p className="text-xs text-danger font-body" role="alert">
-                          {signInForm.formState.errors.password.message}
-                        </p>
-                      ) : null}
-                    </div>
+                    </form>
+                  </TabsContent>
 
-                    {serverError ? (
-                      <div
-                        role="alert"
-                        className="rounded-lg border border-danger/45 bg-danger-container/35 p-3 text-xs text-red-200 space-y-2"
-                      >
-                        <div className="flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
-                          <span>{serverError}</span>
-                        </div>
-                        {provider.mode === 'api' &&
-                        serverError.toLowerCase().includes('connection check failed') ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={handleFallbackDemoSignIn}
-                            className="w-full"
+                  {/* Register Operator Panel */}
+                  <TabsContent
+                    value="register"
+                    forceMount
+                    aria-hidden={authTab !== 'register'}
+                    className={cn(
+                      'mt-0 flex flex-col',
+                      authTab === 'register'
+                        ? 'visible opacity-100 pointer-events-auto'
+                        : 'invisible opacity-0 pointer-events-none select-none',
+                    )}
+                  >
+                    <form
+                      onSubmit={onRegisterSubmit}
+                      className="flex-1 flex flex-col justify-between gap-2.5"
+                      noValidate
+                    >
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-0.5">
+                          <label
+                            htmlFor="reg-org"
+                            className="font-label text-xs text-on-surface"
                           >
-                            Switch to Demo Mode &amp; Continue
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : null}
-
-                    <MagneticButton className="w-full">
-                      <Button
-                        type="submit"
-                        size="lg"
-                        disabled={loading}
-                        className="w-full"
-                      >
-                        {loading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                            <span>Verifying Workspace...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Sign In as Seller</span>
-                            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                          </>
-                        )}
-                      </Button>
-                    </MagneticButton>
-                  </form>
-                </TabsContent>
-
-                {/* Register Operator Tab */}
-                <TabsContent value="register">
-                  <form onSubmit={onRegisterSubmit} className="space-y-3.5" noValidate>
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor="reg-org"
-                        className="font-label text-xs text-slate-200"
-                      >
-                        Organisation Name
-                      </label>
-                      <Input
-                        id="reg-org"
-                        type="text"
-                        aria-invalid={Boolean(
-                          registerForm.formState.errors.organisationName,
-                        )}
-                        placeholder="e.g. ABC Manufacturing Pvt Ltd"
-                        {...registerForm.register('organisationName')}
-                      />
-                      {registerForm.formState.errors.organisationName ? (
-                        <p className="text-xs text-danger font-body" role="alert">
-                          {registerForm.formState.errors.organisationName.message}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor="reg-username"
-                        className="font-label text-xs text-slate-200"
-                      >
-                        Operator Name
-                      </label>
-                      <Input
-                        id="reg-username"
-                        type="text"
-                        autoComplete="name"
-                        aria-invalid={Boolean(registerForm.formState.errors.username)}
-                        placeholder="e.g. Ananya Rao"
-                        {...registerForm.register('username')}
-                      />
-                      {registerForm.formState.errors.username ? (
-                        <p className="text-xs text-danger font-body" role="alert">
-                          {registerForm.formState.errors.username.message}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor="reg-password"
-                          className="font-label text-xs text-slate-200"
-                        >
-                          Password
-                        </label>
-                        <div className="relative">
+                            {t('auth.orgName')}
+                          </label>
                           <Input
-                            id="reg-password"
-                            type={showRegPassword ? 'text' : 'password'}
-                            autoComplete="new-password"
-                            aria-invalid={Boolean(registerForm.formState.errors.password)}
-                            placeholder="Min 4 chars"
-                            className="pr-9"
-                            {...registerForm.register('password')}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowRegPassword((v) => !v)}
-                            aria-label={
-                              showRegPassword ? 'Hide password' : 'Show password'
-                            }
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-cyan-300 cursor-pointer"
-                          >
-                            {showRegPassword ? (
-                              <EyeOff className="w-3.5 h-3.5" />
-                            ) : (
-                              <Eye className="w-3.5 h-3.5" />
+                            id="reg-org"
+                            type="text"
+                            tabIndex={authTab === 'register' ? undefined : -1}
+                            aria-invalid={Boolean(
+                              registerForm.formState.errors.organisationName,
                             )}
-                          </button>
+                            placeholder={t('auth.orgPlaceholder')}
+                            className="h-9"
+                            {...registerForm.register('organisationName')}
+                          />
+                          <div className="min-h-[16px] flex items-center">
+                            {registerForm.formState.errors.organisationName ? (
+                              <p className="text-[11px] leading-tight text-danger font-body truncate" role="alert">
+                                {translateErr(
+                                  registerForm.formState.errors.organisationName.message,
+                                )}
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
-                        {registerForm.formState.errors.password ? (
-                          <p className="text-xs text-danger font-body" role="alert">
-                            {registerForm.formState.errors.password.message}
-                          </p>
-                        ) : null}
-                      </div>
 
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor="reg-confirm"
-                          className="font-label text-xs text-slate-200"
-                        >
-                          Confirm
-                        </label>
-                        <Input
-                          id="reg-confirm"
-                          type={showRegPassword ? 'text' : 'password'}
-                          autoComplete="new-password"
-                          aria-invalid={Boolean(
-                            registerForm.formState.errors.confirmPassword,
-                          )}
-                          placeholder="Repeat password"
-                          {...registerForm.register('confirmPassword')}
-                        />
-                        {registerForm.formState.errors.confirmPassword ? (
-                          <p className="text-xs text-danger font-body" role="alert">
-                            {registerForm.formState.errors.confirmPassword.message}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    {serverError ? (
-                      <div
-                        role="alert"
-                        className="rounded-lg border border-danger/45 bg-danger-container/35 p-3 text-xs text-red-200 space-y-2"
-                      >
-                        <div className="flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
-                          <span>{serverError}</span>
-                        </div>
-                        {provider.mode === 'api' &&
-                        serverError.toLowerCase().includes('connection check failed') ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={handleFallbackDemoSignIn}
-                            className="w-full"
+                        <div className="flex flex-col gap-0.5">
+                          <label
+                            htmlFor="reg-username"
+                            className="font-label text-xs text-on-surface"
                           >
-                            Switch to Demo Mode &amp; Continue
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : null}
+                            {t('auth.operatorName')}
+                          </label>
+                          <Input
+                            id="reg-username"
+                            type="text"
+                            autoComplete="name"
+                            tabIndex={authTab === 'register' ? undefined : -1}
+                            aria-invalid={Boolean(registerForm.formState.errors.username)}
+                            placeholder={t('auth.usernamePlaceholder')}
+                            className="h-9"
+                            {...registerForm.register('username')}
+                          />
+                          <div className="min-h-[16px] flex items-center">
+                            {registerForm.formState.errors.username ? (
+                              <p className="text-[11px] leading-tight text-danger font-body truncate" role="alert">
+                                {translateErr(registerForm.formState.errors.username.message)}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
 
-                    <MagneticButton className="w-full">
-                      <Button
-                        type="submit"
-                        size="lg"
-                        disabled={loading}
-                        className="w-full"
-                      >
-                        {loading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                            <span>Creating Session...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Create Seller Session</span>
-                            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                          </>
-                        )}
-                      </Button>
-                    </MagneticButton>
-                  </form>
-                </TabsContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="flex flex-col gap-0.5">
+                            <label
+                              htmlFor="reg-password"
+                              className="font-label text-xs text-on-surface"
+                            >
+                              {t('auth.password')}
+                            </label>
+                            <div className="relative h-9">
+                              <Input
+                                id="reg-password"
+                                type={showRegPassword ? 'text' : 'password'}
+                                autoComplete="new-password"
+                                tabIndex={authTab === 'register' ? undefined : -1}
+                                aria-invalid={Boolean(registerForm.formState.errors.password)}
+                                placeholder={t('auth.passwordPlaceholder')}
+                                className="h-9 pr-10"
+                                {...registerForm.register('password')}
+                              />
+                              <button
+                                type="button"
+                                tabIndex={authTab === 'register' ? undefined : -1}
+                                onClick={() => setShowRegPassword((v) => !v)}
+                                aria-label={
+                                  showRegPassword
+                                    ? t('auth.hidePassword')
+                                    : t('auth.showPassword')
+                                }
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-md text-on-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 cursor-pointer"
+                              >
+                                {showRegPassword ? (
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Eye className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                            <div className="min-h-[16px] flex items-center">
+                              {registerForm.formState.errors.password ? (
+                                <p className="text-[11px] leading-tight text-danger font-body truncate" role="alert">
+                                  {translateErr(registerForm.formState.errors.password.message)}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5">
+                            <label
+                              htmlFor="reg-confirm"
+                              className="font-label text-xs text-on-surface"
+                            >
+                              {t('auth.confirmPassword')}
+                            </label>
+                            <Input
+                              id="reg-confirm"
+                              type={showRegPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              tabIndex={authTab === 'register' ? undefined : -1}
+                              aria-invalid={Boolean(
+                                registerForm.formState.errors.confirmPassword,
+                              )}
+                              placeholder={t('auth.confirmPlaceholder')}
+                              className="h-9"
+                              {...registerForm.register('confirmPassword')}
+                            />
+                            <div className="min-h-[16px] flex items-center">
+                              {registerForm.formState.errors.confirmPassword ? (
+                                <p className="text-[11px] leading-tight text-danger font-body truncate" role="alert">
+                                  {translateErr(
+                                    registerForm.formState.errors.confirmPassword.message,
+                                  )}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5">
+                        {renderServerErrorSlot()}
+                        <Button
+                          type="submit"
+                          disabled={loading}
+                          tabIndex={authTab === 'register' ? undefined : -1}
+                          className="w-full h-11"
+                        >
+                          {loading ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                              <span>{t('auth.submittingRegister')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>{t('auth.submitRegister')}</span>
+                              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </form>
+                  </TabsContent>
+                </div>
               </Tabs>
 
-              <p className="font-mono text-[11px] text-center text-slate-400 pt-2 border-t border-outline-variant">
-                Seller Workspace Session · No server-side auth endpoints in v1.0-mvp
+              <p className="font-mono text-[11px] text-center text-on-surface-muted pt-2 border-t border-outline-variant">
+                {t('auth.sessionFooter')}
               </p>
-            </motion.div>
+            </div>
           </div>
+
+          {/* Right Half: Dedicated unobstructed showcase for 3D scene */}
+          <div className="hidden lg:block lg:col-span-6 min-h-[420px]" aria-hidden="true" />
         </div>
       </main>
 
-      <footer className="text-center text-xs text-slate-500 font-mono">
-        LedgerLens Financial Intelligence Platform
+      <footer className="text-center text-xs text-on-surface-subtle font-mono">
+        {t('auth.platformFooter')}
       </footer>
     </div>
   )

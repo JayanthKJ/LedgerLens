@@ -24,6 +24,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { useTranslation } from 'react-i18next'
 import {
   EmptyState,
   ErrorState,
@@ -61,6 +62,7 @@ import type {
 import { formatDateIso, formatMoney } from '@/utils/format'
 
 export function CashInflowForecasting() {
+  const { t } = useTranslation()
   const { provider, revision, showToast } = useLedgerLens()
   const { setSceneMode } = useSceneTheme()
 
@@ -282,7 +284,7 @@ export function CashInflowForecasting() {
           <Calendar className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
           <Input
             type="date"
-            aria-label="Forecast valuation date"
+            aria-label={t('forecasting.snapshotDate')}
             value={snapshotDate}
             onChange={(e) => setSnapshotDate(e.target.value)}
             className="w-auto py-1 text-xs font-mono"
@@ -297,39 +299,39 @@ export function CashInflowForecasting() {
                 type="button"
                 onClick={() => setScenario(sc)}
                 className={cn(
-                  'px-2.5 py-1 rounded-md font-label text-xs capitalize transition-colors cursor-pointer',
+                  'px-2.5 py-1 rounded-md font-label text-xs transition-colors cursor-pointer',
                   scenario === sc
                     ? 'bg-primary text-on-primary font-semibold'
                     : 'text-on-surface-variant hover:text-on-surface',
                 )}
               >
-                {sc}
+                {t(`forecasting.${sc}`)}
               </button>
             ),
           )}
         </div>
 
         <Select
-          aria-label="Forecast horizon"
+          aria-label={t('forecasting.horizon')}
           value={String(horizonDays)}
           onChange={(e) => setHorizonDays(Number(e.target.value))}
           className="py-1 text-xs font-mono"
         >
-          <option value="30">Horizon: 30D</option>
-          <option value="60">Horizon: 60D</option>
-          <option value="90">Horizon: 90D</option>
-          <option value="180">Horizon: 180D</option>
+          <option value="30">{t('forecasting.horizon')}: 30D</option>
+          <option value="60">{t('forecasting.horizon')}: 60D</option>
+          <option value="90">{t('forecasting.horizon')}: 90D</option>
+          <option value="180">{t('forecasting.horizon')}: 180D</option>
         </Select>
 
         <Select
-          aria-label="Isolated forecast currency"
+          aria-label={t('forecasting.currencyLabel')}
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
           className="py-1 text-xs font-mono"
         >
           {availableCurrencies.map((c) => (
             <option key={c} value={c}>
-              Currency: {c} (Isolated)
+              {c} ({t('forecasting.isolated')})
             </option>
           ))}
         </Select>
@@ -346,7 +348,11 @@ export function CashInflowForecasting() {
             className={cn('w-3.5 h-3.5', backtesting && 'animate-spin')}
             aria-hidden="true"
           />
-          <span>{backtesting ? 'Backtesting...' : 'Run Backtest'}</span>
+          <span>
+            {backtesting
+              ? t('forecasting.backtesting')
+              : t('forecasting.runBacktest')}
+          </span>
         </Button>
         <Button
           size="sm"
@@ -354,7 +360,11 @@ export function CashInflowForecasting() {
           onClick={() => void handleGenerateForecast()}
         >
           <Play className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{generating ? 'Running...' : 'Generate Forecast'}</span>
+          <span>
+            {generating
+              ? t('forecasting.generating')
+              : t('forecasting.generate')}
+          </span>
         </Button>
       </div>
     </div>
@@ -362,19 +372,19 @@ export function CashInflowForecasting() {
 
   return (
     <AppShell
-      title="Cash-Inflow Forecasting"
-      breadcrumb="Cash Forecasting"
+      title={t('forecasting.title')}
+      breadcrumb={t('forecasting.breadcrumb')}
       subBar={subBar}
     >
       {loading ? (
-        <LoadingState label="Computing point-in-time receivables cash-inflow projections..." />
+        <LoadingState label={t('loading.forecasting')} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadWorkspace()} />
       ) : (
         <>
           {/* Calibration & Sufficiency Honesty Banner */}
           {runDetail && (
-            <Card className="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-3 border-cyan-400/25">
+            <Card className="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-3 border-cyan-500/25">
               <div className="flex items-center gap-3">
                 {runDetail.run.uncertainty_calibrated ? (
                   <CheckCircle2
@@ -395,12 +405,12 @@ export function CashInflowForecasting() {
                     </span>
                   </p>
                   <p className="font-body text-xs text-on-surface-variant">
-                    Single-currency isolation ({displayCurrency}) · Snapshot{' '}
+                    {displayCurrency} ·{' '}
                     <span className="font-mono">{runDetail.run.snapshot_as_of}</span>{' '}
-                    · Cleared settlements observed:{' '}
-                    <span className="font-mono">
-                      {metadata?.observed_cleared_history_count ?? 0}
-                    </span>
+                    ·{' '}
+                    {t('forecasting.clearedObserved', {
+                      count: metadata?.observed_cleared_history_count ?? 0,
+                    })}
                   </p>
                 </div>
               </div>
@@ -410,12 +420,14 @@ export function CashInflowForecasting() {
                     runDetail.run.uncertainty_calibrated ? 'success' : 'warning'
                   }
                 >
-                  Sufficiency: {runDetail.run.data_sufficiency.replace(/_/g, ' ')}
+                  {t('forecasting.sufficiency', {
+                    value: runDetail.run.data_sufficiency.replace(/_/g, ' '),
+                  })}
                 </Badge>
                 <Badge tone="info" className="font-mono">
                   {runDetail.run.uncertainty_calibrated
-                    ? 'Calibrated Intervals'
-                    : 'Uncalibrated Prior Bounds'}
+                    ? t('forecasting.calibrated')
+                    : t('forecasting.uncalibrated')}
                 </Badge>
               </div>
             </Card>
@@ -423,43 +435,48 @@ export function CashInflowForecasting() {
 
           {/* 5 Currency-Isolated Forecast KPIs */}
           <section
-            aria-label="Forecast summary KPIs"
+            aria-label={t('forecasting.title')}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md"
           >
             <Stat
-              label={`7D Expected (${displayCurrency})`}
+              label={t('forecasting.kpi7d', { currency: displayCurrency })}
               value={activeSummary?.expected_inflow_7d ?? 0}
               formatter={(v) => formatMoney(v, displayCurrency)}
               tone="primary"
               icon={<TrendingUp className="w-4 h-4 text-primary" aria-hidden="true" />}
-              subtitle="Near-term 7-day inflow"
+              subtitle={t('forecasting.kpi7dSub')}
             />
             <Stat
-              label={`30D Expected (${displayCurrency})`}
+              label={t('forecasting.kpi30d', { currency: displayCurrency })}
               value={activeSummary?.expected_inflow_30d ?? 0}
               formatter={(v) => formatMoney(v, displayCurrency)}
               tone="primary"
               icon={<BarChart3 className="w-4 h-4 text-electric" aria-hidden="true" />}
-              subtitle="Monthly runway liquidity"
+              subtitle={t('forecasting.kpi30dSub')}
             />
             <Stat
-              label={`${runDetail?.run.horizon_days ?? horizonDays}D Expected Inflow`}
+              label={t('forecasting.kpiHorizon', {
+                days: runDetail?.run.horizon_days ?? horizonDays,
+              })}
               value={activeSummary?.expected_inflow_horizon ?? 0}
               formatter={(v) => formatMoney(v, displayCurrency)}
               tone="success"
               icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
-              subtitle={`Scenario: ${runDetail?.run.scenario ?? scenario}`}
+              subtitle={t(`forecasting.${runDetail?.run.scenario ?? scenario}`)}
             />
             <Stat
-              label="Eligible Outstanding"
+              label={t('forecasting.kpiEligible')}
               value={activeSummary?.total_confirmed_outstanding ?? 0}
               formatter={(v) => formatMoney(v, displayCurrency)}
               tone="default"
               icon={<Activity className="w-4 h-4 text-primary" aria-hidden="true" />}
-              subtitle={`${activeSummary?.eligible_invoice_count ?? 0} eligible · ${activeSummary?.excluded_invoice_count ?? 0} excluded`}
+              subtitle={t('forecasting.kpiEligibleSub', {
+                eligible: activeSummary?.eligible_invoice_count ?? 0,
+                excluded: activeSummary?.excluded_invoice_count ?? 0,
+              })}
             />
             <Stat
-              label="Implied Collection"
+              label={t('forecasting.kpiCollection')}
               value={Math.round(
                 (activeSummary?.implied_horizon_collection_rate ?? 0) * 100,
               )}
@@ -468,8 +485,13 @@ export function CashInflowForecasting() {
               icon={<ShieldAlert className="w-4 h-4 text-warning" aria-hidden="true" />}
               subtitle={
                 activeSummary?.total_pending_review_amount
-                  ? `Pending held: ${formatMoney(activeSummary.total_pending_review_amount, displayCurrency)}`
-                  : 'Across eligible invoices'
+                  ? t('forecasting.pendingHeld', {
+                      amount: formatMoney(
+                        activeSummary.total_pending_review_amount,
+                        displayCurrency,
+                      ),
+                    })
+                  : t('forecasting.kpiEligible')
               }
             />
           </section>
@@ -478,11 +500,11 @@ export function CashInflowForecasting() {
           <Card hairline className="p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-headline text-headline-md text-on-surface">
-                  Expected Cash-Inflow Schedule ({displayCurrency})
+                <h2 className="type-section-heading text-on-surface">
+                  {t('forecasting.chartTitle', { currency: displayCurrency })}
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Period inflow bars paired with cumulative projected collection across {horizonDays} days
+                  {t('forecasting.chartSub', { days: horizonDays })}
                 </p>
               </div>
               <div className="flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-low/75 p-0.5">
@@ -493,13 +515,13 @@ export function CashInflowForecasting() {
                       type="button"
                       onClick={() => setGranularity(g)}
                       className={cn(
-                        'px-2.5 py-1 rounded-md font-label text-xs capitalize cursor-pointer transition-colors',
+                        'px-2.5 py-1 rounded-md font-label text-xs cursor-pointer transition-colors',
                         granularity === g
                           ? 'bg-primary text-on-primary font-semibold'
                           : 'text-on-surface-variant hover:text-on-surface',
                       )}
                     >
-                      {g}
+                      {t(`forecasting.${g}`)}
                     </button>
                   ),
                 )}
@@ -508,8 +530,8 @@ export function CashInflowForecasting() {
 
             {chartSeries.length === 0 ? (
               <EmptyState
-                title={`No forecast buckets available in ${displayCurrency}`}
-                description="Generate a forecast run with eligible verified open invoices in this currency."
+                title={t('common.noData')}
+                description={t('empty.noActivityDesc')}
               />
             ) : (
               <div className="h-[290px] w-full">
@@ -520,23 +542,23 @@ export function CashInflowForecasting() {
                   >
                     <defs>
                       <linearGradient id="llForecastCum" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.02} />
+                        <stop offset="5%" stopColor="var(--ll-chart-2)" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="var(--ll-chart-2)" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(148,163,184,0.14)"
+                      stroke="var(--ll-border)"
                       vertical={false}
                     />
                     <XAxis
                       dataKey="label"
-                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                      axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
+                      tick={{ fill: 'var(--ll-text-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                      axisLine={{ stroke: 'var(--ll-border)' }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                      tick={{ fill: 'var(--ll-text-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(v) =>
@@ -547,29 +569,29 @@ export function CashInflowForecasting() {
                     />
                     <RechartsTooltip
                       contentStyle={{
-                        backgroundColor: 'rgba(10, 15, 30, 0.94)',
-                        borderColor: 'rgba(34, 211, 238, 0.35)',
+                        backgroundColor: 'var(--ll-surface-elevated)',
+                        borderColor: 'var(--ll-border-hover)',
                         borderRadius: '10px',
-                        color: '#f1f5f9',
+                        color: 'var(--ll-text)',
                         fontSize: '12px',
                       }}
                       formatter={(val, name) => [
                         formatMoney(Number(val ?? 0), displayCurrency),
                         name === 'expected'
-                          ? 'Bucket Inflow'
-                          : 'Cumulative Expected',
+                          ? t('forecasting.kpiHorizon', { days: horizonDays })
+                          : t('forecasting.chartTitle', { currency: displayCurrency }),
                       ]}
                     />
                     <Area
                       type="monotone"
                       dataKey="cumulative"
-                      stroke="#3B82F6"
+                      stroke="var(--ll-chart-2)"
                       strokeWidth={2}
                       fill="url(#llForecastCum)"
                     />
                     <Bar
                       dataKey="expected"
-                      fill="#22D3EE"
+                      fill="var(--ll-chart-1)"
                       radius={[5, 5, 0, 0]}
                       maxBarSize={36}
                     />
@@ -584,19 +606,19 @@ export function CashInflowForecasting() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <TabsList>
                 <TabsTrigger value="invoices">
-                  Invoices ({invoices.length})
+                  {t('forecasting.tabInvoices', { count: invoices.length })}
                 </TabsTrigger>
                 <TabsTrigger value="customers">
-                  Customers ({customers.length})
+                  {t('forecasting.tabCustomers', { count: customers.length })}
                 </TabsTrigger>
                 <TabsTrigger value="backtest">
-                  Backtest Evaluations ({evaluations.length})
+                  {t('forecasting.tabBacktest', { count: evaluations.length })}
                 </TabsTrigger>
                 <TabsTrigger value="methodology">
-                  Assumptions &amp; Guards
+                  {t('forecasting.tabMethodology')}
                 </TabsTrigger>
                 <TabsTrigger value="runs">
-                  Run History ({runsHistory.length})
+                  {t('forecasting.tabRuns', { count: runsHistory.length })}
                 </TabsTrigger>
               </TabsList>
 
@@ -606,9 +628,9 @@ export function CashInflowForecasting() {
                     type="checkbox"
                     checked={eligibleOnly}
                     onChange={(e) => setEligibleOnly(e.target.checked)}
-                    className="accent-cyan-400"
+                    className="accent-blue-600 dark:accent-cyan-400"
                   />
-                  <span>Eligible invoices only</span>
+                  <span>{t('forecasting.eligibleOnly')}</span>
                 </label>
               ) : null}
             </div>
@@ -627,13 +649,13 @@ export function CashInflowForecasting() {
                     <Table>
                       <TableHeader>
                         <tr>
-                          <TableHead>Invoice</TableHead>
-                          <TableHead>Customer</TableHead>
-                          <TableHead>Due / Age</TableHead>
-                          <TableHead className="text-right">Outstanding</TableHead>
-                          <TableHead className="text-right">Expected Inflow</TableHead>
-                          <TableHead className="text-right">Prob</TableHead>
-                          <TableHead>Eligibility</TableHead>
+                          <TableHead>{t('dashboard.invoiceCol')}</TableHead>
+                          <TableHead>{t('extraction.counterparty')}</TableHead>
+                          <TableHead>{t('extraction.dueDate')}</TableHead>
+                          <TableHead className="text-right">{t('reconciliation.outstanding')}</TableHead>
+                          <TableHead className="text-right">{t('forecasting.expected')}</TableHead>
+                          <TableHead className="text-right">%</TableHead>
+                          <TableHead>{t('dashboard.matchStatusCol')}</TableHead>
                         </tr>
                       </TableHeader>
                       <TableBody>
@@ -700,12 +722,12 @@ export function CashInflowForecasting() {
                     <Table>
                       <TableHeader>
                         <tr>
-                          <TableHead>Customer</TableHead>
-                          <TableHead className="text-right">Eligible Invoices</TableHead>
-                          <TableHead className="text-right">Confirmed Outstanding</TableHead>
-                          <TableHead className="text-right">Expected Inflow</TableHead>
-                          <TableHead className="text-right">Weighted Prob</TableHead>
-                          <TableHead className="text-right">Prior Cleared</TableHead>
+                          <TableHead>{t('extraction.counterparty')}</TableHead>
+                          <TableHead className="text-right">{t('forecasting.kpiEligible')}</TableHead>
+                          <TableHead className="text-right">{t('reconciliation.outstanding')}</TableHead>
+                          <TableHead className="text-right">{t('forecasting.expected')}</TableHead>
+                          <TableHead className="text-right">%</TableHead>
+                          <TableHead className="text-right">{t('status.confirmed')}</TableHead>
                         </tr>
                       </TableHeader>
                       <TableBody>
@@ -744,14 +766,14 @@ export function CashInflowForecasting() {
                 {evaluations.length === 0 ? (
                   <div className="p-gutter-lg">
                     <EmptyState
-                      title="No backtest evaluations persisted yet"
-                      description="Click Run Backtest above to evaluate point-in-time historical predictions against confirmed settlements."
+                      title={t('common.noData')}
+                      description={t('empty.noActivityDesc')}
                       action={
                         <Button
                           size="sm"
                           onClick={() => void handleRunBacktest()}
                         >
-                          Run Backtest Now
+                          {t('forecasting.runBacktest')}
                         </Button>
                       }
                     />
@@ -871,7 +893,7 @@ export function CashInflowForecasting() {
                       to="/reconciliation"
                       className="text-xs font-label text-primary hover:underline"
                     >
-                      Verify pending queue in Reconciliation →
+                      {t('nav.reconciliation')} →
                     </Link>
                   </div>
                 </Card>
@@ -931,7 +953,7 @@ export function CashInflowForecasting() {
                                 onClick={() => void handleSelectHistoricalRun(r.id)}
                               >
                                 <History className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Inspect</span>
+                                <span>{t('common.inspect')}</span>
                               </Button>
                             </TableCell>
                           </TableRow>

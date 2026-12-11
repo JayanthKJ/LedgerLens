@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -44,6 +45,7 @@ import type { BankTransactionItem, PaymentMatchItem } from '@/types/ledgerlens'
 import { formatDateIso, formatMoney, fromCents, toCents } from '@/utils/format'
 
 export function BankTransactions() {
+  const { t } = useTranslation()
   const { provider, revision, globalSearch } = useLedgerLens()
   const { setSceneMode } = useSceneTheme()
 
@@ -227,56 +229,49 @@ export function BankTransactions() {
   const selectedMatch = selectedTx ? primaryMatchForTx(selectedTx.id) : null
 
   return (
-    <AppShell title="Bank Transactions Ledger" breadcrumb="Transactions">
+    <AppShell title={t('transactions.title')} breadcrumb={t('transactions.breadcrumb')}>
       {loading ? (
-        <LoadingState label="Loading extracted bank statement rows..." />
+        <LoadingState label={t('loading.transactions')} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
       ) : (
         <>
           {/* Summary Metrics */}
           <section
-            aria-label="Transaction summary"
+            aria-label={t('transactions.title')}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
           >
             <Stat
-              label="Statement Credits (INR)"
+              label={t('transactions.creditsInr')}
               value={metrics.total}
               formatter={(v) => formatMoney(v, reportingCurrency)}
               tone="primary"
               icon={<Landmark className="w-4 h-4 text-primary" aria-hidden="true" />}
-              subtitle={
-                <>
-                  {metrics.inrCount} INR row(s)
-                  {metrics.nonInrCount > 0
-                    ? ` · ${metrics.nonInrCount} non-INR excluded`
-                    : ` · ${transactions[0]?.source_file_name ?? 'Statement'}`}
-                </>
-              }
+              subtitle={`${metrics.inrCount} INR · ${transactions[0]?.source_file_name ?? 'Statement'}`}
             />
             <Stat
-              label="Confirmed Allocated"
+              label={t('transactions.confirmedAllocated')}
               value={metrics.confirmed}
               formatter={(v) => formatMoney(v, reportingCurrency)}
               tone="success"
               icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
-              subtitle={`${metrics.confirmedCount} confirmed transaction(s)`}
+              subtitle={`${metrics.confirmedCount} ${t('status.confirmed')}`}
             />
             <Stat
-              label="Pending Review"
+              label={t('transactions.pendingReview')}
               value={metrics.pending}
               formatter={(v) => formatMoney(v, reportingCurrency)}
               tone="warning"
               icon={<Clock className="w-4 h-4 text-warning" aria-hidden="true" />}
-              subtitle={`${metrics.pendingCount} candidate(s) awaiting verification`}
+              subtitle={`${metrics.pendingCount} ${t('status.pending_review')}`}
             />
             <Stat
-              label="Unmatched Credits"
+              label={t('transactions.unmatchedCredits')}
               value={metrics.unmatched}
               formatter={(v) => formatMoney(v, reportingCurrency)}
               tone="danger"
               icon={<HelpCircle className="w-4 h-4 text-danger" aria-hidden="true" />}
-              subtitle={`${metrics.unmatchedCount} transaction(s) without invoice match`}
+              subtitle={`${metrics.unmatchedCount} ${t('status.unmatched')}`}
             />
           </section>
 
@@ -284,21 +279,21 @@ export function BankTransactions() {
           <Card className="p-gutter-lg flex flex-col gap-gutter-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-headline text-headline-md text-on-surface">
-                  Daily INR Bank Credits
+                <h2 className="type-section-heading text-on-surface">
+                  {t('transactions.dailyChartTitle')}
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Real INR statement credits grouped by transaction date
+                  {t('transactions.dailyChartSub')}
                 </p>
               </div>
               <span className="font-mono text-xs text-primary">
-                {dailyInrCredits.length} date(s)
+                {dailyInrCredits.length} {t('dashboard.dateCol')}
               </span>
             </div>
             {dailyInrCredits.length === 0 ? (
               <EmptyState
-                title="No dated INR bank credits"
-                description="Upload and process an INR bank statement or payment receipt to plot daily inflows."
+                title={t('common.noData')}
+                description={t('empty.noActivityDesc')}
               />
             ) : (
               <div className="h-[190px] w-full">
@@ -309,17 +304,17 @@ export function BankTransactions() {
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(148,163,184,0.14)"
+                      stroke="var(--ll-border)"
                       vertical={false}
                     />
                     <XAxis
                       dataKey="date"
-                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                      axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
+                      tick={{ fill: 'var(--ll-text-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                      axisLine={{ stroke: 'var(--ll-border)' }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                      tick={{ fill: 'var(--ll-text-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(v) =>
@@ -330,20 +325,20 @@ export function BankTransactions() {
                     />
                     <RechartsTooltip
                       contentStyle={{
-                        backgroundColor: 'rgba(10, 15, 30, 0.94)',
-                        borderColor: 'rgba(34, 211, 238, 0.35)',
+                        backgroundColor: 'var(--ll-surface-elevated)',
+                        borderColor: 'var(--ll-border-hover)',
                         borderRadius: '10px',
-                        color: '#f1f5f9',
+                        color: 'var(--ll-text)',
                         fontSize: '12px',
                       }}
                       formatter={(val) => [
                         formatMoney(Number(val ?? 0), 'INR'),
-                        'INR Credits',
+                        t('dashboard.creditsLegend'),
                       ]}
                     />
                     <Bar
                       dataKey="amount"
-                      fill="#22D3EE"
+                      fill="var(--ll-chart-1)"
                       radius={[6, 6, 0, 0]}
                       maxBarSize={48}
                     />
@@ -365,27 +360,27 @@ export function BankTransactions() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter by UTR, sender, or narration..."
-                  aria-label="Filter transactions"
+                  placeholder={`${t('common.search')}...`}
+                  aria-label={t('common.search')}
                   className="pl-9"
                 />
               </div>
               <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                aria-label="Filter by match status"
+                aria-label={t('transactions.statusCol')}
               >
-                <option value="all">All Match Statuses</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="pending_review">Pending Review</option>
-                <option value="rejected">Rejected</option>
-                <option value="unmatched">Unmatched</option>
+                <option value="all">{t('common.all')}</option>
+                <option value="confirmed">{t('status.confirmed')}</option>
+                <option value="pending_review">{t('status.pending_review')}</option>
+                <option value="rejected">{t('status.rejected')}</option>
+                <option value="unmatched">{t('status.unmatched')}</option>
               </Select>
             </div>
             <Link to="/reconciliation">
               <Button size="sm">
                 <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-                <span>Open Reconciliation</span>
+                <span>{t('nav.reconciliation')}</span>
               </Button>
             </Link>
           </Card>
@@ -395,36 +390,32 @@ export function BankTransactions() {
             <Card className="lg:col-span-8 overflow-hidden">
               <div className="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between">
                 <div>
-                  <h2 className="font-title text-title-md text-on-surface">
-                    Extracted Statement Rows
+                  <h2 className="type-section-heading text-on-surface">
+                    {t('transactions.rowsTitle')}
                   </h2>
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    Click any row to inspect raw narration, source row locator,
-                    and allocation status.
-                  </p>
                 </div>
                 <span className="font-mono text-mono-sm text-on-surface-variant">
-                  {filteredTxns.length} / {transactions.length} shown
+                  {filteredTxns.length} / {transactions.length}
                 </span>
               </div>
 
               {filteredTxns.length === 0 ? (
                 <div className="p-gutter-lg">
                   <EmptyState
-                    title="No matching bank transactions"
-                    description="Adjust your search or status filter."
+                    title={t('empty.noActivity')}
+                    description={t('empty.noActivityDesc')}
                   />
                 </div>
               ) : (
-                <TableWrapper label="Extracted bank statement rows">
+                <TableWrapper label={t('transactions.rowsTitle')}>
                   <Table className="[&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-2.5">
                     <TableHeader>
                       <tr>
-                        <TableHead>UTR / Ref</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Counterparty</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead>Status</TableHead>
+                        <TableHead>{t('transactions.utrCol')}</TableHead>
+                        <TableHead>{t('transactions.dateCol')}</TableHead>
+                        <TableHead>{t('transactions.counterpartyCol')}</TableHead>
+                        <TableHead className="text-right">{t('transactions.amountCol')}</TableHead>
+                        <TableHead>{t('transactions.statusCol')}</TableHead>
                       </tr>
                     </TableHeader>
                     <TableBody>
@@ -497,19 +488,19 @@ export function BankTransactions() {
 
                   <div className="flex flex-col gap-gutter-xs text-body-sm">
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
-                      <span className="text-on-surface-variant">Event Role</span>
+                      <span className="text-on-surface-variant">{t('transactions.eventRole')}</span>
                       <span className="font-label text-on-surface">
                         <StatusBadge status={selectedTx.event_role ?? 'bank_settlement'} />
                       </span>
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
-                      <span className="text-on-surface-variant">Direction</span>
+                      <span className="text-on-surface-variant">{t('transactions.direction')}</span>
                       <span className="font-label text-on-surface">
                         {selectedTx.direction} ({selectedTx.payment_method ?? 'unknown'})
                       </span>
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
-                      <span className="text-on-surface-variant">Amount / Unallocated</span>
+                      <span className="text-on-surface-variant">{t('transactions.amountUnallocated')}</span>
                       <span className="font-mono text-on-surface tabular-nums">
                         {formatMoney(selectedTx.amount, selectedTx.currency)} /{' '}
                         {formatMoney(
@@ -523,7 +514,7 @@ export function BankTransactions() {
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
                       <span className="text-on-surface-variant">
-                        Transaction Date
+                        {t('transactions.txDate')}
                       </span>
                       <span className="font-mono text-on-surface">
                         {formatDateIso(selectedTx.transaction_date)}
@@ -531,24 +522,26 @@ export function BankTransactions() {
                     </div>
                     <div className="flex justify-between py-gutter-xs border-b border-outline-variant">
                       <span className="text-on-surface-variant">
-                        Match Confidence
+                        {t('transactions.confidence')}
                       </span>
                       <span className="font-mono text-on-surface">
                         {selectedMatches.length > 1
-                          ? `${selectedMatches.length} split allocations`
+                          ? `${selectedMatches.length}`
                           : selectedMatch?.confidence_score !== null &&
                               selectedMatch?.confidence_score !== undefined
-                            ? `${selectedMatch.confidence_score.toFixed(4)} (${selectedMatch.match_status})`
+                            ? `${selectedMatch.confidence_score.toFixed(4)}`
                             : selectedMatch
-                              ? selectedMatch.match_status
-                              : 'Unmatched'}
+                              ? t(`status.${selectedMatch.match_status}`, {
+                                  defaultValue: selectedMatch.match_status,
+                                })
+                              : t('status.unmatched')}
                       </span>
                     </div>
                   </div>
 
                   <div className="bg-surface-container-low/70 border border-outline-variant rounded-lg p-gutter-sm flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-on-surface">
-                      Raw Statement Narration
+                      {t('transactions.narration')}
                     </span>
                     <p className="font-mono text-mono-sm text-on-surface-variant">
                       {selectedTx.reference_text ?? '—'} /{' '}
@@ -572,7 +565,7 @@ export function BankTransactions() {
                   ) : null}
 
                   <Link to="/reconciliation">
-                    <Button className="w-full">Review Allocation</Button>
+                    <Button className="w-full">{t('transactions.reviewAllocation')}</Button>
                   </Link>
                 </>
               ) : null}

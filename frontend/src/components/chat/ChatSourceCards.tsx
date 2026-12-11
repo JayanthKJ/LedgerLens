@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -57,6 +58,7 @@ export const ChatSourceCards = React.memo(function ChatSourceCards({
 }: {
   sources: ChatSource[]
 }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [expanded, setExpanded] = React.useState(false)
   const [inspectSource, setInspectSource] = React.useState<ChatSource | null>(null)
@@ -81,7 +83,7 @@ export const ChatSourceCards = React.memo(function ChatSourceCards({
         className="inline-flex items-center gap-1.5 text-xs font-label text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
       >
         <FileText className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-        <span>Sources ({sources.length})</span>
+        <span>{t('chat.sourcesCount', { count: sources.length })}</span>
         {expanded ? (
           <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
         ) : (

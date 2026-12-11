@@ -25,8 +25,11 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { LanguageSelector } from '@/components/common/LanguageSelector'
 import { LedgerLogo } from '@/components/common/LedgerLogo'
 import { PageReveal } from '@/components/common/MotionPrimitives'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -53,6 +56,7 @@ export function AppShell({
   subBar,
   children,
 }: AppShellProps) {
+  const { t } = useTranslation()
   const {
     provider,
     settings,
@@ -93,61 +97,61 @@ export function AppShell({
   const navItems = [
     {
       to: '/dashboard',
-      label: 'Overview',
+      label: t('nav.overview'),
       icon: LayoutDashboard,
     },
     {
       to: '/chat',
-      label: 'AI Chatbot',
+      label: t('nav.aiChatbot'),
       icon: Bot,
     },
     {
       to: '/forecasting',
-      label: 'Cash Flow',
+      label: t('nav.cashFlow'),
       icon: TrendingUp,
     },
     {
       to: '/documents',
-      label: 'Documents',
+      label: t('nav.documents'),
       icon: FileText,
       badge: documentCount,
       badgeVariant: 'neutral' as const,
     },
     {
       to: '/reconciliation',
-      label: 'Reconciliation',
+      label: t('nav.reconciliation'),
       icon: ArrowLeftRight,
     },
     {
       to: '/reconciliation?filter=pending_review',
-      label: 'Pending Verification',
+      label: t('nav.pendingVerification'),
       icon: Clock,
       badge: pendingMatchCount,
       badgeVariant: 'warning' as const,
     },
     {
       to: '/reports?view=discrepancies',
-      label: 'Discrepancies',
+      label: t('nav.discrepancies'),
       icon: AlertTriangle,
     },
     {
       to: '/transactions',
-      label: 'Transactions',
+      label: t('nav.transactions'),
       icon: Receipt,
     },
     {
       to: '/relationships',
-      label: 'Evidence Graph',
+      label: t('nav.evidenceGraph'),
       icon: GitFork,
     },
     {
       to: '/reports',
-      label: 'Reports & Analytics',
+      label: t('nav.reports'),
       icon: ScrollText,
     },
     {
       to: '/settings',
-      label: 'Settings',
+      label: t('nav.settings'),
       icon: Settings,
     },
   ]
@@ -200,7 +204,7 @@ export function AppShell({
         id="app-sidebar"
         aria-label="Workspace navigation"
         className={cn(
-          'w-64 shrink-0 bg-nav-rail/90 backdrop-blur-2xl text-on-nav-rail flex flex-col justify-between border-r border-blue-400/15',
+          'w-64 shrink-0 bg-nav-rail/95 backdrop-blur-2xl text-on-nav-rail flex flex-col justify-between border-r border-outline-variant',
           'fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen',
           'transition-[width,transform] duration-surface-enter ease-surface-enter',
           mobileMenuOpen
@@ -216,12 +220,12 @@ export function AppShell({
               <>
                 <Link
                   to="/"
-                  className="focus:outline-none min-w-0 overflow-hidden"
-                  title="Back to LedgerLens Landing Page"
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-lg min-w-0 overflow-hidden"
+                  title={t('nav.homeShowcase')}
                 >
                   <LedgerLogo
                     size="sm"
-                    subtitle="SELLER OPS"
+                    subtitle={t('common.brandSubtitle')}
                     wordmarkClassName="text-on-nav-rail"
                   />
                 </Link>
@@ -229,9 +233,9 @@ export function AppShell({
                   type="button"
                   onClick={() => setSidebarOpen(false)}
                   aria-expanded="true"
-                  aria-label="Collapse sidebar"
-                  title="Collapse sidebar"
-                  className="hidden lg:flex w-8 h-8 shrink-0 rounded-lg bg-white/5 text-nav-rail-muted hover:bg-white/10 hover:text-on-nav-rail items-center justify-center cursor-pointer transition-colors"
+                  aria-label={t('nav.collapseSidebar')}
+                  title={t('nav.collapseSidebar')}
+                  className="hidden lg:flex w-8 h-8 shrink-0 rounded-lg bg-slate-200/70 dark:bg-white/5 text-nav-rail-muted hover:bg-slate-200 dark:hover:bg-white/10 hover:text-on-nav-rail items-center justify-center cursor-pointer transition-colors"
                 >
                   <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -244,13 +248,13 @@ export function AppShell({
                       type="button"
                       onClick={() => setSidebarOpen(true)}
                       aria-expanded="false"
-                      aria-label="Expand sidebar"
-                      className="w-9 h-9 rounded-xl bg-blue-500/15 border border-cyan-400/35 text-cyan-300 hover:bg-cyan-500/20 flex items-center justify-center cursor-pointer transition-all"
+                      aria-label={t('nav.expandSidebar')}
+                      className="w-9 h-9 rounded-xl bg-blue-500/12 border border-blue-500/35 dark:border-cyan-400/35 text-blue-600 dark:text-cyan-300 hover:bg-blue-500/20 flex items-center justify-center cursor-pointer transition-colors"
                     >
                       <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right">Expand sidebar</TooltipContent>
+                  <TooltipContent side="right">{t('nav.expandSidebar')}</TooltipContent>
                 </Tooltip>
               </div>
             )}
@@ -258,7 +262,7 @@ export function AppShell({
             {!sidebarOpen ? (
               <Link
                 to="/"
-                className="lg:hidden focus:outline-none min-w-0"
+                className="lg:hidden focus-visible:outline-none min-w-0"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <LedgerLogo size="sm" wordmarkClassName="text-on-nav-rail" />
@@ -267,8 +271,8 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              aria-label="Close navigation menu"
-              className="lg:hidden w-8 h-8 shrink-0 rounded-lg bg-white/5 text-nav-rail-muted hover:text-on-nav-rail flex items-center justify-center cursor-pointer"
+              aria-label={t('nav.closeMenu')}
+              className="lg:hidden w-10 h-10 shrink-0 rounded-lg bg-slate-200/70 dark:bg-white/5 text-nav-rail-muted hover:text-on-nav-rail flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -285,17 +289,17 @@ export function AppShell({
                   to={item.to}
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    'relative flex items-center justify-between gap-gutter-sm px-2.5 py-2 rounded-xl transition-all duration-state-change overflow-hidden',
+                    'relative flex items-center justify-between gap-gutter-sm px-2.5 py-2.5 sm:py-2 rounded-xl transition-colors duration-state-change overflow-hidden',
                     active
-                      ? 'bg-gradient-to-r from-blue-500/18 to-cyan-500/12 text-cyan-200 border border-cyan-400/30 shadow-[inset_3px_0_0_0_#22d3ee]'
-                      : 'text-nav-rail-muted border border-transparent hover:bg-white/5 hover:text-on-nav-rail',
+                      ? 'bg-gradient-to-r from-blue-600/12 to-sky-500/10 dark:from-blue-500/18 dark:to-cyan-500/12 text-blue-700 dark:text-cyan-200 border border-blue-600/30 dark:border-cyan-400/30 shadow-[inset_3px_0_0_0_#2563eb] dark:shadow-[inset_3px_0_0_0_#22d3ee]'
+                      : 'text-nav-rail-muted border border-transparent hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-on-nav-rail',
                   )}
                 >
                   <div className="flex items-center gap-gutter-sm min-w-0">
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span
                       className={cn(
-                        'font-label text-label-lg whitespace-nowrap transition-opacity duration-state-change',
+                        'font-label text-label-lg whitespace-nowrap transition-opacity duration-state-change truncate',
                         sidebarOpen
                           ? 'opacity-100'
                           : 'lg:opacity-0 lg:w-0 lg:overflow-hidden',
@@ -311,7 +315,7 @@ export function AppShell({
                           'px-2 py-0.5 rounded-full font-mono text-[11px] tabular-nums shrink-0',
                           item.badgeVariant === 'warning'
                             ? 'bg-warning-container text-on-warning-container'
-                            : 'bg-white/10 text-on-nav-rail',
+                            : 'bg-slate-200/80 dark:bg-white/10 text-on-nav-rail',
                         )}
                       >
                         {item.badge}
@@ -344,11 +348,11 @@ export function AppShell({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-3 pt-gutter-md border-t border-blue-400/15 flex flex-col gap-gutter-xs overflow-hidden">
+        <div className="p-3 pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-xs overflow-hidden">
           <Link
             to="/"
-            title="Home Showcase"
-            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg text-nav-rail-muted hover:text-cyan-300 hover:bg-white/5 transition-colors overflow-hidden"
+            title={t('nav.homeShowcase')}
+            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg text-nav-rail-muted hover:text-primary hover:bg-slate-200/60 dark:hover:bg-white/5 transition-colors overflow-hidden"
           >
             <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span
@@ -359,7 +363,7 @@ export function AppShell({
                   : 'lg:opacity-0 lg:w-0 lg:overflow-hidden',
               )}
             >
-              Home Showcase
+              {t('nav.homeShowcase')}
             </span>
           </Link>
 
@@ -367,12 +371,16 @@ export function AppShell({
             type="button"
             onClick={() => void resetDemoData()}
             title={
-              provider.mode === 'mock' ? 'Reset Demo Data' : 'Refresh Workspace'
+              provider.mode === 'mock'
+                ? t('nav.resetDemoData')
+                : t('nav.refreshWorkspace')
             }
             aria-label={
-              provider.mode === 'mock' ? 'Reset Demo Data' : 'Refresh Workspace'
+              provider.mode === 'mock'
+                ? t('nav.resetDemoData')
+                : t('nav.refreshWorkspace')
             }
-            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg border border-white/15 text-on-nav-rail hover:bg-white/10 hover:border-cyan-400/35 transition-colors cursor-pointer overflow-hidden"
+            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg border border-outline-variant text-on-nav-rail hover:bg-slate-200/70 dark:hover:bg-white/10 hover:border-primary/40 transition-colors cursor-pointer overflow-hidden"
           >
             <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span
@@ -384,8 +392,8 @@ export function AppShell({
               )}
             >
               {provider.mode === 'mock'
-                ? 'Reset Demo Data'
-                : 'Refresh Workspace'}
+                ? t('nav.resetDemoData')
+                : t('nav.refreshWorkspace')}
             </span>
           </button>
 
@@ -395,9 +403,9 @@ export function AppShell({
               signOutSeller()
               navigate('/login', { replace: true })
             }}
-            title="Sign Out"
-            aria-label="Sign Out"
-            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg text-nav-rail-muted hover:text-danger hover:bg-danger-container/20 transition-colors cursor-pointer overflow-hidden"
+            title={t('nav.signOut')}
+            aria-label={t('nav.signOut')}
+            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg text-nav-rail-muted hover:text-danger hover:bg-danger-container/25 transition-colors cursor-pointer overflow-hidden"
           >
             <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span
@@ -408,7 +416,7 @@ export function AppShell({
                   : 'lg:opacity-0 lg:w-0 lg:overflow-hidden',
               )}
             >
-              Sign Out
+              {t('nav.signOut')}
             </span>
           </button>
         </div>
@@ -422,8 +430,8 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant bg-surface/70 text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+              aria-label={t('nav.openMenu')}
+              className="lg:hidden shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-lg border border-outline-variant bg-surface/70 text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -434,7 +442,7 @@ export function AppShell({
               >
                 <Link
                   to="/dashboard"
-                  className="font-mono text-[11px] text-primary hover:underline"
+                  className="font-mono text-xs font-bold text-primary hover:underline tracking-tight"
                 >
                   LedgerLens
                 </Link>
@@ -443,15 +451,15 @@ export function AppShell({
                   {breadcrumb}
                 </span>
               </nav>
-              <h1 className="font-headline font-semibold text-base sm:text-headline-md text-on-surface truncate">
+              <h1 className="type-page-heading text-base sm:text-xl text-on-surface truncate">
                 {title}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Inline Global Search */}
-            <div className="relative hidden xl:flex items-center w-64">
+            <div className="relative hidden xl:flex items-center w-56">
               <Search
                 className="w-4 h-4 text-on-surface-variant absolute left-3 pointer-events-none"
                 aria-hidden="true"
@@ -460,8 +468,8 @@ export function AppShell({
                 type="search"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Filter current view..."
-                aria-label="Global search"
+                placeholder={t('nav.filterView')}
+                aria-label={t('nav.filterView')}
                 className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low/75 text-on-surface font-body text-body-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
               />
             </div>
@@ -470,24 +478,27 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              title="Quick Jump (Ctrl+K)"
-              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low/75 text-on-surface-variant hover:border-primary/45 hover:text-primary transition-colors cursor-pointer"
+              title={`${t('nav.quickJump')} (Ctrl+K)`}
+              className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[36px] px-2.5 rounded-lg border border-outline-variant bg-surface-container-low/75 text-on-surface-variant hover:border-primary/45 hover:text-primary transition-colors cursor-pointer"
             >
               <CommandIcon className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only text-xs font-label">
-                Quick Jump
+                {t('nav.quickJump')}
               </span>
               <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border border-outline-variant bg-surface text-[10px] font-mono">
                 Ctrl K
               </kbd>
             </button>
 
+            <LanguageSelector compact />
+            <ThemeToggle compact />
+
             {/* Notifications */}
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
-              aria-label={`Notifications (${unreadCount} unread)`}
-              className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant bg-surface-container-low/70 text-on-surface-variant hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
+              aria-label={t('nav.notifications', { count: unreadCount })}
+              className="relative inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-lg border border-outline-variant bg-surface-container-low/70 text-on-surface-variant hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" aria-hidden="true" />
               {unreadCount > 0 ? (
@@ -501,17 +512,17 @@ export function AppShell({
             {/* User & Organisation Context */}
             <Link
               to="/settings"
-              title="Open Workspace Settings"
-              className="flex items-center gap-gutter-sm pl-2.5 border-l border-outline-variant hover:opacity-85 transition-opacity"
+              title={t('nav.settings')}
+              className="flex items-center gap-gutter-sm pl-2 border-l border-outline-variant hover:opacity-85 transition-opacity"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/25 to-cyan-500/25 border border-cyan-400/40 text-primary flex items-center justify-center font-mono text-xs font-semibold">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-blue-500/40 dark:border-cyan-400/40 text-primary flex items-center justify-center font-mono text-xs font-semibold shrink-0">
                 {initials}
               </div>
-              <div className="hidden sm:flex flex-col">
+              <div className="hidden md:flex flex-col">
                 <span className="font-label text-label-lg text-on-surface leading-tight">
                   {displayName}
                 </span>
-                <span className="font-body text-[11px] text-on-surface-variant leading-tight max-w-[140px] truncate">
+                <span className="font-body text-[11px] text-on-surface-variant leading-tight max-w-[120px] truncate">
                   {settings.organisationName}
                 </span>
               </div>
@@ -540,10 +551,10 @@ export function AppShell({
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-surface border-x-0 border-b-0 rounded-none px-2 py-1.5 grid grid-cols-5 gap-1"
       >
         {[
-          { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-          { to: '/documents', label: 'Docs', icon: FileText },
-          { to: '/reconciliation', label: 'Recon', icon: ArrowLeftRight },
-          { to: '/transactions', label: 'Ledger', icon: Receipt },
+          { to: '/dashboard', label: t('nav.overview'), icon: LayoutDashboard },
+          { to: '/documents', label: t('nav.docsShort'), icon: FileText },
+          { to: '/reconciliation', label: t('nav.reconShort'), icon: ArrowLeftRight },
+          { to: '/transactions', label: t('nav.ledgerShort'), icon: Receipt },
         ].map((item) => {
           const Icon = item.icon
           const active =
@@ -555,24 +566,24 @@ export function AppShell({
               key={item.to}
               to={item.to}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-label transition-colors',
+                'flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg text-[11px] font-label transition-colors',
                 active
                   ? 'text-primary bg-primary/12'
                   : 'text-on-surface-variant hover:text-on-surface',
               )}
             >
-              <Icon className="w-4 h-4" aria-hidden="true" />
-              <span>{item.label}</span>
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate max-w-full">{item.label}</span>
             </NavLink>
           )
         })}
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-label text-on-surface-variant hover:text-on-surface cursor-pointer"
+          className="flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg text-[11px] font-label text-on-surface-variant hover:text-on-surface cursor-pointer"
         >
-          <Menu className="w-4 h-4" aria-hidden="true" />
-          <span>More</span>
+          <Menu className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t('nav.more')}</span>
         </button>
       </nav>
 
@@ -590,11 +601,10 @@ export function AppShell({
                 id="notif-modal-title"
                 className="font-headline text-headline-md text-on-surface"
               >
-                Notifications Queue
+                {t('dialogs.notificationsTitle')}
               </h2>
               <p className="font-body text-body-sm text-on-surface-variant">
-                Extraction alerts, pending payment verifications, and discrepancy
-                notices.
+                {t('dialogs.notificationsSub')}
               </p>
             </div>
           </div>
@@ -604,12 +614,12 @@ export function AppShell({
               size="sm"
               onClick={() => void markAllRead()}
             >
-              Mark all read
+              {t('dialogs.markAllRead')}
             </Button>
             <Button
               variant="outline"
               size="icon"
-              aria-label="Close notifications"
+              aria-label={t('common.close')}
               onClick={() => setNotifOpen(false)}
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -620,7 +630,7 @@ export function AppShell({
         <div className="p-gutter-lg flex flex-col gap-gutter-sm bg-background/85 max-h-[70vh] overflow-y-auto">
           {notifications.length === 0 ? (
             <p className="font-body text-body-sm text-on-surface-variant text-center py-gutter-md">
-              No active notifications.
+              {t('dialogs.noNotifications')}
             </p>
           ) : (
             notifications.map((n) => (
@@ -671,7 +681,7 @@ export function AppShell({
                       navigate(n.route)
                     }}
                   >
-                    {n.badgeTone === 'warning' ? 'Review' : 'Inspect'}
+                    {n.badgeTone === 'warning' ? t('common.review') : t('common.inspect')}
                   </Button>
                 ) : (
                   <span className="font-label text-label-sm text-on-surface-variant shrink-0">

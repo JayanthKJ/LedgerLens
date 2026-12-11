@@ -1,25 +1,30 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
       content="LedgerLens — Evidence-grounded financial document intelligence, 3D traceability, and payment reconciliation."
     />
     <script>
-      try {
-        var pref = localStorage.getItem('ledgerlens_theme_v1') || 'dark';
-        var resolvedDark =
-          pref === 'dark' ||
-          (pref === 'system' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.classList.toggle('dark', resolvedDark);
-        document
-          .querySelector('meta[name="color-scheme"]')
-          .setAttribute('content', resolvedDark ? 'dark' : 'light');
-      } catch (e) {}
+      (function () {
+        try {
+          var pref = localStorage.getItem('ledgerlens_theme_v1') || 'system';
+          var resolvedDark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', resolvedDark);
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', resolvedDark ? 'dark' : 'light');
+          var lang = localStorage.getItem('ledgerlens_lang_v1') || 'en';
+          if (lang === 'en' || lang === 'kn' || lang === 'hi') {
+            document.documentElement.lang = lang;
+          }
+        } catch (e) {}
+      })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>LedgerLens — Financial Intelligence. Backed by Evidence.</title>

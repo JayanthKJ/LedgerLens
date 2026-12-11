@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Command } from 'cmdk'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -25,6 +26,7 @@ import { useUiStore } from '@/stores/uiStore'
 import { formatMoney, humanizeDocumentType } from '@/utils/format'
 
 export function CommandPalette() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { provider, settings, updateSettings, resetDemoData } = useLedgerLens()
   const open = useUiStore((s) => s.commandOpen)
@@ -84,22 +86,22 @@ export function CommandPalette() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label={t('nav.quickJump')}
         className="w-full max-w-xl glass-surface hairline-gradient rounded-lg shadow-2xl overflow-hidden animate-[dialogIn_160ms_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command label="LedgerLens Command Palette" className="w-full">
+        <Command label={t('nav.quickJump')} className="w-full">
           <div className="flex items-center gap-2.5 px-4 py-3 border-b border-outline-variant bg-surface-container-low/80">
             <Search className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
             <Command.Input
               autoFocus
-              placeholder="Jump to page, document, PO/invoice, or action..."
+              placeholder={t('command.placeholder')}
               className="w-full bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Close command palette"
+              aria-label={t('command.closeLabel')}
               className="inline-flex items-center px-1.5 py-0.5 rounded border border-outline-variant bg-surface text-[10px] font-mono text-on-surface-variant hover:text-on-surface hover:border-primary/40 cursor-pointer shrink-0"
             >
               ESC
@@ -108,26 +110,26 @@ export function CommandPalette() {
 
           <Command.List className="max-h-[58vh] overflow-y-auto p-2 space-y-2">
             <Command.Empty className="py-8 text-center text-sm text-on-surface-variant">
-              No matching routes, documents, or records found.
+              {t('command.noResults')}
             </Command.Empty>
 
             <Command.Group
-              heading="Navigation"
+              heading={t('command.navGroup')}
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-on-surface-variant"
             >
               {[
-                { label: 'Overview Dashboard', to: '/dashboard', icon: LayoutDashboard },
-                { label: 'AI Chatbot', to: '/chat', icon: Bot },
-                { label: 'Cash Flow Forecasting', to: '/forecasting', icon: TrendingUp },
-                { label: 'Documents & Ingestion', to: '/documents', icon: FileText },
-                { label: 'Payment Reconciliation', to: '/reconciliation', icon: ArrowLeftRight },
-                { label: 'Pending Verification Queue', to: '/reconciliation?filter=pending_review', icon: Clock },
-                { label: 'Bank Transactions Ledger', to: '/transactions', icon: Receipt },
-                { label: '3D Evidence Graph', to: '/relationships', icon: GitFork },
-                { label: 'Reports & Audit Trail', to: '/reports', icon: ScrollText },
-                { label: 'Discrepancies', to: '/reports?view=discrepancies', icon: AlertTriangle },
-                { label: 'Workspace Settings', to: '/settings', icon: Settings },
-                { label: 'Home Showcase', to: '/', icon: Home },
+                { label: t('nav.overview'), to: '/dashboard', icon: LayoutDashboard },
+                { label: t('nav.aiChatbot'), to: '/chat', icon: Bot },
+                { label: t('nav.cashFlow'), to: '/forecasting', icon: TrendingUp },
+                { label: t('nav.documents'), to: '/documents', icon: FileText },
+                { label: t('nav.reconciliation'), to: '/reconciliation', icon: ArrowLeftRight },
+                { label: t('nav.pendingVerification'), to: '/reconciliation?filter=pending_review', icon: Clock },
+                { label: t('nav.transactions'), to: '/transactions', icon: Receipt },
+                { label: t('nav.evidenceGraph'), to: '/relationships', icon: GitFork },
+                { label: t('nav.reports'), to: '/reports', icon: ScrollText },
+                { label: t('nav.discrepancies'), to: '/reports?view=discrepancies', icon: AlertTriangle },
+                { label: t('nav.settings'), to: '/settings', icon: Settings },
+                { label: t('nav.homeShowcase'), to: '/', icon: Home },
               ].map((item) => {
                 const Icon = item.icon
                 return (
@@ -146,7 +148,7 @@ export function CommandPalette() {
 
             {searchIndex?.documents.length ? (
               <Command.Group
-                heading="Documents"
+                heading={t('command.docsGroup')}
                 className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-on-surface-variant"
               >
                 {searchIndex.documents.slice(0, 8).map((doc) => (
@@ -167,7 +169,7 @@ export function CommandPalette() {
 
             {searchIndex?.records.length ? (
               <Command.Group
-                heading="Financial Records"
+                heading={t('command.recordsGroup')}
                 className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-on-surface-variant"
               >
                 {searchIndex.records.slice(0, 8).map((rec) => (
@@ -188,7 +190,7 @@ export function CommandPalette() {
                     <span className="font-mono text-xs text-on-surface-variant shrink-0 tabular-nums">
                       {rec.total_amount !== null
                         ? formatMoney(rec.total_amount, rec.currency)
-                        : 'Needs Review'}
+                        : t('status.needs_review')}
                     </span>
                   </Command.Item>
                 ))}
@@ -197,7 +199,7 @@ export function CommandPalette() {
 
             {searchIndex?.discrepancies.length ? (
               <Command.Group
-                heading="Open Discrepancies"
+                heading={t('command.discrepanciesGroup')}
                 className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-on-surface-variant"
               >
                 {searchIndex.discrepancies.slice(0, 5).map((disc) => (
@@ -217,7 +219,7 @@ export function CommandPalette() {
             ) : null}
 
             <Command.Group
-              heading="Quick Actions"
+              heading={t('command.actionsGroup')}
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-on-surface-variant"
             >
               <Command.Item
@@ -235,7 +237,9 @@ export function CommandPalette() {
                   <Moon className="w-4 h-4 shrink-0" />
                 )}
                 <span>
-                  Switch to {settings.themeMode === 'dark' ? 'Light' : 'Dark'} Theme
+                  {settings.themeMode === 'dark'
+                    ? t('command.toggleThemeToLight')
+                    : t('command.toggleThemeToDark')}
                 </span>
               </Command.Item>
               <Command.Item
@@ -249,8 +253,8 @@ export function CommandPalette() {
                 <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>
                   {provider.mode === 'mock'
-                    ? 'Reset Demo Dataset'
-                    : 'Refresh Workspace Data'}
+                    ? t('nav.resetDemoData')
+                    : t('nav.refreshWorkspace')}
                 </span>
               </Command.Item>
             </Command.Group>

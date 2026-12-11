@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Check, ExternalLink, X } from 'lucide-react'
 import type {
   GraphEdgeData,
@@ -38,6 +39,7 @@ interface InspectorInfo {
 }
 
 export function RelationshipExplorer() {
+  const { t } = useTranslation()
   const { provider, revision, showToast } = useLedgerLens()
   const { setSceneMode } = useSceneTheme()
 
@@ -184,7 +186,7 @@ export function RelationshipExplorer() {
         sub: formatMoney(po.total_amount, po.currency ?? 'INR'),
         status: po.extraction_status,
         colorHex: 0x6366f1,
-        badgeToneClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/35',
+        badgeToneClass: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35',
         pos: [0.0, 2.7, 0.0],
         shape: 'box',
       })
@@ -215,7 +217,7 @@ export function RelationshipExplorer() {
         sub: formatMoney(inv.total_amount, inv.currency ?? 'INR'),
         status: inv.extraction_status,
         colorHex: 0x22d3ee,
-        badgeToneClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/35',
+        badgeToneClass: 'bg-sky-500/15 dark:bg-cyan-500/15 text-blue-700 dark:text-cyan-300 border-blue-500/35 dark:border-cyan-400/35',
         pos: [2.2, 0.5, -0.8],
         shape: 'box',
       })
@@ -662,7 +664,7 @@ export function RelationshipExplorer() {
           htmlFor="focal-record"
           className="font-label text-label-lg text-on-surface"
         >
-          Focal Chain:
+          {t('relationships.focalChain')}:
         </label>
         <Select
           id="focal-record"
@@ -676,11 +678,11 @@ export function RelationshipExplorer() {
             {graphModel.po?.record_number ?? 'PO'} ↔{' '}
             {graphModel.inv?.record_number ?? 'Invoice'}
           </option>
-          <option value="unlinked">Unlinked Bank Transactions</option>
+          <option value="unlinked">{t('relationships.unlinkedView')}</option>
         </Select>
         {focalChain === 'focal' && invoiceRecords.length > 1 ? (
           <Select
-            aria-label="Select invoice chain"
+            aria-label={t('relationships.selectInvoice')}
             value={graphModel.inv?.id ?? ''}
             onChange={(e) => setSelectedInvoiceId(e.target.value)}
             className="font-mono text-mono-sm"
@@ -696,14 +698,14 @@ export function RelationshipExplorer() {
 
       <div className="flex flex-wrap items-center gap-gutter-md text-label-sm font-label">
         <span className="inline-flex items-center gap-gutter-xs text-success">
-          <span className="w-4 h-0.5 bg-success inline-block" /> Confirmed Link
+          <span className="w-4 h-0.5 bg-success inline-block" /> {t('status.confirmed')}
         </span>
         <span className="inline-flex items-center gap-gutter-xs text-warning">
-          <span className="w-4 h-0.5 bg-warning inline-block" /> Pending Review
+          <span className="w-4 h-0.5 bg-warning inline-block" /> {t('status.pending_review')}
         </span>
         <span className="inline-flex items-center gap-gutter-xs text-danger">
           <span className="w-4 h-0.5 border-t-2 border-dashed border-danger inline-block" />{' '}
-          Missing / Rejected
+          {t('status.missing')}
         </span>
       </div>
     </>
@@ -711,12 +713,12 @@ export function RelationshipExplorer() {
 
   return (
     <AppShell
-      title="Financial Evidence Graph"
-      breadcrumb="Evidence Graph"
+      title={t('relationships.title')}
+      breadcrumb={t('relationships.breadcrumb')}
       subBar={subBar}
     >
       {loading ? (
-        <LoadingState label="Building 3D evidence relationship graph..." />
+        <LoadingState label={t('common.loading')} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
       ) : (
@@ -814,7 +816,7 @@ export function RelationshipExplorer() {
                         onClick={() => void handleLinkDecision(lnk.id, 'rejected')}
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Reject</span>
+                        <span>{t('common.reject')}</span>
                       </Button>
                       <Button
                         size="sm"
@@ -822,7 +824,7 @@ export function RelationshipExplorer() {
                         onClick={() => void handleLinkDecision(lnk.id, 'confirmed')}
                       >
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Confirm</span>
+                        <span>{t('common.approve')}</span>
                       </Button>
                     </div>
                   </div>

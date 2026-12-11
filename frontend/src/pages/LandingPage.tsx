@@ -20,11 +20,14 @@ import {
   ShieldCheck,
   UploadCloud,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { LanguageSelector } from '@/components/common/LanguageSelector'
 import { LedgerLogo } from '@/components/common/LedgerLogo'
 import {
   MagneticButton,
   TiltCard3D,
 } from '@/components/common/MotionPrimitives'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSceneTheme } from '@/hooks/useSceneTheme'
@@ -55,7 +58,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/documents',
     cta: 'Open Ingestion Desk',
     icon: UploadCloud,
-    badgeClass: 'border-cyan-400/35 bg-cyan-500/10 text-cyan-300',
+    badgeClass: 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:border-cyan-400/35 dark:text-cyan-300',
   },
   {
     step: 2,
@@ -67,7 +70,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/documents',
     cta: 'View Processed Docs',
     icon: ScanText,
-    badgeClass: 'border-blue-400/35 bg-blue-500/10 text-blue-300',
+    badgeClass: 'border-blue-500/35 bg-blue-500/10 text-blue-700 dark:border-blue-400/35 dark:text-blue-300',
   },
   {
     step: 3,
@@ -79,7 +82,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/documents/review',
     cta: 'Inspect Extractions',
     icon: Cpu,
-    badgeClass: 'border-indigo-400/35 bg-indigo-500/10 text-indigo-300',
+    badgeClass: 'border-indigo-500/35 bg-indigo-500/10 text-indigo-700 dark:border-indigo-400/35 dark:text-indigo-300',
   },
   {
     step: 4,
@@ -91,7 +94,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/documents/review',
     cta: 'Review Flagged Fields',
     icon: ShieldAlert,
-    badgeClass: 'border-amber-400/35 bg-amber-500/10 text-amber-300',
+    badgeClass: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:text-amber-300',
   },
   {
     step: 5,
@@ -103,7 +106,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/relationships',
     cta: 'Explore 3D Graph',
     icon: GitFork,
-    badgeClass: 'border-violet-400/35 bg-violet-500/10 text-violet-300',
+    badgeClass: 'border-violet-500/35 bg-violet-500/10 text-violet-700 dark:border-violet-400/35 dark:text-violet-300',
   },
   {
     step: 6,
@@ -115,7 +118,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/reconciliation',
     cta: 'Open Reconciliation',
     icon: Layers,
-    badgeClass: 'border-cyan-400/35 bg-cyan-500/10 text-cyan-300',
+    badgeClass: 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:border-cyan-400/35 dark:text-cyan-300',
   },
   {
     step: 7,
@@ -127,7 +130,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/reconciliation',
     cta: 'Verify Pending Queue',
     icon: ShieldCheck,
-    badgeClass: 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300',
+    badgeClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:text-emerald-300',
   },
   {
     step: 8,
@@ -139,7 +142,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     route: '/dashboard',
     cta: 'Open Dashboard',
     icon: BarChart3,
-    badgeClass: 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300',
+    badgeClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35 dark:text-emerald-300',
   },
 ]
 
@@ -148,7 +151,7 @@ const STORY_CHAPTERS = [
     eyebrow: '01 · INGESTION & OCR SCAN',
     title: 'Scattered PDFs Enter One Unified Pipeline',
     body: 'Purchase Orders, Invoices, GRNs, and Bank Statements stream into LedgerLens with cryptographic SHA-256 deduplication and row-level OCR scan anchors.',
-    accent: 'text-blue-300',
+    accent: 'text-blue-600 dark:text-blue-300',
     glow: 'from-blue-500/12 via-transparent to-transparent',
     route: '/documents',
     cta: 'Explore Document Ingestion',
@@ -157,7 +160,7 @@ const STORY_CHAPTERS = [
     eyebrow: '02 · EVIDENCE GRAPH LINKING',
     title: 'Connected Lineage Without Black Boxes',
     body: 'Purchase Orders link to Goods Receipts and Invoices via verifiable rules, surfacing missing delivery notes and confidence scores across 3D node clusters.',
-    accent: 'text-cyan-300',
+    accent: 'text-cyan-700 dark:text-cyan-300',
     glow: 'from-cyan-500/12 via-transparent to-transparent',
     route: '/relationships',
     cta: 'Explore Evidence Graph',
@@ -166,7 +169,7 @@ const STORY_CHAPTERS = [
     eyebrow: '03 · RECONCILIATION & HUMAN GATE',
     title: 'Partial Payments Matched, Never Auto-Guessed',
     body: 'Bank transactions map deterministically to invoices while ambiguous matches glow amber in the Human Verification Queue until an operator approves.',
-    accent: 'text-violet-300',
+    accent: 'text-violet-700 dark:text-violet-300',
     glow: 'from-violet-500/12 via-transparent to-transparent',
     route: '/reconciliation',
     cta: 'Open Reconciliation',
@@ -174,6 +177,7 @@ const STORY_CHAPTERS = [
 ]
 
 export function LandingPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
   const { setSceneMode, scrollProgressRef } = useSceneTheme()
@@ -255,51 +259,52 @@ export function LandingPage() {
   return (
     <div
       ref={pageRef}
-      className="min-h-screen relative z-10 text-slate-100 overflow-x-hidden"
+      className="min-h-screen relative z-10 text-on-surface overflow-x-hidden"
     >
       {/* Top Glass Header */}
-      <header className="sticky top-0 z-40 border-b border-blue-400/15 bg-[#05070D]/70 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to="/">
+      <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface/80 dark:bg-[#05070D]/75 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+          <Link to="/" className="shrink-0">
             <LedgerLogo
               size="sm"
-              subtitle="EVIDENCE INTELLIGENCE"
-              wordmarkClassName="text-white"
+              subtitle={t('common.brandTagline')}
             />
           </Link>
 
           <nav
             aria-label="Landing navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-label text-slate-300"
+            className="hidden md:flex items-center gap-6 text-sm font-label text-on-surface-muted"
           >
             <button
               type="button"
               onClick={scrollToWorkflow}
-              className="hover:text-cyan-300 transition-colors cursor-pointer"
+              className="hover:text-primary transition-colors cursor-pointer"
             >
-              8-Step Pipeline
+              {t('landing.pipeline')}
             </button>
-            <a href="#preview" className="hover:text-cyan-300 transition-colors">
-              Workspace Preview
+            <a href="#preview" className="hover:text-primary transition-colors">
+              {t('landing.preview')}
             </a>
-            <a href="#security" className="hover:text-cyan-300 transition-colors">
-              Security &amp; Guards
+            <a href="#security" className="hover:text-primary transition-colors">
+              {t('landing.security')}
             </a>
-            <Link to="/login" className="hover:text-cyan-300 transition-colors">
-              Seller Portal
+            <Link to="/login" className="hover:text-primary transition-colors">
+              {t('landing.sellerPortal')}
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2">
+            <LanguageSelector compact />
+            <ThemeToggle compact />
             <Link to="/login" className="hidden sm:inline-block">
               <Button variant="outline" size="sm">
                 <LogIn className="w-4 h-4" aria-hidden="true" />
-                <span>Sign In</span>
+                <span>{t('landing.signIn')}</span>
               </Button>
             </Link>
             <MagneticButton>
               <Button size="sm" onClick={() => navigate('/dashboard')}>
-                <span>Open Dashboard</span>
+                <span>{t('landing.openDashboard')}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Button>
             </MagneticButton>
@@ -317,22 +322,20 @@ export function LandingPage() {
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7 glass-surface hairline-gradient rounded-2xl p-6 sm:p-10 flex flex-col gap-6"
           >
-            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full border border-blue-400/35 bg-blue-500/10 text-cyan-300 font-mono text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>AI Financial Document Intelligence &amp; Reconciliation</span>
+            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-700 dark:border-blue-400/35 dark:text-cyan-300 font-mono text-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{t('landing.heroBadge')}</span>
             </div>
 
-            <h1 className="font-display font-extrabold text-3xl sm:text-5xl lg:text-[3.4rem] leading-[1.08] tracking-tight text-white">
-              Financial Intelligence.{' '}
-              <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-violet-400 bg-clip-text text-transparent">
-                Backed by Evidence.
+            <h1 className="font-display font-extrabold text-3xl sm:text-5xl lg:text-[3.4rem] leading-[1.12] tracking-tight text-on-surface">
+              {t('landing.heroTitlePre')}{' '}
+              <span className="bg-gradient-to-r from-blue-600 via-cyan-600 to-violet-600 dark:from-blue-400 dark:via-cyan-300 dark:to-violet-400 bg-clip-text text-transparent">
+                {t('landing.heroTitleAccent')}
               </span>
             </h1>
 
-            <p className="font-body text-base sm:text-lg text-slate-300/95 max-w-xl leading-relaxed">
-              Transform scattered financial documents into connected, verified,
-              and actionable financial intelligence with deterministic ledger
-              math and human-gated approvals.
+            <p className="font-body text-base sm:text-lg text-on-surface-muted max-w-xl leading-relaxed">
+              {t('landing.heroSubtitle')}
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -341,33 +344,33 @@ export function LandingPage() {
                   size="lg"
                   variant="outline"
                   onClick={scrollToWorkflow}
-                  className="border-cyan-400/40 bg-slate-950/60 text-cyan-200 hover:bg-cyan-500/15 hover:border-cyan-300"
+                  className="border-blue-500/35 dark:border-cyan-400/40 bg-surface-elevated/80 dark:bg-slate-950/60 text-blue-700 dark:text-cyan-200 hover:bg-blue-500/10 dark:hover:bg-cyan-500/15"
                 >
-                  <span>Explore LedgerLens</span>
+                  <span>{t('landing.explorePipeline')}</span>
                   <ArrowDown className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </MagneticButton>
 
               <MagneticButton>
                 <Button size="lg" onClick={() => navigate('/dashboard')}>
-                  <span>Open Dashboard</span>
+                  <span>{t('landing.openDashboard')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </MagneticButton>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-800/80">
-              <div className="flex items-center gap-2.5 text-xs text-slate-300">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Deterministic Ledger Math</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-outline-variant">
+              <div className="flex items-center gap-2.5 text-xs text-on-surface-muted">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>{t('landing.pillarMath')}</span>
               </div>
-              <div className="flex items-center gap-2.5 text-xs text-slate-300">
-                <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>Human-Gated Approvals</span>
+              <div className="flex items-center gap-2.5 text-xs text-on-surface-muted">
+                <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-cyan-400 shrink-0" />
+                <span>{t('landing.pillarHuman')}</span>
               </div>
-              <div className="flex items-center gap-2.5 text-xs text-slate-300">
-                <GitFork className="w-4 h-4 text-violet-400 shrink-0" />
-                <span>PO → GRN → Invoice → Bank</span>
+              <div className="flex items-center gap-2.5 text-xs text-on-surface-muted">
+                <GitFork className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
+                <span>{t('landing.pillarLineage')}</span>
               </div>
             </div>
           </motion.div>
@@ -391,10 +394,10 @@ export function LandingPage() {
               <span className={cn('font-mono text-xs tracking-widest', ch.accent)}>
                 {ch.eyebrow}
               </span>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl text-white">
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-on-surface">
                 {ch.title}
               </h2>
-              <p className="font-body text-sm sm:text-base text-slate-300 leading-relaxed">
+              <p className="font-body text-sm sm:text-base text-on-surface-muted leading-relaxed">
                 {ch.body}
               </p>
               <div className="pt-1">
@@ -415,20 +418,16 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="gsap-reveal flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-cyan-400">
-                End-to-End Evidence Pipeline
+              <span className="font-mono text-xs uppercase tracking-widest text-primary">
+                {t('landing.pipelineEyebrow')}
               </span>
-              <h2 className="font-display font-bold text-3xl sm:text-4xl text-white mt-2">
-                Eight Auditable Stages from Raw PDF to Verified Ledger
+              <h2 className="font-display font-bold text-3xl sm:text-4xl text-on-surface mt-2">
+                {t('landing.pipelineHeading')}
               </h2>
             </div>
-            <p className="font-body text-sm text-slate-300 max-w-md">
-              Select any stage below to inspect how LedgerLens transforms
-              unstructured files while preserving field-level source citations.
-            </p>
           </div>
 
-          <div className="hidden lg:block relative h-1 bg-slate-800/80 rounded-full mb-8 overflow-hidden">
+          <div className="hidden lg:block relative h-1 bg-outline-variant rounded-full mb-8 overflow-hidden">
             <motion.div
               style={{
                 scaleX: prefersReduced ? 1 : progressScale,
@@ -455,7 +454,7 @@ export function LandingPage() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-slate-400">
+                    <span className="font-mono text-xs text-on-surface-muted">
                       0{item.step} / 08
                     </span>
                     <div
@@ -468,10 +467,10 @@ export function LandingPage() {
                     </div>
                   </div>
                   <div>
-                    <h3 className="font-headline font-semibold text-base text-white">
+                    <h3 className="font-headline font-semibold text-base text-on-surface">
                       {item.title}
                     </h3>
-                    <p className="font-body text-xs text-slate-400 mt-1">
+                    <p className="font-body text-xs text-on-surface-muted mt-1">
                       {item.short}
                     </p>
                   </div>
@@ -498,17 +497,17 @@ export function LandingPage() {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-mono text-xs text-cyan-300">
+                  <span className="font-mono text-xs text-primary">
                     STAGE 0{activeStep.step}
                   </span>
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-on-surface-muted">
                     {activeStep.artifact}
                   </span>
                 </div>
-                <h3 className="font-display font-bold text-xl text-white mt-1.5">
+                <h3 className="font-display font-bold text-xl text-on-surface mt-1.5">
                   {activeStep.title} — {activeStep.short}
                 </h3>
-                <p className="font-body text-sm text-slate-300 mt-1.5 leading-relaxed">
+                <p className="font-body text-sm text-on-surface-muted mt-1.5 leading-relaxed">
                   {activeStep.description}
                 </p>
               </div>
@@ -529,11 +528,11 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-blue-400">
-                Workspace Architecture Preview
+              <span className="font-mono text-xs uppercase tracking-widest text-primary">
+                {t('landing.previewEyebrow')}
               </span>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl text-white mt-1.5">
-                Built for Auditability at Every Step
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-on-surface mt-1.5">
+                {t('landing.previewHeading')}
               </h2>
             </div>
             <Badge tone="primary" className="self-start md:self-auto font-mono">
@@ -547,22 +546,22 @@ export function LandingPage() {
               className="p-6 flex flex-col justify-between gap-5"
             >
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                <div className="w-10 h-10 rounded-lg bg-blue-500/12 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-300">
                   <FileSearch className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <h3 className="font-headline font-semibold text-lg text-white">
+                <h3 className="font-headline font-semibold text-lg text-on-surface">
                   Document AI &amp; Field Evidence
                 </h3>
-                <p className="font-body text-sm text-slate-300">
+                <p className="font-body text-sm text-on-surface-muted">
                   Inspect side-by-side PDF previews with extracted line items,
-                  confidence telemetry, and non-destructive human field edits.
+                  confidence telemetry, and human field edits.
                 </p>
               </div>
               <Link
                 to="/documents"
-                className="inline-flex items-center gap-1.5 text-sm font-label text-cyan-300 hover:text-cyan-200"
+                className="inline-flex items-center gap-1.5 text-sm font-label text-primary hover:underline"
               >
-                <span>Open Documents</span>
+                <span>{t('nav.documents')}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </TiltCard3D>
@@ -572,22 +571,22 @@ export function LandingPage() {
               className="p-6 flex flex-col justify-between gap-5"
             >
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                <div className="w-10 h-10 rounded-lg bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <h3 className="font-headline font-semibold text-lg text-white">
+                <h3 className="font-headline font-semibold text-lg text-on-surface">
                   Split-Payment Reconciliation
                 </h3>
-                <p className="font-body text-sm text-slate-300">
+                <p className="font-body text-sm text-on-surface-muted">
                   Trace partial settlements, inspect match reasons, and gate
-                  every balance update behind explicit human verification.
+                  balance updates behind explicit human verification.
                 </p>
               </div>
               <Link
                 to="/reconciliation"
-                className="inline-flex items-center gap-1.5 text-sm font-label text-emerald-300 hover:text-emerald-200"
+                className="inline-flex items-center gap-1.5 text-sm font-label text-emerald-700 dark:text-emerald-300 hover:underline"
               >
-                <span>Open Reconciliation</span>
+                <span>{t('nav.reconciliation')}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </TiltCard3D>
@@ -597,22 +596,22 @@ export function LandingPage() {
               className="p-6 flex flex-col justify-between gap-5"
             >
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-lg bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-violet-300">
+                <div className="w-10 h-10 rounded-lg bg-violet-500/12 border border-violet-500/30 flex items-center justify-center text-violet-700 dark:text-violet-300">
                   <GitFork className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <h3 className="font-headline font-semibold text-lg text-white">
+                <h3 className="font-headline font-semibold text-lg text-on-surface">
                   3D Evidence Relationship Graph
                 </h3>
-                <p className="font-body text-sm text-slate-300">
+                <p className="font-body text-sm text-on-surface-muted">
                   Navigate PO → GRN → Invoice ← Bank Transaction lineages in
-                  interactive 3D space backed directly by backend graph links.
+                  interactive 3D space backed by backend graph links.
                 </p>
               </div>
               <Link
                 to="/relationships"
-                className="inline-flex items-center gap-1.5 text-sm font-label text-violet-300 hover:text-violet-200"
+                className="inline-flex items-center gap-1.5 text-sm font-label text-violet-700 dark:text-violet-300 hover:underline"
               >
-                <span>Open Evidence Graph</span>
+                <span>{t('nav.evidenceGraph')}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </TiltCard3D>
@@ -625,17 +624,15 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="glass-surface hairline-gradient rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 space-y-3">
-              <div className="inline-flex items-center gap-2 font-mono text-xs text-emerald-300">
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-emerald-700 dark:text-emerald-300">
                 <Lock className="w-4 h-4" aria-hidden="true" />
-                <span>DETERMINISTIC SAFEGUARDS</span>
+                <span>{t('landing.securityEyebrow')}</span>
               </div>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl text-white">
-                Financial Correctness Over Guesswork
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-on-surface">
+                {t('landing.securityHeading')}
               </h2>
-              <p className="font-body text-sm text-slate-300 leading-relaxed">
-                LedgerLens enforces strict database constraints, currency
-                isolation, and non-destructive audit histories across every
-                document and bank line.
+              <p className="font-body text-sm text-on-surface-muted leading-relaxed">
+                {t('landing.securityBody')}
               </p>
             </div>
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -661,10 +658,10 @@ export function LandingPage() {
                   key={g.title}
                   className="rounded-xl border border-outline-variant bg-surface-container-low/65 p-4 space-y-1.5"
                 >
-                  <p className="font-headline font-semibold text-sm text-white">
+                  <p className="font-headline font-semibold text-sm text-on-surface">
                     {g.title}
                   </p>
-                  <p className="font-body text-xs text-slate-400 leading-relaxed">
+                  <p className="font-body text-xs text-on-surface-muted leading-relaxed">
                     {g.desc}
                   </p>
                 </div>
@@ -676,21 +673,21 @@ export function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-blue-400/15 py-8 px-4 sm:px-8 bg-[#05070D]/75 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <LedgerLogo size="sm" wordmarkClassName="text-white" />
+      <footer className="border-t border-outline-variant py-8 px-4 sm:px-8 bg-surface/80 dark:bg-[#05070D]/75 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-muted">
+          <LedgerLogo size="sm" />
           <div className="flex flex-wrap items-center gap-5">
-            <Link to="/login" className="hover:text-cyan-300">
-              Seller Login
+            <Link to="/login" className="hover:text-primary">
+              {t('landing.signIn')}
             </Link>
-            <Link to="/dashboard" className="hover:text-cyan-300">
-              Dashboard
+            <Link to="/dashboard" className="hover:text-primary">
+              {t('nav.overview')}
             </Link>
-            <Link to="/reports" className="hover:text-cyan-300">
-              Reports &amp; Audit
+            <Link to="/reports" className="hover:text-primary">
+              {t('nav.reports')}
             </Link>
-            <Link to="/settings" className="hover:text-cyan-300">
-              Settings
+            <Link to="/settings" className="hover:text-primary">
+              {t('nav.settings')}
             </Link>
           </div>
         </div>

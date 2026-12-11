@@ -30,7 +30,7 @@ export function getDefaultSettings(): WorkspaceSettings {
     duplicateChecksumGuard: true,
     exactReferenceAutoConfirm: true,
     enforceAllocationCeiling: true,
-    themeMode: 'dark',
+    themeMode: 'system',
   }
 }
 

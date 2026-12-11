@@ -16,7 +16,7 @@ const buttonVariants = cva(
         danger:
           'border border-danger/50 bg-danger-container/45 text-danger hover:bg-danger-container/75',
         secondary:
-          'border border-blue-400/35 bg-blue-500/12 text-blue-300 hover:bg-blue-500/20 dark:text-cyan-300',
+          'border border-blue-500/30 bg-blue-500/12 text-blue-700 hover:bg-blue-500/20 dark:border-blue-400/35 dark:text-cyan-300',
         emerald:
           'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#022c22] font-semibold hover:brightness-110 shadow-[0_0_24px_-6px_rgba(16,185,129,0.55)]',
       },

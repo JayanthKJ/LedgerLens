@@ -1,17 +1,36 @@
+import i18n from '../i18n'
+
 /**
  * Formatting helpers for currency (Indian numbering system, 2 decimals)
  * and ISO dates without floating-point arithmetic on balances.
  */
 
-const INR_FORMATTER = new Intl.NumberFormat('en-IN', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+const INR_FORMATTERS = {
+  en: new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }),
+  kn: new Intl.NumberFormat('kn-IN-u-nu-latn', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }),
+  hi: new Intl.NumberFormat('hi-IN-u-nu-latn', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }),
+}
 
 const GENERIC_FORMATTER = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
+
+function activeLangKey(): 'en' | 'kn' | 'hi' {
+  const lang = (i18n.language || 'en').toLowerCase()
+  if (lang.startsWith('kn')) return 'kn'
+  if (lang.startsWith('hi')) return 'hi'
+  return 'en'
+}
 
 export function formatMoney(
   value: number | string | null | undefined,
@@ -26,7 +45,7 @@ export function formatMoney(
     return '—'
   }
   const code = (currency || 'INR').toUpperCase()
-  const formatter = code === 'INR' ? INR_FORMATTER : GENERIC_FORMATTER
+  const formatter = code === 'INR' ? INR_FORMATTERS[activeLangKey()] : GENERIC_FORMATTER
   const formatted = formatter.format(Math.abs(num))
   const prefix =
     num < 0 ? '-' : options?.sign === 'plus' && num > 0 ? '+' : ''
@@ -34,6 +53,25 @@ export function formatMoney(
     return `${prefix}${formatted}`
   }
   return `${prefix}${code} ${formatted}`
+}
+
+export function formatNumberLocale(value: number, options?: Intl.NumberFormatOptions): string {
+  const lang = activeLangKey()
+  const locale = lang === 'en' ? 'en-IN' : `${lang}-IN-u-nu-latn`
+  return new Intl.NumberFormat(locale, options).format(value)
+}
+
+export function formatLocalizedDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—'
+  const parsed = new Date(dateStr)
+  if (Number.isNaN(parsed.getTime())) return dateStr.slice(0, 10)
+  const lang = activeLangKey()
+  const locale = lang === 'en' ? 'en-IN' : `${lang}-IN-u-nu-latn`
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(parsed)
 }
 
 /**

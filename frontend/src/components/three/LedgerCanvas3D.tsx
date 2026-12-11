@@ -7,6 +7,27 @@ import { useReducedMotion } from 'framer-motion'
 import { supportsWebGL } from '@/components/common/MotionPrimitives'
 import { LandingHeroFallback } from '@/components/three/LandingHeroFallback'
 import { type SceneThemeMode, useSceneTheme } from '@/hooks/useSceneTheme'
+import { useLedgerLens } from '@/hooks/useLedgerLens'
+
+function useIsDarkTheme(): boolean {
+  const { settings } = useLedgerLens()
+  const [sysDark, setSysDark] = React.useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true,
+  )
+
+  React.useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => setSysDark(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  if (settings.themeMode === 'dark') return true
+  if (settings.themeMode === 'light') return false
+  return sysDark
+}
 
 interface ThemePalette {
   primary: string
@@ -33,8 +54,8 @@ const MODE_PALETTES: Record<SceneThemeMode, ThemePalette> = {
     fog: '#05070d',
     gradient:
       'radial-gradient(ellipse 70% 55% at 75% 45%, rgba(34,211,238,0.16), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 15%, rgba(139,92,246,0.12), transparent 60%)',
-    camPos: [0, 0.15, 8.0],
-    lookAt: [0, 0, 0],
+    camPos: [-1.45, 0.15, 8.2],
+    lookAt: [-1.45, 0, 0],
   },
   overview: {
     primary: '#22d3ee',
@@ -790,9 +811,11 @@ function IntelligenceChartsCluster({ reducedMotion }: { reducedMotion: boolean }
 function ContinuousDirector({
   reducedMotion,
   enableBloom,
+  isDark,
 }: {
   reducedMotion: boolean
   enableBloom: boolean
+  isDark: boolean
 }) {
   const { sceneMode, scrollProgressRef } = useSceneTheme()
   const mouseLightRef = React.useRef<THREE.PointLight>(null)
@@ -890,21 +913,21 @@ function ContinuousDirector({
 
   return (
     <>
-      <fog attach="fog" args={['#05070d', 8, 28]} />
-      <ambientLight intensity={0.65} />
+      <fog attach="fog" args={[isDark ? '#05070d' : '#e8eff8', 8, 28]} />
+      <ambientLight intensity={isDark ? 0.65 : 0.95} />
       <pointLight
         ref={mouseLightRef}
         position={[0, 1, 5]}
-        intensity={1.55}
-        color="#22d3ee"
+        intensity={isDark ? 1.55 : 1.1}
+        color={isDark ? '#22d3ee' : '#2563eb'}
       />
-      <pointLight position={[5, 5, 6]} intensity={1.7} color={pal.primary} />
-      <pointLight position={[-6, -3, -10]} intensity={1.3} color={pal.secondary} />
-      <pointLight position={[0, 4, -22]} intensity={1.4} color={pal.primary} />
+      <pointLight position={[5, 5, 6]} intensity={isDark ? 1.7 : 1.2} color={pal.primary} />
+      <pointLight position={[-6, -3, -10]} intensity={isDark ? 1.3 : 1.0} color={pal.secondary} />
+      <pointLight position={[0, 4, -22]} intensity={isDark ? 1.4 : 1.0} color={pal.primary} />
 
       <InstancedAmbientParticles
         reducedMotion={reducedMotion}
-        accentHex={pal.primary}
+        accentHex={isDark ? pal.primary : '#2563eb'}
       />
       <HeroAndOverviewCluster
         reducedMotion={reducedMotion}
@@ -919,7 +942,7 @@ function ContinuousDirector({
       />
       <IntelligenceChartsCluster reducedMotion={reducedMotion} />
 
-      {enableBloom ? (
+      {enableBloom && isDark ? (
         <EffectComposer multisampling={0}>
           <Bloom
             mipmapBlur
@@ -935,6 +958,7 @@ function ContinuousDirector({
 
 export function LedgerCanvas3D() {
   const { sceneMode } = useSceneTheme()
+  const isDark = useIsDarkTheme()
   const prefersReduced = useReducedMotion()
   const [weakGpu] = React.useState(() => detectWeakGpu())
   const [tabVisible, setTabVisible] = React.useState(
@@ -951,14 +975,21 @@ export function LedgerCanvas3D() {
   const isWorkspace = sceneMode !== 'home' && sceneMode !== 'login'
   const shouldRender3D = !weakGpu && !prefersReduced
 
+  const lightGradient =
+    'radial-gradient(ellipse 75% 55% at 75% 35%, rgba(37,99,235,0.12), transparent 65%), radial-gradient(ellipse 65% 50% at 20% 80%, rgba(14,165,233,0.08), transparent 65%)'
+
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#05070d]"
+      className={
+        isDark
+          ? 'fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#05070d]'
+          : 'fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#eef3f9]'
+      }
     >
       <div
         className="absolute inset-0 transition-all duration-700 ease-out"
-        style={{ background: pal.gradient }}
+        style={{ background: isDark ? pal.gradient : lightGradient }}
       />
 
       {shouldRender3D ? (
@@ -975,6 +1006,7 @@ export function LedgerCanvas3D() {
           <ContinuousDirector
             reducedMotion={Boolean(prefersReduced)}
             enableBloom={!weakGpu && !prefersReduced}
+            isDark={isDark}
           />
         </Canvas>
       ) : (
@@ -984,8 +1016,18 @@ export function LedgerCanvas3D() {
       <div
         className="absolute inset-0 transition-opacity duration-500"
         style={{
-          backgroundColor: 'rgba(5, 7, 13, 0.62)',
-          opacity: isWorkspace ? 1 : sceneMode === 'login' ? 0.56 : 0.34,
+          backgroundColor: isDark
+            ? 'rgba(5, 7, 13, 0.62)'
+            : 'rgba(241, 245, 249, 0.72)',
+          opacity: isWorkspace
+            ? 1
+            : sceneMode === 'login'
+              ? isDark
+                ? 0.56
+                : 0.42
+              : isDark
+                ? 0.34
+                : 0.48,
         }}
       />
     </div>

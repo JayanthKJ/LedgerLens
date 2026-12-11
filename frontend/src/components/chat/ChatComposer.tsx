@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   FileText,
@@ -80,6 +81,7 @@ export function ChatComposer({
   attachmentNotice: string | null
   focusTrigger?: number
 }) {
+  const { t } = useTranslation()
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const recognitionRef = React.useRef<SpeechRecognitionLike | null>(null)
@@ -257,8 +259,8 @@ export function ChatComposer({
             type="button"
             disabled={isStreaming}
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Attach image or PDF"
-            title="Attach png, jpg, webp, or pdf (max 10 MB)"
+            aria-label={t('chat.attachTitle')}
+            title={t('chat.attachTitle')}
             className="p-2 rounded-xl text-on-surface-variant hover:text-primary hover:bg-surface-container-low disabled:opacity-40 cursor-pointer shrink-0"
           >
             <Paperclip className="w-4 h-4" aria-hidden="true" />
@@ -273,8 +275,8 @@ export function ChatComposer({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
-            placeholder="Ask LedgerLens AI about invoices, payments, discrepancies, or cash-inflow projections..."
-            aria-label="Chat message prompt"
+            placeholder={t('chat.promptPlaceholder')}
+            aria-label={t('chat.promptPlaceholder')}
             className="flex-1 bg-transparent resize-none py-2 px-1 text-sm text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none max-h-40 disabled:opacity-60"
           />
 
@@ -283,8 +285,8 @@ export function ChatComposer({
               type="button"
               disabled={isStreaming}
               onClick={toggleVoice}
-              aria-label={listening ? 'Stop voice input' : 'Start voice input'}
-              title={listening ? 'Stop voice dictation' : 'Voice dictation'}
+              aria-label={listening ? t('chat.voiceStop') : t('chat.voiceStart')}
+              title={listening ? t('chat.voiceStop') : t('chat.voiceStart')}
               className={cn(
                 'p-2 rounded-xl transition-colors cursor-pointer shrink-0',
                 listening
@@ -306,11 +308,11 @@ export function ChatComposer({
               variant="danger"
               size="sm"
               onClick={onStop}
-              aria-label="Stop response stream"
+              aria-label={t('chat.stop')}
               className="rounded-xl shrink-0"
             >
               <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-              <span>Stop</span>
+              <span>{t('chat.stop')}</span>
             </Button>
           ) : (
             <Button
@@ -318,17 +320,17 @@ export function ChatComposer({
               size="sm"
               disabled={!canSend}
               onClick={onSend}
-              aria-label="Send message"
+              aria-label={t('chat.send')}
               className="rounded-xl shrink-0"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Send</span>
+              <span className="hidden sm:inline">{t('chat.send')}</span>
             </Button>
           )}
         </div>
 
         <div className="flex items-center justify-between text-[11px] font-mono text-on-surface-variant px-1">
-          <span>Enter to send · Shift+Enter for newline · Esc stops stream</span>
+          <span>{t('chat.composerHint')}</span>
           <span className={cn(remaining < 200 && 'text-warning', remaining < 0 && 'text-danger')}>
             {value.length} / {CHAT_MAX_CHARS}
           </span>

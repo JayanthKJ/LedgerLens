@@ -1,20 +1,23 @@
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 
 export function LoadingState({
-  label = 'Loading financial records...',
+  label,
   compact = false,
 }: {
   label?: string
   compact?: boolean
 }) {
+  const { t } = useTranslation()
+  const text = label ?? t('common.loading')
   if (!compact) {
     return (
       <div role="status" aria-live="polite" className="space-y-4">
         <div className="flex items-center gap-2 text-primary font-mono text-mono-sm">
           <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
-          <span>{label}</span>
+          <span>{text}</span>
         </div>
         <DashboardSkeleton />
       </div>
@@ -28,7 +31,7 @@ export function LoadingState({
       className="glass-surface rounded-md p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center"
     >
       <div className="w-8 h-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-      <p className="font-body text-body-md text-on-surface-variant">{label}</p>
+      <p className="font-body text-body-md text-on-surface-variant">{text}</p>
     </div>
   )
 }
@@ -40,6 +43,7 @@ export function ErrorState({
   message: string
   onRetry?: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <div
       role="alert"
@@ -52,7 +56,7 @@ export function ErrorState({
         />
         <div>
           <p className="font-label text-label-lg text-danger">
-            Unable to load workspace data
+            {t('errors.generic')}
           </p>
           <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
             {message}
@@ -62,7 +66,7 @@ export function ErrorState({
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
           <RefreshCw className="w-4 h-4" aria-hidden="true" />
-          <span>Retry</span>
+          <span>{t('common.retry')}</span>
         </Button>
       ) : null}
     </div>

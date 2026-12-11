@@ -84,7 +84,7 @@ function Graph2DFallback({
               <text
                 x={(from.sx + to.sx) / 2}
                 y={(from.sy + to.sy) / 2 - 6}
-                fill="#cbd5e1"
+                fill="var(--ll-chart-text)"
                 fontSize="10"
                 textAnchor="middle"
                 className="font-mono"
