@@ -1,13 +1,13 @@
 test_id,scenario,input_or_action,expected_result,priority
-TC-01,Exact invoice reference,Import UTR-DEMO-AX9-001 with INV-1042 in reference,INR 30000 confirmed against INV-1042,P0
-TC-02,Unclear bank reference,Import UTR-DEMO-AX9-002 with payer ABC MFG but no invoice number,INR 20000 pending review and excluded from confirmed paid,P0
-TC-03,Approve pending match,Approve TC-02 candidate,Confirmed paid INR 50000 and outstanding INR 50000,P0
-TC-04,Reject pending match,Reject TC-02 candidate,Confirmed paid INR 30000 and outstanding INR 70000,P0
-TC-05,Duplicate statement,Upload the same statement again,Duplicate file/transactions not double-counted,P0
-TC-06,Duplicate bank reference,Import the same UTR twice,No duplicate payment allocation,P0
-TC-07,Payment over-allocation,Allocate more than payment amount,Reject operation with no balance change,P0
-TC-08,Invoice over-allocation,Attempt confirmed payments above invoice total,Reject or flag; no negative confirmed outstanding,P0
+TC-01,Exact invoice reference,Import UTR-DEMO-AX9-001 with INV-1042 in reference,INR 30000 allocated to INV-1042,P0
+TC-02,Unclear bank reference,Import UTR-DEMO-AX9-002 with payer ABC MFG but no invoice number,INR 20000 remains separate from verified collections until reviewer action,P0
+TC-03,Approve candidate,Approve TC-02 candidate,Recorded collections INR 50000 and outstanding INR 50000,P0
+TC-04,Decline candidate,Decline TC-02 candidate,Recorded collections INR 30000 and outstanding INR 70000,P0
+TC-05,Duplicate statement,Upload the same statement again,Duplicate file and transactions are not counted twice,P0
+TC-06,Duplicate bank reference,Import the same UTR twice,No duplicate allocation is created,P0
+TC-07,Transaction amount limit,Allocate more than the transaction amount,Reject operation with no balance change,P0
+TC-08,Invoice amount limit,Attempt allocations above invoice total,Reject or flag; no negative outstanding amount,P0
 TC-09,Missing PO,Test invoice without PO document,Do not invent PO relationship; flag missing link,P1
 TC-10,Amount mismatch,Use a modified test copy with changed invoice total,Create amount discrepancy,P1
-TC-11,Unreadable optional field,Use a scan with an unreadable optional field,Field remains null or needs_review; no guessed value,P1
+TC-11,Unreadable optional field,Use a scan with an unreadable optional field,Field remains null or requires review; no guessed value,P1
 TC-12,Reconciliation rerun,Run reconciliation twice on same data,No duplicate matches or allocations,P0

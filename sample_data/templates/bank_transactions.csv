@@ -1,3 +1,3 @@
-dataset_id,external_reference,transaction_date,amount,currency,direction,sender_name,receiver_name,reference_text,expected_status,expected_invoice_number
-LL-DEMO-001,UTR-DEMO-AX9-001,2026-12-03,30000.00,INR,credit,ABC Manufacturing Pvt Ltd,XYZ Components Pvt Ltd,INV-1042 PART PAYMENT,confirmed,INV-1042
-LL-DEMO-001,UTR-DEMO-AX9-002,2026-12-05,20000.00,INR,credit,ABC MFG,XYZ Components,SETTLEMENT BATCH 7781,pending_review,INV-1042
+dataset_id,external_reference,transaction_date,amount,currency,direction,sender_name,receiver_name,reference_text,expected_invoice_number
+LL-DEMO-001,UTR-DEMO-AX9-001,2026-12-03,30000.00,INR,credit,ABC Manufacturing Pvt Ltd,XYZ Components Pvt Ltd,INV-1042,INV-1042
+LL-DEMO-001,UTR-DEMO-AX9-002,2026-12-05,20000.00,INR,credit,ABC MFG,XYZ Components,SETTLEMENT BATCH 7781,INV-1042

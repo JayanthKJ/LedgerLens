@@ -1,0 +1,185 @@
+{
+  "phase": "2.2",
+  "highradius_enrichment": {
+    "summary": {
+      "source_dataset": "highradius_h2h_ar",
+      "source_path": "sample_data/dataset.csv",
+      "sha256": "139482BDC3325A734474D08F48CEEE71AB67C84B106F2A0C0FE9479D71BE8431",
+      "snapshot_date": "2020-05-22",
+      "deduplicate_exact_clones": true,
+      "raw_row_count": 50000,
+      "raw_column_count": 19,
+      "exact_duplicate_extra_rows": 1161,
+      "enriched_row_count": 48839,
+      "rv_row_count": 48833,
+      "x2_row_count": 6,
+      "cleared_count": 39158,
+      "unclear_or_censored_count": 9681,
+      "not_yet_posted_at_snapshot_count": 0,
+      "missing_payment_delay_reasons": {
+        "missing_clear_date_post_split_holdout_unlabeled": 9681
+      },
+      "missing_age_reasons": {},
+      "unresolved_amount_count": 48839,
+      "fabricated_payment_events_count": 0,
+      "fabricated_allocations_count": 0,
+      "fabricated_partial_counts_count": 0,
+      "fabricated_default_labels_count": 0,
+      "derived_field_formulas": {
+        "is_cleared": "parsed_clear_date is not None and parsed_posting_date <= snapshot_date and parsed_clear_date <= snapshot_date",
+        "payment_delay_days": "(parsed_clear_date - parsed_due_in_date).days if is_cleared else None",
+        "days_to_payment": "(parsed_clear_date - parsed_posting_date).days if is_cleared else None",
+        "invoice_age_at_snapshot": "(snapshot_date - parsed_posting_date).days if parsed_posting_date <= snapshot_date else None",
+        "days_past_due_at_snapshot": "max(0, (snapshot_date - parsed_due_in_date).days) if parsed_posting_date <= snapshot_date else None",
+        "credit_term_days": "(parsed_due_in_date - parsed_baseline_create_date).days",
+        "creation_to_posting_lag_days": "(parsed_posting_date - parsed_document_create_date).days"
+      },
+      "data_quality_flag_counts": {
+        "area_business:empty_in_100pct_of_source_rows": 48839,
+        "confirmed_outstanding_amount:unavailable_no_payment_events_or_allocations_in_source": 48839,
+        "confirmed_paid_amount:unavailable_no_payment_events_or_allocations_in_source": 48839,
+        "days_to_payment:missing_clear_date_post_split_holdout_unlabeled": 9681,
+        "default_or_writeoff_outcome:unavailable_no_default_or_writeoff_evidence_in_source": 48839,
+        "invoice_id:empty_on_non_standard_X2_adjustment_item": 6,
+        "name_customer:trailing_whitespace_and_synthetic_suffix_obfuscation": 4485,
+        "original_amount:unavailable_total_open_amount_semantics_unresolved": 48839,
+        "partial_payment_count:unavailable_no_payment_events_or_allocations_in_source": 48839,
+        "payment_delay_days:missing_clear_date_post_split_holdout_unlabeled": 9681,
+        "total_open_amount:unresolved_financial_semantics_original_vs_pre_clearing": 48839
+      }
+    },
+    "derived_ranges": {
+      "payment_delay_days": {
+        "count": 39158,
+        "min": -89,
+        "max": 204
+      },
+      "days_to_payment": {
+        "count": 39158,
+        "min": 0,
+        "max": 205
+      },
+      "invoice_age_at_snapshot": {
+        "count": 48839,
+        "min": 0,
+        "max": 509
+      },
+      "days_past_due_at_snapshot": {
+        "count": 48839,
+        "min": 0,
+        "max": 515
+      }
+    }
+  },
+  "synthetic_event_lab": {
+    "config": {
+      "seed": 20261211,
+      "dataset_id": "LL-SYNTH-PHASE22-001",
+      "start_date": "2026-01-05",
+      "observation_cutoff": "2026-10-31",
+      "currencies": [
+        "INR",
+        "USD"
+      ],
+      "num_customers": 12,
+      "scenario_counts": {
+        "fully_paid_single_payment": 10,
+        "multiple_partial_payments": 6,
+        "single_payment_split_across_invoices": 4,
+        "late_payment": 6,
+        "overpayment": 3,
+        "unallocated_bank_transaction": 4,
+        "duplicate_payment": 3,
+        "disputed_invoice": 3,
+        "credit_note_adjustment": 4,
+        "written_off_invoice": 3,
+        "partial_recovery_after_writeoff": 3,
+        "unpaid_right_censored": 6
+      }
+    },
+    "summary": {
+      "dataset_id": "LL-SYNTH-PHASE22-001",
+      "dataset_partition": "synthetic_event_lab",
+      "origin": "SYNTHETIC",
+      "observation_cutoff": "2026-10-31",
+      "invoice_count": 55,
+      "payment_event_count": 55,
+      "payment_allocation_count": 55,
+      "status_history_count": 110,
+      "invoice_adjustment_count": 13,
+      "invoices_by_scenario": {
+        "credit_note_adjustment": 4,
+        "disputed_invoice": 3,
+        "duplicate_payment": 3,
+        "fully_paid_single_payment": 10,
+        "late_payment": 6,
+        "multiple_partial_payments": 6,
+        "overpayment": 3,
+        "partial_recovery_after_writeoff": 3,
+        "single_payment_split_across_invoices": 8,
+        "unpaid_right_censored": 6,
+        "written_off_invoice": 3
+      },
+      "payments_by_scenario": {
+        "credit_note_adjustment": 4,
+        "duplicate_payment": 6,
+        "fully_paid_single_payment": 10,
+        "late_payment": 6,
+        "multiple_partial_payments": 15,
+        "overpayment": 3,
+        "partial_recovery_after_writeoff": 3,
+        "single_payment_split_across_invoices": 4,
+        "unallocated_bank_transaction": 4
+      },
+      "invoices_by_status": {
+        "disputed": 3,
+        "issued": 6,
+        "overpaid": 3,
+        "paid": 34,
+        "partially_paid": 3,
+        "partially_recovered": 3,
+        "written_off": 3
+      },
+      "allocations_by_status": {
+        "confirmed": 52,
+        "rejected": 3
+      },
+      "adjustments_by_type": {
+        "credit_note": 4,
+        "recovery_adjustment": 3,
+        "write_off": 6
+      },
+      "currencies": {
+        "INR": 24,
+        "USD": 31
+      },
+      "total_confirmed_paid_by_currency": {
+        "INR": "2118903.92",
+        "USD": "523752.18"
+      },
+      "total_confirmed_outstanding_by_currency": {
+        "INR": "669801.33",
+        "USD": "90525.42"
+      },
+      "total_net_written_off_by_currency": {
+        "INR": "327900.25",
+        "USD": "42550.50"
+      },
+      "total_overpayment_by_currency": {
+        "INR": "0.00",
+        "USD": "9320.10"
+      },
+      "unallocated_payment_count": 7,
+      "duplicate_payment_count": 3
+    },
+    "separated_forecasting_bundle_sample": {
+      "as_of_date": "2026-07-31",
+      "horizon_days": 30,
+      "open_input_count": 11,
+      "payment_amount_target_count": 2,
+      "payment_timing_target_count": 11,
+      "default_risk_target_count": 11,
+      "right_censored_timing_count": 0
+    }
+  }
+}

@@ -1,0 +1,3560 @@
+{
+  "file_metadata": {
+    "path": "d:\\ledgerlens\\sample_data\\dataset.csv",
+    "size_bytes": 6932606,
+    "sha256": "139482BDC3325A734474D08F48CEEE71AB67C84B106F2A0C0FE9479D71BE8431",
+    "md5": "A72817B5BBB5D86C1408276BB85C9299",
+    "row_count": 50000,
+    "column_count": 19,
+    "columns": [
+      "business_code",
+      "cust_number",
+      "name_customer",
+      "clear_date",
+      "buisness_year",
+      "doc_id",
+      "posting_date",
+      "document_create_date",
+      "document_create_date.1",
+      "due_in_date",
+      "invoice_currency",
+      "document type",
+      "posting_id",
+      "area_business",
+      "total_open_amount",
+      "baseline_create_date",
+      "cust_payment_terms",
+      "invoice_id",
+      "isOpen"
+    ],
+    "row_lengths": {
+      "19": 50000
+    }
+  },
+  "column_profiles": {
+    "business_code": {
+      "index": 0,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 6,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "U001",
+          45359
+        ],
+        [
+          "CA02",
+          3917
+        ],
+        [
+          "U013",
+          573
+        ],
+        [
+          "U002",
+          135
+        ],
+        [
+          "U005",
+          11
+        ],
+        [
+          "U007",
+          5
+        ]
+      ]
+    },
+    "cust_number": {
+      "index": 1,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 1099,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "200769623",
+          12268
+        ],
+        [
+          "200726979",
+          2029
+        ],
+        [
+          "200762301",
+          1631
+        ],
+        [
+          "200759878",
+          1484
+        ],
+        [
+          "200794332",
+          1255
+        ],
+        [
+          "200744019",
+          1167
+        ],
+        [
+          "200772670",
+          950
+        ],
+        [
+          "200705742",
+          828
+        ],
+        [
+          "200707822",
+          725
+        ],
+        [
+          "CCU013",
+          609
+        ]
+      ]
+    },
+    "name_customer": {
+      "index": 2,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 4197,
+      "leading_or_trailing_ws_count": 4607,
+      "top_10_values": [
+        [
+          "WAL-MAR trust",
+          1179
+        ],
+        [
+          "WAL-MAR in",
+          1150
+        ],
+        [
+          "WAL-MAR corp",
+          1136
+        ],
+        [
+          "WAL-MAR ",
+          1135
+        ],
+        [
+          "WAL-MAR llc",
+          1123
+        ],
+        [
+          "WAL-MAR co",
+          1122
+        ],
+        [
+          "WAL-MAR associates",
+          1093
+        ],
+        [
+          "WAL-MAR foundation",
+          1092
+        ],
+        [
+          "WAL-MAR corporation",
+          1092
+        ],
+        [
+          "WAL-MAR systems",
+          1082
+        ]
+      ]
+    },
+    "clear_date": {
+      "index": 3,
+      "total_rows": 50000,
+      "non_empty_count": 40000,
+      "empty_count": 10000,
+      "whitespace_only_count": 0,
+      "missing_pct": 20.0,
+      "unique_non_empty": 403,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "11/12/2019 0:00",
+          309
+        ],
+        [
+          "9/3/2019 0:00",
+          249
+        ],
+        [
+          "10/15/2019 0:00",
+          246
+        ],
+        [
+          "11/1/2019 0:00",
+          242
+        ],
+        [
+          "2/19/2019 0:00",
+          241
+        ],
+        [
+          "12/2/2019 0:00",
+          236
+        ],
+        [
+          "8/30/2019 0:00",
+          228
+        ],
+        [
+          "3/18/2019 0:00",
+          227
+        ],
+        [
+          "12/20/2019 0:00",
+          227
+        ],
+        [
+          "11/18/2019 0:00",
+          227
+        ]
+      ]
+    },
+    "buisness_year": {
+      "index": 4,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 2,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "2019",
+          34715
+        ],
+        [
+          "2020",
+          15285
+        ]
+      ]
+    },
+    "doc_id": {
+      "index": 5,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 48839,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "1930729999",
+          3
+        ],
+        [
+          "1929753971",
+          3
+        ],
+        [
+          "1930179111",
+          3
+        ],
+        [
+          "1930832972",
+          3
+        ],
+        [
+          "1929855939",
+          3
+        ],
+        [
+          "2960591384",
+          3
+        ],
+        [
+          "1930476498",
+          3
+        ],
+        [
+          "1930391917",
+          3
+        ],
+        [
+          "1929726434",
+          3
+        ],
+        [
+          "1930603611",
+          3
+        ]
+      ]
+    },
+    "posting_date": {
+      "index": 6,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 506,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "3/24/2020",
+          226
+        ],
+        [
+          "3/25/2020",
+          218
+        ],
+        [
+          "4/1/2020",
+          201
+        ],
+        [
+          "3/27/2020",
+          198
+        ],
+        [
+          "3/23/2020",
+          186
+        ],
+        [
+          "3/18/2020",
+          185
+        ],
+        [
+          "3/4/2020",
+          184
+        ],
+        [
+          "3/6/2020",
+          182
+        ],
+        [
+          "3/12/2020",
+          180
+        ],
+        [
+          "3/20/2020",
+          180
+        ]
+      ]
+    },
+    "document_create_date": {
+      "index": 7,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 507,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "20200324",
+          229
+        ],
+        [
+          "20200325",
+          198
+        ],
+        [
+          "20200328",
+          196
+        ],
+        [
+          "20200401",
+          186
+        ],
+        [
+          "20200317",
+          186
+        ],
+        [
+          "20200320",
+          185
+        ],
+        [
+          "20200321",
+          184
+        ],
+        [
+          "20200323",
+          184
+        ],
+        [
+          "20200331",
+          182
+        ],
+        [
+          "20200326",
+          181
+        ]
+      ]
+    },
+    "document_create_date.1": {
+      "index": 8,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 506,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "20200324",
+          226
+        ],
+        [
+          "20200325",
+          218
+        ],
+        [
+          "20200401",
+          201
+        ],
+        [
+          "20200327",
+          198
+        ],
+        [
+          "20200323",
+          186
+        ],
+        [
+          "20200318",
+          185
+        ],
+        [
+          "20200304",
+          184
+        ],
+        [
+          "20200306",
+          182
+        ],
+        [
+          "20200312",
+          180
+        ],
+        [
+          "20200320",
+          180
+        ]
+      ]
+    },
+    "due_in_date": {
+      "index": 9,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 547,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "20200408",
+          257
+        ],
+        [
+          "20200409",
+          212
+        ],
+        [
+          "20200411",
+          208
+        ],
+        [
+          "20200424",
+          196
+        ],
+        [
+          "20200416",
+          191
+        ],
+        [
+          "20200324",
+          181
+        ],
+        [
+          "20200410",
+          173
+        ],
+        [
+          "20200327",
+          172
+        ],
+        [
+          "20200414",
+          172
+        ],
+        [
+          "20200407",
+          172
+        ]
+      ]
+    },
+    "invoice_currency": {
+      "index": 10,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 2,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "USD",
+          46081
+        ],
+        [
+          "CAD",
+          3919
+        ]
+      ]
+    },
+    "document type": {
+      "index": 11,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 2,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "RV",
+          49994
+        ],
+        [
+          "X2",
+          6
+        ]
+      ]
+    },
+    "posting_id": {
+      "index": 12,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 1,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "1",
+          50000
+        ]
+      ]
+    },
+    "area_business": {
+      "index": 13,
+      "total_rows": 50000,
+      "non_empty_count": 0,
+      "empty_count": 50000,
+      "whitespace_only_count": 0,
+      "missing_pct": 100.0,
+      "unique_non_empty": 0,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": []
+    },
+    "total_open_amount": {
+      "index": 14,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 44349,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "1897.5",
+          103
+        ],
+        [
+          "1898.2",
+          98
+        ],
+        [
+          "471.56",
+          97
+        ],
+        [
+          "943.12",
+          66
+        ],
+        [
+          "1328.25",
+          59
+        ],
+        [
+          "6532.6",
+          51
+        ],
+        [
+          "2373.96",
+          50
+        ],
+        [
+          "1898.9",
+          48
+        ],
+        [
+          "8041.59",
+          42
+        ],
+        [
+          "661.11",
+          42
+        ]
+      ]
+    },
+    "baseline_create_date": {
+      "index": 15,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 506,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "20200401",
+          278
+        ],
+        [
+          "20200316",
+          256
+        ],
+        [
+          "20200501",
+          225
+        ],
+        [
+          "20200325",
+          210
+        ],
+        [
+          "20190501",
+          209
+        ],
+        [
+          "20200416",
+          206
+        ],
+        [
+          "20200324",
+          198
+        ],
+        [
+          "20200327",
+          195
+        ],
+        [
+          "20191016",
+          194
+        ],
+        [
+          "20200318",
+          189
+        ]
+      ]
+    },
+    "cust_payment_terms": {
+      "index": 16,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 74,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "NAA8",
+          20118
+        ],
+        [
+          "NAH4",
+          13585
+        ],
+        [
+          "CA10",
+          3800
+        ],
+        [
+          "NAC6",
+          1743
+        ],
+        [
+          "NAM4",
+          1385
+        ],
+        [
+          "NAAX",
+          1208
+        ],
+        [
+          "NAD1",
+          927
+        ],
+        [
+          "NAU5",
+          912
+        ],
+        [
+          "NAGD",
+          906
+        ],
+        [
+          "NAG2",
+          808
+        ]
+      ]
+    },
+    "invoice_id": {
+      "index": 17,
+      "total_rows": 50000,
+      "non_empty_count": 49994,
+      "empty_count": 6,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.012,
+      "unique_non_empty": 48833,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "1930729999",
+          3
+        ],
+        [
+          "1929753971",
+          3
+        ],
+        [
+          "1930179111",
+          3
+        ],
+        [
+          "1930832972",
+          3
+        ],
+        [
+          "1929855939",
+          3
+        ],
+        [
+          "2960591384",
+          3
+        ],
+        [
+          "1930476498",
+          3
+        ],
+        [
+          "1930391917",
+          3
+        ],
+        [
+          "1929726434",
+          3
+        ],
+        [
+          "1930603611",
+          3
+        ]
+      ]
+    },
+    "isOpen": {
+      "index": 18,
+      "total_rows": 50000,
+      "non_empty_count": 50000,
+      "empty_count": 0,
+      "whitespace_only_count": 0,
+      "missing_pct": 0.0,
+      "unique_non_empty": 2,
+      "leading_or_trailing_ws_count": 0,
+      "top_10_values": [
+        [
+          "0",
+          40000
+        ],
+        [
+          "1",
+          10000
+        ]
+      ]
+    }
+  },
+  "duplicates_and_identifiers": {
+    "exact_duplicate_row_groups": 1147,
+    "exact_duplicate_extra_rows": 1161,
+    "exact_duplicate_total_rows_involved": 2308,
+    "exact_duplicate_groups_by_isOpen": {
+      "0": 833,
+      "1": 314
+    },
+    "exact_duplicate_examples": [
+      {
+        "count": 2,
+        "row": {
+          "business_code": "U001",
+          "cust_number": "200769623",
+          "name_customer": "WAL-MAR llc",
+          "clear_date": "4/8/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1929027308",
+          "posting_date": "3/27/2019",
+          "document_create_date": "20190325",
+          "document_create_date.1": "20190327",
+          "due_in_date": "20190411",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "71047.42",
+          "baseline_create_date": "20190327",
+          "cust_payment_terms": "NAH4",
+          "invoice_id": "1929027308",
+          "isOpen": "0"
+        }
+      },
+      {
+        "count": 2,
+        "row": {
+          "business_code": "U001",
+          "cust_number": "200761734",
+          "name_customer": "H E BUT in",
+          "clear_date": "8/7/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1929656725",
+          "posting_date": "7/24/2019",
+          "document_create_date": "20190724",
+          "document_create_date.1": "20190724",
+          "due_in_date": "20190808",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "78043.58",
+          "baseline_create_date": "20190724",
+          "cust_payment_terms": "NAA8",
+          "invoice_id": "1929656725",
+          "isOpen": "0"
+        }
+      },
+      {
+        "count": 2,
+        "row": {
+          "business_code": "U001",
+          "cust_number": "100033266",
+          "name_customer": "INTERN trust",
+          "clear_date": "12/24/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1930174350",
+          "posting_date": "11/25/2019",
+          "document_create_date": "20191120",
+          "document_create_date.1": "20191125",
+          "due_in_date": "20191210",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "17243.1",
+          "baseline_create_date": "20191125",
+          "cust_payment_terms": "NAA8",
+          "invoice_id": "1930174350",
+          "isOpen": "0"
+        }
+      },
+      {
+        "count": 2,
+        "row": {
+          "business_code": "U001",
+          "cust_number": "200794332",
+          "name_customer": "COST ",
+          "clear_date": "4/12/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1929050378",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190329",
+          "due_in_date": "20190413",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "32944.47",
+          "baseline_create_date": "20190329",
+          "cust_payment_terms": "NAAX",
+          "invoice_id": "1929050378",
+          "isOpen": "0"
+        }
+      },
+      {
+        "count": 2,
+        "row": {
+          "business_code": "U001",
+          "cust_number": "200769623",
+          "name_customer": "WAL-MAR co",
+          "clear_date": "2/19/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1928748491",
+          "posting_date": "2/6/2019",
+          "document_create_date": "20190206",
+          "document_create_date.1": "20190206",
+          "due_in_date": "20190221",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "316.8",
+          "baseline_create_date": "20190206",
+          "cust_payment_terms": "NAH4",
+          "invoice_id": "1928748491",
+          "isOpen": "0"
+        }
+      }
+    ],
+    "doc_id_unique": 48839,
+    "doc_id_duplicate_groups": 1147,
+    "doc_id_duplicate_extra_rows": 1161,
+    "doc_id_dup_groups_all_exact_row_clones": 1147,
+    "doc_id_dup_groups_with_column_differences": [],
+    "invoice_id_non_empty": 49994,
+    "invoice_id_unique": 48833,
+    "invoice_id_duplicate_groups": 1147,
+    "invoice_id_duplicate_extra_rows": 1161,
+    "doc_id_vs_invoice_id": {
+      "both_present_equal": 49994,
+      "both_present_unequal": 0,
+      "doc_present_inv_missing": 6,
+      "doc_missing_inv_present": 0,
+      "both_missing": 0,
+      "unequal_examples": [],
+      "inv_missing_examples": [
+        {
+          "line": 5097,
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  us",
+          "clear_date": "5/31/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000107",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190306",
+          "due_in_date": "20190316",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "1570.59",
+          "baseline_create_date": "20190306",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": 19452,
+          "business_code": "CA02",
+          "cust_number": "100054351",
+          "name_customer": "UNF corp",
+          "clear_date": "5/2/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000133",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190314",
+          "due_in_date": "20190324",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "5964",
+          "baseline_create_date": "20190314",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": 30324,
+          "business_code": "CA02",
+          "cust_number": "140104429",
+          "name_customer": "COSTCO systems",
+          "clear_date": "5/2/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000019",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190219",
+          "due_in_date": "20190301",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "5353.2",
+          "baseline_create_date": "20190219",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": 31011,
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  llc",
+          "clear_date": "5/6/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000104",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190208",
+          "due_in_date": "20190218",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "938.43",
+          "baseline_create_date": "20190208",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": 38445,
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  in",
+          "clear_date": "5/6/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000129",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190128",
+          "due_in_date": "20190207",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "12636",
+          "baseline_create_date": "20190128",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": 44502,
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  in",
+          "clear_date": "5/6/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000101",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190131",
+          "due_in_date": "20190210",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "216.8",
+          "baseline_create_date": "20190131",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        }
+      ]
+    },
+    "composite_key_same_amt_diff_doc_count": 217,
+    "composite_key_same_amt_diff_doc_examples": [
+      {
+        "key": [
+          "U001",
+          "200726979",
+          "4/16/2020",
+          "20200501",
+          "132.72"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1930788667",
+          "1930792954"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200353024",
+          "2/26/2019",
+          "20190311",
+          "49.44"
+        ],
+        "count": 3,
+        "doc_ids": [
+          "1928858925",
+          "1928858925",
+          "1928858920"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "10/2/2019",
+          "20191017",
+          "1898.2"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1929951273",
+          "1929945077"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "11/12/2019",
+          "20191127",
+          "1898.2"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1930144231",
+          "1930136450"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200779719",
+          "5/8/2019",
+          "20190523",
+          "14780.25"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1929277221",
+          "1929267667"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "3/24/2020",
+          "20200408",
+          "1898.9"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1930692953",
+          "1930691697"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "4/20/2019",
+          "20190505",
+          "1897.5"
+        ],
+        "count": 3,
+        "doc_ids": [
+          "1929169812",
+          "1929177557",
+          "1929173203"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "12/7/2019",
+          "20191222",
+          "683.91"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1930227370",
+          "1930229236"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "12/13/2019",
+          "20191228",
+          "1328.25"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1930268854",
+          "1930272983"
+        ]
+      },
+      {
+        "key": [
+          "U001",
+          "200769623",
+          "10/6/2019",
+          "20191021",
+          "1897.5"
+        ],
+        "count": 2,
+        "doc_ids": [
+          "1929975788",
+          "1929973818"
+        ]
+      }
+    ],
+    "same_biz_cust_post_due_diff_amt_groups": 6418
+  },
+  "customer_and_business_analysis": {
+    "business_codes": {
+      "U001": 45359,
+      "CA02": 3917,
+      "U013": 573,
+      "U002": 135,
+      "U007": 5,
+      "U005": 11
+    },
+    "business_code_to_currencies": {
+      "U001": {
+        "USD": 45359
+      },
+      "CA02": {
+        "CAD": 3917
+      },
+      "U013": {
+        "USD": 571,
+        "CAD": 2
+      },
+      "U002": {
+        "USD": 135
+      },
+      "U007": {
+        "USD": 5
+      },
+      "U005": {
+        "USD": 11
+      }
+    },
+    "document_types": {
+      "RV": 49994,
+      "X2": 6
+    },
+    "isOpen_counts": {
+      "0": 40000,
+      "1": 10000
+    },
+    "buisness_year_counts": {
+      "2020": 15285,
+      "2019": 34715
+    },
+    "cust_number_raw_unique": 1099,
+    "cust_number_norm_unique": 1099,
+    "cust_number_format_patterns": {
+      "digits_no_leading_zero_len9": 48579,
+      "alphanum_prefix_CCCA": 492,
+      "alphanum_prefix_CCU": 786,
+      "alphanum_prefix_CC": 143
+    },
+    "leading_zero_collisions_count": 0,
+    "leading_zero_collisions_examples": {},
+    "customers_with_multiple_names_count": 770,
+    "customers_with_multiple_names_examples": {
+      "200769623": [
+        "WAL-MAR ",
+        "WAL-MAR associates",
+        "WAL-MAR co",
+        "WAL-MAR corp",
+        "WAL-MAR corporation",
+        "WAL-MAR foundation",
+        "WAL-MAR in",
+        "WAL-MAR llc",
+        "WAL-MAR systems",
+        "WAL-MAR trust",
+        "WAL-MAR us"
+      ],
+      "200980828": [
+        "BEN E ",
+        "BEN E associates",
+        "BEN E co",
+        "BEN E corp",
+        "BEN E corporation",
+        "BEN E foundation",
+        "BEN E in",
+        "BEN E llc",
+        "BEN E systems",
+        "BEN E trust",
+        "BEN E us"
+      ],
+      "200792734": [
+        "MDV/ ",
+        "MDV/ associates",
+        "MDV/ co",
+        "MDV/ corp",
+        "MDV/ corporation",
+        "MDV/ foundation",
+        "MDV/ in",
+        "MDV/ llc",
+        "MDV/ systems",
+        "MDV/ trust",
+        "MDV/ us"
+      ],
+      "140105686": [
+        "SYSC ",
+        "SYSC associates",
+        "SYSC co",
+        "SYSC corp",
+        "SYSC corporation",
+        "SYSC foundation",
+        "SYSC in",
+        "SYSC llc",
+        "SYSC systems",
+        "SYSC trust",
+        "SYSC us"
+      ],
+      "140106181": [
+        "THE  ",
+        "THE  associates",
+        "THE  co",
+        "THE  corp",
+        "THE  corporation",
+        "THE  foundation",
+        "THE  in",
+        "THE  llc",
+        "THE  systems",
+        "THE  trust",
+        "THE  us"
+      ],
+      "200744019": [
+        "TARG ",
+        "TARG associates",
+        "TARG co",
+        "TARG corp",
+        "TARG corporation",
+        "TARG foundation",
+        "TARG in",
+        "TARG llc",
+        "TARG systems",
+        "TARG trust",
+        "TARG us"
+      ],
+      "200762301": [
+        "C&S WH ",
+        "C&S WH associates",
+        "C&S WH co",
+        "C&S WH corp",
+        "C&S WH corporation",
+        "C&S WH foundation",
+        "C&S WH in",
+        "C&S WH llc",
+        "C&S WH systems",
+        "C&S WH trust",
+        "C&S WH us"
+      ],
+      "200418007": [
+        "AM ",
+        "AM associates",
+        "AM co",
+        "AM corp",
+        "AM corporation",
+        "AM foundation",
+        "AM in",
+        "AM llc",
+        "AM systems",
+        "AM trust",
+        "AM us"
+      ],
+      "200743129": [
+        "BROOKS ",
+        "BROOKS associates",
+        "BROOKS co",
+        "BROOKS corp",
+        "BROOKS foundation",
+        "BROOKS in",
+        "BROOKS llc",
+        "BROOKS systems",
+        "BROOKS trust",
+        "BROOKS us"
+      ],
+      "200186937": [
+        "SYSC ",
+        "SYSC associates",
+        "SYSC co",
+        "SYSC corporation",
+        "SYSC foundation",
+        "SYSC in",
+        "SYSC llc",
+        "SYSC systems",
+        "SYSC trust",
+        "SYSC us"
+      ]
+    },
+    "customers_with_multiple_business_codes_count": 1,
+    "customers_with_multiple_business_codes_examples": {
+      "CCU013": [
+        "CA02",
+        "U001"
+      ]
+    },
+    "records_per_norm_customer": {
+      "count": 1099,
+      "sum": 50000.0,
+      "mean": 45.4959,
+      "std_sample": 391.5636,
+      "std_pop": 391.3854,
+      "min": 1.0,
+      "max": 12268.0,
+      "quantiles": {
+        "p0": 1.0,
+        "p1": 1.0,
+        "p5": 1.0,
+        "p10": 1.0,
+        "p25": 1.0,
+        "p50": 4.0,
+        "p75": 13.0,
+        "p90": 67.4,
+        "p95": 144.0,
+        "p99": 557.86,
+        "p99.9": 1989.996,
+        "p100": 12268.0
+      },
+      "zero_count": 0,
+      "negative_count": 0
+    },
+    "top_15_customers": [
+      {
+        "cust_number_norm": "200769623",
+        "raw_variants": [
+          "200769623"
+        ],
+        "record_count": 12268,
+        "name_count": 11,
+        "sample_names": [
+          "WAL-MAR ",
+          "WAL-MAR associates",
+          "WAL-MAR co",
+          "WAL-MAR corp",
+          "WAL-MAR corporation"
+        ],
+        "mean_amount": 22474.52,
+        "median_amount": 15227.74
+      },
+      {
+        "cust_number_norm": "200726979",
+        "raw_variants": [
+          "200726979"
+        ],
+        "record_count": 2029,
+        "name_count": 11,
+        "sample_names": [
+          "BJ'S  ",
+          "BJ'S  associates",
+          "BJ'S  co",
+          "BJ'S  corp",
+          "BJ'S  corporation"
+        ],
+        "mean_amount": 3674.6,
+        "median_amount": 355.57
+      },
+      {
+        "cust_number_norm": "200762301",
+        "raw_variants": [
+          "200762301"
+        ],
+        "record_count": 1631,
+        "name_count": 11,
+        "sample_names": [
+          "C&S WH ",
+          "C&S WH associates",
+          "C&S WH co",
+          "C&S WH corp",
+          "C&S WH corporation"
+        ],
+        "mean_amount": 48385.25,
+        "median_amount": 26125.73
+      },
+      {
+        "cust_number_norm": "200759878",
+        "raw_variants": [
+          "200759878"
+        ],
+        "record_count": 1484,
+        "name_count": 11,
+        "sample_names": [
+          "SA ",
+          "SA associates",
+          "SA co",
+          "SA corp",
+          "SA corporation"
+        ],
+        "mean_amount": 33878.84,
+        "median_amount": 25645.91
+      },
+      {
+        "cust_number_norm": "200794332",
+        "raw_variants": [
+          "200794332"
+        ],
+        "record_count": 1255,
+        "name_count": 11,
+        "sample_names": [
+          "COST ",
+          "COST associates",
+          "COST co",
+          "COST corp",
+          "COST corporation"
+        ],
+        "mean_amount": 24584.71,
+        "median_amount": 16549.84
+      },
+      {
+        "cust_number_norm": "200744019",
+        "raw_variants": [
+          "200744019"
+        ],
+        "record_count": 1167,
+        "name_count": 11,
+        "sample_names": [
+          "TARG ",
+          "TARG associates",
+          "TARG co",
+          "TARG corp",
+          "TARG corporation"
+        ],
+        "mean_amount": 24222.43,
+        "median_amount": 13276.01
+      },
+      {
+        "cust_number_norm": "200772670",
+        "raw_variants": [
+          "200772670"
+        ],
+        "record_count": 950,
+        "name_count": 11,
+        "sample_names": [
+          "ASSOCIAT ",
+          "ASSOCIAT associates",
+          "ASSOCIAT co",
+          "ASSOCIAT corp",
+          "ASSOCIAT corporation"
+        ],
+        "mean_amount": 43349.54,
+        "median_amount": 28003.97
+      },
+      {
+        "cust_number_norm": "200705742",
+        "raw_variants": [
+          "200705742"
+        ],
+        "record_count": 828,
+        "name_count": 11,
+        "sample_names": [
+          "DOT ",
+          "DOT associates",
+          "DOT co",
+          "DOT corp",
+          "DOT corporation"
+        ],
+        "mean_amount": 25305.07,
+        "median_amount": 14295.44
+      },
+      {
+        "cust_number_norm": "200707822",
+        "raw_variants": [
+          "200707822"
+        ],
+        "record_count": 725,
+        "name_count": 11,
+        "sample_names": [
+          "PUBLI ",
+          "PUBLI associates",
+          "PUBLI co",
+          "PUBLI corp",
+          "PUBLI corporation"
+        ],
+        "mean_amount": 73024.59,
+        "median_amount": 73215.5
+      },
+      {
+        "cust_number_norm": "CCU013",
+        "raw_variants": [
+          "CCU013"
+        ],
+        "record_count": 609,
+        "name_count": 11,
+        "sample_names": [
+          "KRAFT F ",
+          "KRAFT F associates",
+          "KRAFT F co",
+          "KRAFT F corp",
+          "KRAFT F corporation"
+        ],
+        "mean_amount": 15107.08,
+        "median_amount": 9970.11
+      },
+      {
+        "cust_number_norm": "200418007",
+        "raw_variants": [
+          "200418007"
+        ],
+        "record_count": 600,
+        "name_count": 11,
+        "sample_names": [
+          "AM ",
+          "AM associates",
+          "AM co",
+          "AM corp",
+          "AM corporation"
+        ],
+        "mean_amount": 17206.42,
+        "median_amount": 4749.0
+      },
+      {
+        "cust_number_norm": "140104409",
+        "raw_variants": [
+          "140104409"
+        ],
+        "record_count": 557,
+        "name_count": 11,
+        "sample_names": [
+          "LOB ",
+          "LOB associates",
+          "LOB co",
+          "LOB corp",
+          "LOB corporation"
+        ],
+        "mean_amount": 105264.9,
+        "median_amount": 87262.92
+      },
+      {
+        "cust_number_norm": "140106408",
+        "raw_variants": [
+          "140106408"
+        ],
+        "record_count": 538,
+        "name_count": 11,
+        "sample_names": [
+          "WAL-M ",
+          "WAL-M associates",
+          "WAL-M co",
+          "WAL-M corp",
+          "WAL-M corporation"
+        ],
+        "mean_amount": 49597.19,
+        "median_amount": 34974.4
+      },
+      {
+        "cust_number_norm": "200780383",
+        "raw_variants": [
+          "200780383"
+        ],
+        "record_count": 505,
+        "name_count": 11,
+        "sample_names": [
+          "MEIJ ",
+          "MEIJ associates",
+          "MEIJ co",
+          "MEIJ corp",
+          "MEIJ corporation"
+        ],
+        "mean_amount": 58179.16,
+        "median_amount": 48552.99
+      },
+      {
+        "cust_number_norm": "CCCA02",
+        "raw_variants": [
+          "CCCA02"
+        ],
+        "record_count": 492,
+        "name_count": 11,
+        "sample_names": [
+          "KRAFT  ",
+          "KRAFT  associates",
+          "KRAFT  co",
+          "KRAFT  corp",
+          "KRAFT  corporation"
+        ],
+        "mean_amount": 21814.79,
+        "median_amount": 15608.58
+      }
+    ],
+    "top_20_payment_terms_vs_due_minus_baseline": {
+      "NAA8": {
+        "total": 20118,
+        "top_days_diff": [
+          [
+            15,
+            20118
+          ]
+        ]
+      },
+      "NAH4": {
+        "total": 13585,
+        "top_days_diff": [
+          [
+            15,
+            13585
+          ]
+        ]
+      },
+      "CA10": {
+        "total": 3800,
+        "top_days_diff": [
+          [
+            10,
+            3800
+          ]
+        ]
+      },
+      "NAC6": {
+        "total": 1743,
+        "top_days_diff": [
+          [
+            15,
+            1743
+          ]
+        ]
+      },
+      "NAM4": {
+        "total": 1385,
+        "top_days_diff": [
+          [
+            23,
+            1385
+          ]
+        ]
+      },
+      "NAAX": {
+        "total": 1208,
+        "top_days_diff": [
+          [
+            15,
+            1208
+          ]
+        ]
+      },
+      "NAD1": {
+        "total": 927,
+        "top_days_diff": [
+          [
+            20,
+            927
+          ]
+        ]
+      },
+      "NAU5": {
+        "total": 912,
+        "top_days_diff": [
+          [
+            15,
+            912
+          ]
+        ]
+      },
+      "NAGD": {
+        "total": 906,
+        "top_days_diff": [
+          [
+            65,
+            906
+          ]
+        ]
+      },
+      "NAG2": {
+        "total": 808,
+        "top_days_diff": [
+          [
+            35,
+            808
+          ]
+        ]
+      },
+      "NA32": {
+        "total": 690,
+        "top_days_diff": [
+          [
+            32,
+            690
+          ]
+        ]
+      },
+      "NAX2": {
+        "total": 620,
+        "top_days_diff": [
+          [
+            0,
+            610
+          ],
+          [
+            15,
+            10
+          ]
+        ]
+      },
+      "NAM2": {
+        "total": 600,
+        "top_days_diff": [
+          [
+            10,
+            600
+          ]
+        ]
+      },
+      "NA10": {
+        "total": 434,
+        "top_days_diff": [
+          [
+            10,
+            434
+          ]
+        ]
+      },
+      "NAD5": {
+        "total": 318,
+        "top_days_diff": [
+          [
+            30,
+            318
+          ]
+        ]
+      },
+      "NAVE": {
+        "total": 260,
+        "top_days_diff": [
+          [
+            30,
+            260
+          ]
+        ]
+      },
+      "NAM1": {
+        "total": 257,
+        "top_days_diff": [
+          [
+            7,
+            257
+          ]
+        ]
+      },
+      "NAVF": {
+        "total": 217,
+        "top_days_diff": [
+          [
+            45,
+            217
+          ]
+        ]
+      },
+      "NAAW": {
+        "total": 192,
+        "top_days_diff": [
+          [
+            34,
+            192
+          ]
+        ]
+      },
+      "NAWU": {
+        "total": 117,
+        "top_days_diff": [
+          [
+            40,
+            117
+          ]
+        ]
+      }
+    }
+  },
+  "date_profiles": {
+    "posting_date": {
+      "raw_formats": {
+        "M/D/YYYY_or_D/M/YYYY": 50000
+      },
+      "slash_part1_gt_12": 0,
+      "slash_part2_gt_12": 29639,
+      "time_parts": {},
+      "parse_errors": {},
+      "valid_count": 50000,
+      "min_date": "2018-12-30",
+      "max_date": "2020-05-22",
+      "open_min_date": "2020-02-27",
+      "open_max_date": "2020-05-22",
+      "closed_min_date": "2018-12-30",
+      "closed_max_date": "2020-02-27",
+      "year_month_distribution": {
+        "2018-12": 132,
+        "2019-01": 2703,
+        "2019-02": 2750,
+        "2019-03": 3237,
+        "2019-04": 3168,
+        "2019-05": 3107,
+        "2019-06": 3021,
+        "2019-07": 3002,
+        "2019-08": 3127,
+        "2019-09": 2957,
+        "2019-10": 3117,
+        "2019-11": 2789,
+        "2019-12": 1795,
+        "2020-01": 2691,
+        "2020-02": 2762,
+        "2020-03": 4838,
+        "2020-04": 3712,
+        "2020-05": 1092
+      }
+    },
+    "document_create_date": {
+      "raw_formats": {
+        "YYYYMMDD": 50000
+      },
+      "slash_part1_gt_12": 0,
+      "slash_part2_gt_12": 0,
+      "time_parts": {},
+      "parse_errors": {},
+      "valid_count": 50000,
+      "min_date": "2018-12-26",
+      "max_date": "2020-05-22",
+      "open_min_date": "2020-02-17",
+      "open_max_date": "2020-05-22",
+      "closed_min_date": "2018-12-26",
+      "closed_max_date": "2020-03-02",
+      "year_month_distribution": {
+        "2018-12": 193,
+        "2019-01": 2707,
+        "2019-02": 2752,
+        "2019-03": 3252,
+        "2019-04": 3189,
+        "2019-05": 3030,
+        "2019-06": 3043,
+        "2019-07": 3021,
+        "2019-08": 3123,
+        "2019-09": 2972,
+        "2019-10": 3101,
+        "2019-11": 2792,
+        "2019-12": 1789,
+        "2020-01": 2664,
+        "2020-02": 2832,
+        "2020-03": 4859,
+        "2020-04": 3666,
+        "2020-05": 1015
+      }
+    },
+    "document_create_date.1": {
+      "raw_formats": {
+        "YYYYMMDD": 50000
+      },
+      "slash_part1_gt_12": 0,
+      "slash_part2_gt_12": 0,
+      "time_parts": {},
+      "parse_errors": {},
+      "valid_count": 50000,
+      "min_date": "2018-12-30",
+      "max_date": "2020-05-22",
+      "open_min_date": "2020-02-27",
+      "open_max_date": "2020-05-22",
+      "closed_min_date": "2018-12-30",
+      "closed_max_date": "2020-02-27",
+      "year_month_distribution": {
+        "2018-12": 132,
+        "2019-01": 2705,
+        "2019-02": 2752,
+        "2019-03": 3233,
+        "2019-04": 3168,
+        "2019-05": 3107,
+        "2019-06": 3021,
+        "2019-07": 3002,
+        "2019-08": 3127,
+        "2019-09": 2957,
+        "2019-10": 3117,
+        "2019-11": 2789,
+        "2019-12": 1795,
+        "2020-01": 2691,
+        "2020-02": 2762,
+        "2020-03": 4838,
+        "2020-04": 3712,
+        "2020-05": 1092
+      }
+    },
+    "due_in_date": {
+      "raw_formats": {
+        "YYYYMMDD": 50000
+      },
+      "slash_part1_gt_12": 0,
+      "slash_part2_gt_12": 0,
+      "time_parts": {},
+      "parse_errors": {},
+      "valid_count": 50000,
+      "min_date": "2018-12-24",
+      "max_date": "2020-07-10",
+      "open_min_date": "2020-02-27",
+      "open_max_date": "2020-07-10",
+      "closed_min_date": "2018-12-24",
+      "closed_max_date": "2020-06-07",
+      "year_month_distribution": {
+        "2018-12": 4,
+        "2019-01": 1326,
+        "2019-02": 2606,
+        "2019-03": 3060,
+        "2019-04": 3088,
+        "2019-05": 3291,
+        "2019-06": 2999,
+        "2019-07": 3027,
+        "2019-08": 3035,
+        "2019-09": 2927,
+        "2019-10": 3150,
+        "2019-11": 3150,
+        "2019-12": 2882,
+        "2020-01": 1636,
+        "2020-02": 2511,
+        "2020-03": 3591,
+        "2020-04": 4685,
+        "2020-05": 2927,
+        "2020-06": 97,
+        "2020-07": 8
+      }
+    },
+    "clear_date": {
+      "raw_formats": {
+        "M/D/YYYY H:MM": 40000,
+        "<EMPTY>": 10000
+      },
+      "slash_part1_gt_12": 0,
+      "slash_part2_gt_12": 24385,
+      "time_parts": {
+        "0:00": 40000
+      },
+      "parse_errors": {},
+      "valid_count": 40000,
+      "min_date": "2019-01-03",
+      "max_date": "2020-05-22",
+      "open_min_date": null,
+      "open_max_date": null,
+      "closed_min_date": "2019-01-03",
+      "closed_max_date": "2020-05-22",
+      "year_month_distribution": {
+        "2019-01": 1338,
+        "2019-02": 2477,
+        "2019-03": 2960,
+        "2019-04": 3190,
+        "2019-05": 3396,
+        "2019-06": 2803,
+        "2019-07": 3087,
+        "2019-08": 3103,
+        "2019-09": 2920,
+        "2019-10": 3144,
+        "2019-11": 3118,
+        "2019-12": 3179,
+        "2020-01": 1493,
+        "2020-02": 2424,
+        "2020-03": 1223,
+        "2020-04": 124,
+        "2020-05": 21
+      }
+    },
+    "baseline_create_date": {
+      "raw_formats": {
+        "YYYYMMDD": 50000
+      },
+      "slash_part1_gt_12": 0,
+      "slash_part2_gt_12": 0,
+      "time_parts": {},
+      "parse_errors": {},
+      "valid_count": 50000,
+      "min_date": "2018-12-14",
+      "max_date": "2020-05-22",
+      "open_min_date": "2020-02-27",
+      "open_max_date": "2020-05-22",
+      "closed_min_date": "2018-12-14",
+      "closed_max_date": "2020-03-06",
+      "year_month_distribution": {
+        "2018-12": 132,
+        "2019-01": 2684,
+        "2019-02": 2750,
+        "2019-03": 3232,
+        "2019-04": 3151,
+        "2019-05": 3129,
+        "2019-06": 3017,
+        "2019-07": 2993,
+        "2019-08": 3130,
+        "2019-09": 2946,
+        "2019-10": 3128,
+        "2019-11": 2789,
+        "2019-12": 1816,
+        "2020-01": 2682,
+        "2020-02": 2756,
+        "2020-03": 4831,
+        "2020-04": 3724,
+        "2020-05": 1110
+      }
+    }
+  },
+  "document_create_date_comparison": {
+    "raw_string_equal_count": 21232,
+    "raw_string_diff_count": 28768,
+    "raw_string_diff_pct": 57.536,
+    "null_mismatch_count": 0,
+    "parsed_date_diff_days_distribution": {
+      "-60": 1,
+      "-57": 1,
+      "-49": 1,
+      "-38": 1,
+      "-25": 1,
+      "-23": 1,
+      "-22": 1,
+      "-21": 2,
+      "-19": 4,
+      "-18": 1,
+      "-17": 2,
+      "-16": 1,
+      "-15": 3,
+      "-14": 2,
+      "-13": 1,
+      "-12": 2,
+      "-11": 7,
+      "-10": 13,
+      "-9": 13,
+      "-8": 9,
+      "-7": 21,
+      "-6": 35,
+      "-5": 50,
+      "-4": 56,
+      "-3": 124,
+      "-2": 209,
+      "-1": 3050,
+      "0": 21232,
+      "1": 14427,
+      "2": 6516,
+      "3": 1593,
+      "4": 1144,
+      "5": 599,
+      "6": 435,
+      "7": 252,
+      "8": 100,
+      "9": 42,
+      "10": 17,
+      "11": 16,
+      "12": 9,
+      "13": 2,
+      "14": 3,
+      "23": 1
+    },
+    "diff_rate_by_business_code": {
+      "CA02": {
+        "total": 3917,
+        "diff_count": 202,
+        "diff_pct": 5.157
+      },
+      "U001": {
+        "total": 45359,
+        "diff_count": 28007,
+        "diff_pct": 61.7452
+      },
+      "U002": {
+        "total": 135,
+        "diff_count": 120,
+        "diff_pct": 88.8889
+      },
+      "U005": {
+        "total": 11,
+        "diff_count": 10,
+        "diff_pct": 90.9091
+      },
+      "U007": {
+        "total": 5,
+        "diff_count": 0,
+        "diff_pct": 0.0
+      },
+      "U013": {
+        "total": 573,
+        "diff_count": 429,
+        "diff_pct": 74.8691
+      }
+    },
+    "diff_rate_by_document_type": {
+      "RV": {
+        "total": 49994,
+        "diff_count": 28762,
+        "diff_pct": 57.5309
+      },
+      "X2": {
+        "total": 6,
+        "diff_count": 6,
+        "diff_pct": 100.0
+      }
+    },
+    "diff_rate_by_isOpen": {
+      "0": {
+        "total": 40000,
+        "diff_count": 22918,
+        "diff_pct": 57.295
+      },
+      "1": {
+        "total": 10000,
+        "diff_count": 5850,
+        "diff_pct": 58.5
+      }
+    },
+    "equality_with_posting_date": {
+      "dcd0_eq_post": 6,
+      "dcd1_eq_post": 28762,
+      "both_eq_post": 21232,
+      "neither_eq_post": 0
+    },
+    "sample_diffs": [
+      {
+        "line": 2,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "1/26/2020",
+        "document_create_date": "20200125",
+        "document_create_date.1": "20200126",
+        "baseline_create_date": "20200126",
+        "isOpen": "0"
+      },
+      {
+        "line": 8,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "11/1/2019",
+        "document_create_date": "20191031",
+        "document_create_date.1": "20191101",
+        "baseline_create_date": "20191101",
+        "isOpen": "0"
+      },
+      {
+        "line": 9,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "3/19/2020",
+        "document_create_date": "20200318",
+        "document_create_date.1": "20200319",
+        "baseline_create_date": "20200319",
+        "isOpen": "1"
+      },
+      {
+        "line": 10,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "6/7/2019",
+        "document_create_date": "20190605",
+        "document_create_date.1": "20190607",
+        "baseline_create_date": "20190607",
+        "isOpen": "0"
+      },
+      {
+        "line": 11,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "2/20/2019",
+        "document_create_date": "20190219",
+        "document_create_date.1": "20190220",
+        "baseline_create_date": "20190220",
+        "isOpen": "0"
+      },
+      {
+        "line": 12,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "3/11/2020",
+        "document_create_date": "20200306",
+        "document_create_date.1": "20200311",
+        "baseline_create_date": "20200311",
+        "isOpen": "1"
+      },
+      {
+        "line": 20,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "11/15/2019",
+        "document_create_date": "20191114",
+        "document_create_date.1": "20191115",
+        "baseline_create_date": "20191115",
+        "isOpen": "0"
+      },
+      {
+        "line": 22,
+        "business_code": "U013",
+        "document_type": "RV",
+        "posting_date": "1/11/2020",
+        "document_create_date": "20200107",
+        "document_create_date.1": "20200111",
+        "baseline_create_date": "20200111",
+        "isOpen": "0"
+      },
+      {
+        "line": 23,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "8/21/2019",
+        "document_create_date": "20190822",
+        "document_create_date.1": "20190821",
+        "baseline_create_date": "20190821",
+        "isOpen": "0"
+      },
+      {
+        "line": 24,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "3/21/2020",
+        "document_create_date": "20200320",
+        "document_create_date.1": "20200321",
+        "baseline_create_date": "20200321",
+        "isOpen": "1"
+      },
+      {
+        "line": 26,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "1/24/2020",
+        "document_create_date": "20200123",
+        "document_create_date.1": "20200124",
+        "baseline_create_date": "20200124",
+        "isOpen": "0"
+      },
+      {
+        "line": 33,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "9/22/2019",
+        "document_create_date": "20190921",
+        "document_create_date.1": "20190922",
+        "baseline_create_date": "20190922",
+        "isOpen": "0"
+      },
+      {
+        "line": 34,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "9/10/2019",
+        "document_create_date": "20190909",
+        "document_create_date.1": "20190910",
+        "baseline_create_date": "20190910",
+        "isOpen": "0"
+      },
+      {
+        "line": 35,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "6/15/2019",
+        "document_create_date": "20190625",
+        "document_create_date.1": "20190615",
+        "baseline_create_date": "20190615",
+        "isOpen": "0"
+      },
+      {
+        "line": 36,
+        "business_code": "U001",
+        "document_type": "RV",
+        "posting_date": "7/5/2019",
+        "document_create_date": "20190701",
+        "document_create_date.1": "20190705",
+        "baseline_create_date": "20190705",
+        "isOpen": "0"
+      }
+    ]
+  },
+  "status_matrix": {
+    "isOpen=0|clear_present|RV": {
+      "count": 39994,
+      "examples": [
+        {
+          "line": "2",
+          "business_code": "U001",
+          "cust_number": "200769623",
+          "name_customer": "WAL-MAR corp",
+          "clear_date": "2/11/2020 0:00",
+          "buisness_year": "2020",
+          "doc_id": "1930438491",
+          "posting_date": "1/26/2020",
+          "document_create_date": "20200125",
+          "document_create_date.1": "20200126",
+          "due_in_date": "20200210",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "54273.28",
+          "baseline_create_date": "20200126",
+          "cust_payment_terms": "NAH4",
+          "invoice_id": "1930438491",
+          "isOpen": "0"
+        },
+        {
+          "line": "3",
+          "business_code": "U001",
+          "cust_number": "200980828",
+          "name_customer": "BEN E ",
+          "clear_date": "8/8/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1929646410",
+          "posting_date": "7/22/2019",
+          "document_create_date": "20190722",
+          "document_create_date.1": "20190722",
+          "due_in_date": "20190811",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "79656.6",
+          "baseline_create_date": "20190722",
+          "cust_payment_terms": "NAD1",
+          "invoice_id": "1929646410",
+          "isOpen": "0"
+        },
+        {
+          "line": "4",
+          "business_code": "U001",
+          "cust_number": "200792734",
+          "name_customer": "MDV/ trust",
+          "clear_date": "12/30/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1929873765",
+          "posting_date": "9/14/2019",
+          "document_create_date": "20190914",
+          "document_create_date.1": "20190914",
+          "due_in_date": "20190929",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "2253.86",
+          "baseline_create_date": "20190914",
+          "cust_payment_terms": "NAA8",
+          "invoice_id": "1929873765",
+          "isOpen": "0"
+        },
+        {
+          "line": "6",
+          "business_code": "U001",
+          "cust_number": "200769623",
+          "name_customer": "WAL-MAR foundation",
+          "clear_date": "11/25/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "1930147974",
+          "posting_date": "11/13/2019",
+          "document_create_date": "20191113",
+          "document_create_date.1": "20191113",
+          "due_in_date": "20191128",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "33133.29",
+          "baseline_create_date": "20191113",
+          "cust_payment_terms": "NAH4",
+          "invoice_id": "1930147974",
+          "isOpen": "0"
+        },
+        {
+          "line": "7",
+          "business_code": "CA02",
+          "cust_number": "140106181",
+          "name_customer": "THE  corporation",
+          "clear_date": "12/4/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "2960581231",
+          "posting_date": "9/20/2019",
+          "document_create_date": "20190920",
+          "document_create_date.1": "20190920",
+          "due_in_date": "20191004",
+          "invoice_currency": "CAD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "22225.84",
+          "baseline_create_date": "20190924",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "2960581231",
+          "isOpen": "0"
+        }
+      ]
+    },
+    "isOpen=0|clear_present|X2": {
+      "count": 6,
+      "examples": [
+        {
+          "line": "5097",
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  us",
+          "clear_date": "5/31/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000107",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190306",
+          "due_in_date": "20190316",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "1570.59",
+          "baseline_create_date": "20190306",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": "19452",
+          "business_code": "CA02",
+          "cust_number": "100054351",
+          "name_customer": "UNF corp",
+          "clear_date": "5/2/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000133",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190314",
+          "due_in_date": "20190324",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "5964",
+          "baseline_create_date": "20190314",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": "30324",
+          "business_code": "CA02",
+          "cust_number": "140104429",
+          "name_customer": "COSTCO systems",
+          "clear_date": "5/2/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000019",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190219",
+          "due_in_date": "20190301",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "5353.2",
+          "baseline_create_date": "20190219",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": "31011",
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  llc",
+          "clear_date": "5/6/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000104",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190208",
+          "due_in_date": "20190218",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "938.43",
+          "baseline_create_date": "20190208",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        },
+        {
+          "line": "38445",
+          "business_code": "CA02",
+          "cust_number": "140106054",
+          "name_customer": "TREE  in",
+          "clear_date": "5/6/2019 0:00",
+          "buisness_year": "2019",
+          "doc_id": "9500000129",
+          "posting_date": "3/29/2019",
+          "document_create_date": "20190329",
+          "document_create_date.1": "20190128",
+          "due_in_date": "20190207",
+          "invoice_currency": "CAD",
+          "document type": "X2",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "12636",
+          "baseline_create_date": "20190128",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "",
+          "isOpen": "0"
+        }
+      ]
+    },
+    "isOpen=1|clear_missing|RV": {
+      "count": 10000,
+      "examples": [
+        {
+          "line": "5",
+          "business_code": "CA02",
+          "cust_number": "140105686",
+          "name_customer": "SYSC llc",
+          "clear_date": "",
+          "buisness_year": "2020",
+          "doc_id": "2960623488",
+          "posting_date": "3/30/2020",
+          "document_create_date": "20200330",
+          "document_create_date.1": "20200330",
+          "due_in_date": "20200410",
+          "invoice_currency": "CAD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "3299.7",
+          "baseline_create_date": "20200331",
+          "cust_payment_terms": "CA10",
+          "invoice_id": "2960623488",
+          "isOpen": "1"
+        },
+        {
+          "line": "9",
+          "business_code": "U001",
+          "cust_number": "200744019",
+          "name_customer": "TARG us",
+          "clear_date": "",
+          "buisness_year": "2020",
+          "doc_id": "1930659387",
+          "posting_date": "3/19/2020",
+          "document_create_date": "20200318",
+          "document_create_date.1": "20200319",
+          "due_in_date": "20200403",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "11173.02",
+          "baseline_create_date": "20200319",
+          "cust_payment_terms": "NAA8",
+          "invoice_id": "1930659387",
+          "isOpen": "1"
+        },
+        {
+          "line": "12",
+          "business_code": "U001",
+          "cust_number": "200418007",
+          "name_customer": "AM ",
+          "clear_date": "",
+          "buisness_year": "2020",
+          "doc_id": "1930610806",
+          "posting_date": "3/11/2020",
+          "document_create_date": "20200306",
+          "document_create_date.1": "20200311",
+          "due_in_date": "20200326",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "3525.59",
+          "baseline_create_date": "20200311",
+          "cust_payment_terms": "NAA8",
+          "invoice_id": "1930610806",
+          "isOpen": "1"
+        },
+        {
+          "line": "16",
+          "business_code": "U001",
+          "cust_number": "200739534",
+          "name_customer": "OK systems",
+          "clear_date": "",
+          "buisness_year": "2020",
+          "doc_id": "1930788296",
+          "posting_date": "4/15/2020",
+          "document_create_date": "20200415",
+          "document_create_date.1": "20200415",
+          "due_in_date": "20200430",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "121105.65",
+          "baseline_create_date": "20200415",
+          "cust_payment_terms": "NAA8",
+          "invoice_id": "1930788296",
+          "isOpen": "1"
+        },
+        {
+          "line": "17",
+          "business_code": "U001",
+          "cust_number": "200353024",
+          "name_customer": "DECA corporation",
+          "clear_date": "",
+          "buisness_year": "2020",
+          "doc_id": "1930817482",
+          "posting_date": "4/23/2020",
+          "document_create_date": "20200423",
+          "document_create_date.1": "20200423",
+          "due_in_date": "20200426",
+          "invoice_currency": "USD",
+          "document type": "RV",
+          "posting_id": "1",
+          "area_business": "",
+          "total_open_amount": "3726.06",
+          "baseline_create_date": "20200416",
+          "cust_payment_terms": "NAM2",
+          "invoice_id": "1930817482",
+          "isOpen": "1"
+        }
+      ]
+    }
+  },
+  "total_open_amount_analysis": {
+    "invalid_count": 0,
+    "decimal_places_distribution": {
+      "0": 1455,
+      "1": 6080,
+      "2": 42465
+    },
+    "overall": {
+      "count": 50000,
+      "sum": 1616851082.56,
+      "mean": 32337.0217,
+      "std_sample": 39205.9752,
+      "std_pop": 39205.5832,
+      "min": 0.72,
+      "max": 668593.36,
+      "quantiles": {
+        "p0": 0.72,
+        "p1": 70.7984,
+        "p5": 343.5735,
+        "p10": 864.899,
+        "p25": 4928.3125,
+        "p50": 17609.01,
+        "p75": 47133.635,
+        "p90": 82569.447,
+        "p95": 110843.7175,
+        "p99": 163871.7244,
+        "p99.9": 304545.0788,
+        "p100": 668593.36
+      },
+      "zero_count": 0,
+      "negative_count": 0
+    },
+    "by_isOpen": {
+      "0": {
+        "count": 40000,
+        "sum": 1282601395.74,
+        "mean": 32065.0349,
+        "std_sample": 39531.0912,
+        "std_pop": 39530.5971,
+        "min": 0.79,
+        "max": 668593.36,
+        "quantiles": {
+          "p0": 0.79,
+          "p1": 70.6292,
+          "p5": 333.3035,
+          "p10": 816.6,
+          "p25": 4702.5325,
+          "p50": 17283.5,
+          "p75": 46543.025,
+          "p90": 81762.624,
+          "p95": 110905.163,
+          "p99": 165897.881,
+          "p99.9": 316380.2676,
+          "p100": 668593.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "1": {
+        "count": 10000,
+        "sum": 334249686.82,
+        "mean": 33424.9687,
+        "std_sample": 37860.0072,
+        "std_pop": 37858.1142,
+        "min": 0.72,
+        "max": 653644.8,
+        "quantiles": {
+          "p0": 0.72,
+          "p1": 71.11,
+          "p5": 384.9635,
+          "p10": 1061.367,
+          "p25": 5749.65,
+          "p50": 19344.8,
+          "p75": 49134.9675,
+          "p90": 85308.903,
+          "p95": 110325.289,
+          "p99": 155701.1436,
+          "p99.9": 258775.4234,
+          "p100": 653644.8
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      }
+    },
+    "by_clear_date_availability": {
+      "missing": {
+        "count": 10000,
+        "sum": 334249686.82,
+        "mean": 33424.9687,
+        "std_sample": 37860.0072,
+        "std_pop": 37858.1142,
+        "min": 0.72,
+        "max": 653644.8,
+        "quantiles": {
+          "p0": 0.72,
+          "p1": 71.11,
+          "p5": 384.9635,
+          "p10": 1061.367,
+          "p25": 5749.65,
+          "p50": 19344.8,
+          "p75": 49134.9675,
+          "p90": 85308.903,
+          "p95": 110325.289,
+          "p99": 155701.1436,
+          "p99.9": 258775.4234,
+          "p100": 653644.8
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "present": {
+        "count": 40000,
+        "sum": 1282601395.74,
+        "mean": 32065.0349,
+        "std_sample": 39531.0912,
+        "std_pop": 39530.5971,
+        "min": 0.79,
+        "max": 668593.36,
+        "quantiles": {
+          "p0": 0.79,
+          "p1": 70.6292,
+          "p5": 333.3035,
+          "p10": 816.6,
+          "p25": 4702.5325,
+          "p50": 17283.5,
+          "p75": 46543.025,
+          "p90": 81762.624,
+          "p95": 110905.163,
+          "p99": 165897.881,
+          "p99.9": 316380.2676,
+          "p100": 668593.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      }
+    },
+    "by_currency": {
+      "CAD": {
+        "count": 3919,
+        "sum": 220484324.94,
+        "mean": 56260.3534,
+        "std_sample": 66722.6149,
+        "std_pop": 66714.1017,
+        "min": 9.22,
+        "max": 432154.68,
+        "quantiles": {
+          "p0": 9.22,
+          "p1": 115.8948,
+          "p5": 1100.69,
+          "p10": 2602.936,
+          "p25": 8517.145,
+          "p50": 31169.6,
+          "p75": 78376.59,
+          "p90": 141458.882,
+          "p95": 195617.028,
+          "p99": 302837.2774,
+          "p99.9": 389541.6899,
+          "p100": 432154.68
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "USD": {
+        "count": 46081,
+        "sum": 1396366757.62,
+        "mean": 30302.4404,
+        "std_sample": 35163.8083,
+        "std_pop": 35163.4268,
+        "min": 0.72,
+        "max": 668593.36,
+        "quantiles": {
+          "p0": 0.72,
+          "p1": 67.29,
+          "p5": 325.38,
+          "p10": 785.64,
+          "p25": 4632.61,
+          "p50": 17023.37,
+          "p75": 45142.24,
+          "p90": 77638.0,
+          "p95": 103446.5,
+          "p99": 149210.514,
+          "p99.9": 205775.3844,
+          "p100": 668593.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      }
+    },
+    "by_document_type": {
+      "RV": {
+        "count": 49994,
+        "sum": 1616824403.54,
+        "mean": 32340.3689,
+        "std_sample": 39207.1094,
+        "std_pop": 39206.7173,
+        "min": 0.72,
+        "max": 668593.36,
+        "quantiles": {
+          "p0": 0.72,
+          "p1": 70.7888,
+          "p5": 343.769,
+          "p10": 865.099,
+          "p25": 4929.8525,
+          "p50": 17610.58,
+          "p75": 47145.56,
+          "p90": 82572.849,
+          "p95": 110846.7025,
+          "p99": 163873.4908,
+          "p99.9": 304550.7717,
+          "p100": 668593.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "X2": {
+        "count": 6,
+        "sum": 26679.02,
+        "mean": 4446.5033,
+        "std_sample": 4661.7721,
+        "std_pop": 4255.5963,
+        "min": 216.8,
+        "max": 12636.0,
+        "quantiles": {
+          "p0": 216.8,
+          "p1": 252.8815,
+          "p5": 397.2075,
+          "p10": 577.615,
+          "p25": 1096.47,
+          "p50": 3461.895,
+          "p75": 5811.3,
+          "p90": 9300.0,
+          "p95": 10968.0,
+          "p99": 12302.4,
+          "p99.9": 12602.64,
+          "p100": 12636.0
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      }
+    },
+    "by_business_code": {
+      "CA02": {
+        "count": 3917,
+        "sum": 220477071.1,
+        "mean": 56287.2278,
+        "std_sample": 66729.0449,
+        "std_pop": 66720.5265,
+        "min": 9.22,
+        "max": 432154.68,
+        "quantiles": {
+          "p0": 9.22,
+          "p1": 115.8176,
+          "p5": 1100.69,
+          "p10": 2599.002,
+          "p25": 8525.0,
+          "p50": 31180.44,
+          "p75": 78405.23,
+          "p90": 141465.734,
+          "p95": 195650.416,
+          "p99": 302838.8188,
+          "p99.9": 389575.7726,
+          "p100": 432154.68
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "U001": {
+        "count": 45359,
+        "sum": 1379039426.67,
+        "mean": 30402.774,
+        "std_sample": 35277.8988,
+        "std_pop": 35277.5099,
+        "min": 0.72,
+        "max": 668593.36,
+        "quantiles": {
+          "p0": 0.72,
+          "p1": 67.29,
+          "p5": 323.57,
+          "p10": 773.872,
+          "p25": 4606.53,
+          "p50": 17064.57,
+          "p75": 45312.62,
+          "p90": 78053.292,
+          "p95": 103682.351,
+          "p99": 149388.3382,
+          "p99.9": 206328.3792,
+          "p100": 668593.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "U002": {
+        "count": 135,
+        "sum": 4716324.34,
+        "mean": 34935.7359,
+        "std_sample": 25696.3028,
+        "std_pop": 25600.9545,
+        "min": 13.43,
+        "max": 115637.36,
+        "quantiles": {
+          "p0": 13.43,
+          "p1": 181.4268,
+          "p5": 1607.312,
+          "p10": 6404.444,
+          "p25": 16416.665,
+          "p50": 21502.19,
+          "p75": 59489.35,
+          "p90": 69953.068,
+          "p95": 74564.623,
+          "p99": 97761.3266,
+          "p99.9": 114208.1857,
+          "p100": 115637.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "U005": {
+        "count": 11,
+        "sum": 96207.16,
+        "mean": 8746.1055,
+        "std_sample": 3438.7188,
+        "std_pop": 3278.6898,
+        "min": 120.0,
+        "max": 10323.24,
+        "quantiles": {
+          "p0": 120.0,
+          "p1": 498.132,
+          "p5": 2010.66,
+          "p10": 3901.32,
+          "p25": 9961.58,
+          "p50": 10323.24,
+          "p75": 10323.24,
+          "p90": 10323.24,
+          "p95": 10323.24,
+          "p99": 10323.24,
+          "p99.9": 10323.24,
+          "p100": 10323.24
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "U007": {
+        "count": 5,
+        "sum": 15018.4,
+        "mean": 3003.68,
+        "std_sample": 720.4469,
+        "std_pop": 644.3873,
+        "min": 1715.04,
+        "max": 3341.6,
+        "quantiles": {
+          "p0": 1715.04,
+          "p1": 1778.9312,
+          "p5": 2034.496,
+          "p10": 2353.952,
+          "p25": 3312.32,
+          "p50": 3324.72,
+          "p75": 3324.72,
+          "p90": 3334.848,
+          "p95": 3338.224,
+          "p99": 3340.9248,
+          "p99.9": 3341.5325,
+          "p100": 3341.6
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "U013": {
+        "count": 573,
+        "sum": 12507034.89,
+        "mean": 21827.286,
+        "std_sample": 26034.2442,
+        "std_pop": 26011.5168,
+        "min": 11.09,
+        "max": 185925.6,
+        "quantiles": {
+          "p0": 11.09,
+          "p1": 213.986,
+          "p5": 946.52,
+          "p10": 1687.798,
+          "p25": 5386.87,
+          "p50": 14278.48,
+          "p75": 25259.51,
+          "p90": 51607.838,
+          "p95": 73269.756,
+          "p99": 128182.6488,
+          "p99.9": 174465.2654,
+          "p100": 185925.6
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      }
+    },
+    "by_buisness_year": {
+      "2019": {
+        "count": 34715,
+        "sum": 1120102442.14,
+        "mean": 32265.6616,
+        "std_sample": 40014.3614,
+        "std_pop": 40013.7851,
+        "min": 0.79,
+        "max": 668593.36,
+        "quantiles": {
+          "p0": 0.79,
+          "p1": 70.8,
+          "p5": 334.12,
+          "p10": 826.01,
+          "p25": 4708.045,
+          "p50": 17314.59,
+          "p75": 46618.755,
+          "p90": 82060.014,
+          "p95": 111395.523,
+          "p99": 167826.9354,
+          "p99.9": 322575.4676,
+          "p100": 668593.36
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      },
+      "2020": {
+        "count": 15285,
+        "sum": 496748640.42,
+        "mean": 32499.0933,
+        "std_sample": 37305.7375,
+        "std_pop": 37304.5171,
+        "min": 0.72,
+        "max": 653644.8,
+        "quantiles": {
+          "p0": 0.72,
+          "p1": 70.758,
+          "p5": 361.938,
+          "p10": 933.788,
+          "p25": 5380.16,
+          "p50": 18396.75,
+          "p75": 48193.56,
+          "p90": 83561.562,
+          "p95": 109429.756,
+          "p99": 154037.3292,
+          "p99.9": 263589.7686,
+          "p100": 653644.8
+        },
+        "zero_count": 0,
+        "negative_count": 0
+      }
+    },
+    "range_crosstab_by_isOpen": {
+      "0": {
+        "[50k, 100k)": 6523,
+        "[1k, 10k)": 9689,
+        "[10k, 50k)": 16702,
+        "(0, 100)": 559,
+        ">=100k": 2572,
+        "[100, 1k)": 3955
+      },
+      "1": {
+        "[1k, 10k)": 2363,
+        "[10k, 50k)": 4219,
+        ">=100k": 676,
+        "[50k, 100k)": 1770,
+        "[100, 1k)": 836,
+        "(0, 100)": 136
+      }
+    },
+    "smallest_10": [
+      {
+        "line": 28691,
+        "total_open_amount": "0.72",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200700919",
+        "name_customer": "US  llc"
+      },
+      {
+        "line": 45065,
+        "total_open_amount": "0.79",
+        "isOpen": "0",
+        "clear_date": "1/23/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200704045",
+        "name_customer": "RA corp"
+      },
+      {
+        "line": 4122,
+        "total_open_amount": "1.17",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200756072",
+        "name_customer": "REINHA us"
+      },
+      {
+        "line": 24799,
+        "total_open_amount": "1.66",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200337148",
+        "name_customer": "COAS systems"
+      },
+      {
+        "line": 18258,
+        "total_open_amount": "1.72",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200792293",
+        "name_customer": "UNIFIE corp"
+      },
+      {
+        "line": 13463,
+        "total_open_amount": "2.4",
+        "isOpen": "0",
+        "clear_date": "9/27/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "CCU013",
+        "name_customer": "KRAFT F systems"
+      },
+      {
+        "line": 42129,
+        "total_open_amount": "4.38",
+        "isOpen": "0",
+        "clear_date": "6/18/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200793830",
+        "name_customer": "M trust"
+      },
+      {
+        "line": 4750,
+        "total_open_amount": "5.38",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200779906",
+        "name_customer": "BOZZU co"
+      },
+      {
+        "line": 12575,
+        "total_open_amount": "5.54",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200744019",
+        "name_customer": "TARG "
+      },
+      {
+        "line": 9808,
+        "total_open_amount": "5.68",
+        "isOpen": "0",
+        "clear_date": "3/9/2020 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200769623",
+        "name_customer": "WAL-MAR systems"
+      }
+    ],
+    "largest_10": [
+      {
+        "line": 1806,
+        "total_open_amount": "668593.36",
+        "isOpen": "0",
+        "clear_date": "3/8/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200287284",
+        "name_customer": "CALIFO "
+      },
+      {
+        "line": 46271,
+        "total_open_amount": "653644.8",
+        "isOpen": "1",
+        "clear_date": "",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "100058056",
+        "name_customer": "SIMPLO associates"
+      },
+      {
+        "line": 6889,
+        "total_open_amount": "632134.24",
+        "isOpen": "0",
+        "clear_date": "5/22/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200287284",
+        "name_customer": "CALIFO corporation"
+      },
+      {
+        "line": 14845,
+        "total_open_amount": "627753.59",
+        "isOpen": "0",
+        "clear_date": "8/29/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200287284",
+        "name_customer": "CALIFO co"
+      },
+      {
+        "line": 24377,
+        "total_open_amount": "545359.56",
+        "isOpen": "0",
+        "clear_date": "1/26/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200002965",
+        "name_customer": "DECA llc"
+      },
+      {
+        "line": 319,
+        "total_open_amount": "535045.04",
+        "isOpen": "0",
+        "clear_date": "8/23/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200287284",
+        "name_customer": "CALIFO associates"
+      },
+      {
+        "line": 30048,
+        "total_open_amount": "525663.66",
+        "isOpen": "0",
+        "clear_date": "10/23/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200002965",
+        "name_customer": "DECA corp"
+      },
+      {
+        "line": 42369,
+        "total_open_amount": "439919.82",
+        "isOpen": "0",
+        "clear_date": "12/24/2019 0:00",
+        "currency": "USD",
+        "document_type": "RV",
+        "cust_number": "200002965",
+        "name_customer": "DECA "
+      },
+      {
+        "line": 18827,
+        "total_open_amount": "432154.68",
+        "isOpen": "0",
+        "clear_date": "11/1/2019 0:00",
+        "currency": "CAD",
+        "document_type": "RV",
+        "cust_number": "140104409",
+        "name_customer": "LOB "
+      },
+      {
+        "line": 41307,
+        "total_open_amount": "430623.33",
+        "isOpen": "0",
+        "clear_date": "2/26/2019 0:00",
+        "currency": "CAD",
+        "document_type": "RV",
+        "cust_number": "140104440",
+        "name_customer": "SO corporation"
+      }
+    ],
+    "correlations_with_total_open_amount": {
+      "isOpen": 0.013875,
+      "buisness_year": 0.002743,
+      "doc_id": 0.16846,
+      "credit_term_days": -0.091328,
+      "payment_delay_due_days_closed": 0.006564,
+      "time_to_clear_posting_days_closed": -0.038775
+    }
+  },
+  "forecasting_and_temporal_readiness": {
+    "timing_summary": {
+      "cleared_count": 40000,
+      "delay_from_due_days": {
+        "count": 40000,
+        "sum": 33508.0,
+        "mean": 0.8377,
+        "std_sample": 10.8317,
+        "std_pop": 10.8316,
+        "min": -89.0,
+        "max": 204.0,
+        "quantiles": {
+          "p0": -89.0,
+          "p1": -19.0,
+          "p5": -7.0,
+          "p10": -5.0,
+          "p25": -3.0,
+          "p50": 0.0,
+          "p75": 2.0,
+          "p90": 5.0,
+          "p95": 10.0,
+          "p99": 50.0,
+          "p99.9": 94.001,
+          "p100": 204.0
+        },
+        "zero_count": 8450,
+        "negative_count": 14786
+      },
+      "early_lt_0_count": 14786,
+      "ontime_eq_0_count": 8450,
+      "late_gt_0_count": 16764,
+      "paid_within_7d_after_due": 37306,
+      "paid_within_30d_after_due": 39117,
+      "paid_within_60d_after_due": 39775,
+      "time_to_clear_from_posting_days": {
+        "count": 40000,
+        "sum": 722513.0,
+        "mean": 18.0628,
+        "std_sample": 13.3593,
+        "std_pop": 13.3591,
+        "min": 0.0,
+        "max": 205.0,
+        "quantiles": {
+          "p0": 0.0,
+          "p1": 2.0,
+          "p5": 10.0,
+          "p10": 10.0,
+          "p25": 12.0,
+          "p50": 15.0,
+          "p75": 17.0,
+          "p90": 27.0,
+          "p95": 42.0,
+          "p99": 76.0,
+          "p99.9": 132.002,
+          "p100": 205.0
+        },
+        "zero_count": 239,
+        "negative_count": 0
+      },
+      "clear_before_posting_count": 0,
+      "clear_within_7d_of_posting": 1341,
+      "clear_within_30d_of_posting": 36472,
+      "clear_within_60d_of_posting": 38852,
+      "credit_term_days_due_minus_baseline": {
+        "count": 50000,
+        "sum": 856615.0,
+        "mean": 17.1323,
+        "std_sample": 10.2423,
+        "std_pop": 10.2422,
+        "min": 0.0,
+        "max": 120.0,
+        "quantiles": {
+          "p0": 0.0,
+          "p1": 0.0,
+          "p5": 10.0,
+          "p10": 10.0,
+          "p25": 15.0,
+          "p50": 15.0,
+          "p75": 15.0,
+          "p90": 23.0,
+          "p95": 35.0,
+          "p99": 65.0,
+          "p99.9": 90.0,
+          "p100": 120.0
+        },
+        "zero_count": 700,
+        "negative_count": 0
+      },
+      "due_before_baseline_count": 0
+    },
+    "posting_vs_baseline_diff_top10": [
+      [
+        0,
+        44446
+      ],
+      [
+        1,
+        1088
+      ],
+      [
+        2,
+        639
+      ],
+      [
+        8,
+        379
+      ],
+      [
+        -6,
+        346
+      ],
+      [
+        -5,
+        303
+      ],
+      [
+        -7,
+        297
+      ],
+      [
+        9,
+        265
+      ],
+      [
+        -4,
+        262
+      ],
+      [
+        -3,
+        260
+      ]
+    ],
+    "posting_ym_isOpen_0": {
+      "2018-12": 132,
+      "2019-01": 2703,
+      "2019-02": 2750,
+      "2019-03": 3237,
+      "2019-04": 3168,
+      "2019-05": 3107,
+      "2019-06": 3021,
+      "2019-07": 3002,
+      "2019-08": 3127,
+      "2019-09": 2957,
+      "2019-10": 3117,
+      "2019-11": 2789,
+      "2019-12": 1795,
+      "2020-01": 2691,
+      "2020-02": 2404
+    },
+    "posting_ym_isOpen_1": {
+      "2020-02": 358,
+      "2020-03": 4838,
+      "2020-04": 3712,
+      "2020-05": 1092
+    },
+    "open_unique_norm_customers": 553,
+    "closed_unique_norm_customers": 1056,
+    "open_customers_with_closed_history": 510,
+    "open_rows_with_closed_customer_history": 9949,
+    "open_rows_total": 10000
+  }
+}

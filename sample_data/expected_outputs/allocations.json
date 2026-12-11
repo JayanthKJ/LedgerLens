@@ -1,0 +1,234 @@
+{
+  "dataset_id": "LL-SYNTH-002-INR",
+  "synthetic": true,
+  "as_of_date": "2026-12-10",
+  "allocations": [
+    {
+      "payment_id": "PAY-SYNTH-001",
+      "external_reference": "UTR-NS-260812-01",
+      "invoice_number": "INV-2601",
+      "allocated_amount": "1542240.00",
+      "currency": "INR",
+      "transaction_date": "2026-08-12",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-002",
+      "external_reference": "UTR-NS-260902-06",
+      "invoice_number": "INV-2606",
+      "allocated_amount": "3447360.00",
+      "currency": "INR",
+      "transaction_date": "2026-09-02",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-003",
+      "external_reference": "UTR-NS-260921-02",
+      "invoice_number": "INV-2602",
+      "allocated_amount": "2041200.00",
+      "currency": "INR",
+      "transaction_date": "2026-09-21",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-004",
+      "external_reference": "UTR-NS-261008-16",
+      "invoice_number": "INV-2616",
+      "allocated_amount": "907200.00",
+      "currency": "INR",
+      "transaction_date": "2026-10-08",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-005",
+      "external_reference": "UTR-NS-261022-07",
+      "invoice_number": "INV-2607",
+      "allocated_amount": "2449440.00",
+      "currency": "INR",
+      "transaction_date": "2026-10-22",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-006",
+      "external_reference": "UTR-NS-261026-03",
+      "invoice_number": "INV-2603",
+      "allocated_amount": "1088640.00",
+      "currency": "INR",
+      "transaction_date": "2026-10-26",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-007",
+      "external_reference": "UTR-NS-261108-10A",
+      "invoice_number": "INV-2610",
+      "allocated_amount": "1260000.00",
+      "currency": "INR",
+      "transaction_date": "2026-11-08",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-008",
+      "external_reference": "UTR-NS-261118-10B",
+      "invoice_number": "INV-2610",
+      "allocated_amount": "1008000.00",
+      "currency": "INR",
+      "transaction_date": "2026-11-18",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-009",
+      "external_reference": "UTR-NS-261124-09",
+      "invoice_number": "INV-2609",
+      "allocated_amount": "1680000.00",
+      "currency": "INR",
+      "transaction_date": "2026-11-24",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-010",
+      "external_reference": "UTR-NS-261126-20",
+      "invoice_number": "INV-2620",
+      "allocated_amount": "544320.00",
+      "currency": "INR",
+      "transaction_date": "2026-11-26",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-011",
+      "external_reference": "UTR-NS-261128-17A",
+      "invoice_number": "INV-2617",
+      "allocated_amount": "840000.00",
+      "currency": "INR",
+      "transaction_date": "2026-11-28",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-012",
+      "external_reference": "UTR-NS-261204-SPLIT",
+      "invoice_number": "INV-2611",
+      "allocated_amount": "1176000.00",
+      "currency": "INR",
+      "transaction_date": "2026-12-04",
+      "match_status": "pending_review",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-012",
+      "external_reference": "UTR-NS-261204-SPLIT",
+      "invoice_number": "INV-2612",
+      "allocated_amount": "924000.00",
+      "currency": "INR",
+      "transaction_date": "2026-12-04",
+      "match_status": "pending_review",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-013",
+      "external_reference": "UTR-NS-261207-17OVER",
+      "invoice_number": "INV-2617",
+      "allocated_amount": "792960.00",
+      "currency": "INR",
+      "transaction_date": "2026-12-07",
+      "match_status": "pending_review",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together.",
+      "discrepancy_type": "over_allocation_attempt",
+      "requested_payment_amount": "12000.00"
+    },
+    {
+      "payment_id": "PAY-SYNTH-015",
+      "external_reference": "EFT-CA-260721-13",
+      "invoice_number": "INV-2613",
+      "allocated_amount": "689300.00",
+      "currency": "INR",
+      "transaction_date": "2026-07-21",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-016",
+      "external_reference": "EFT-CA-260911-04",
+      "invoice_number": "INV-2604",
+      "allocated_amount": "585905.00",
+      "currency": "INR",
+      "transaction_date": "2026-09-11",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-017",
+      "external_reference": "EFT-CA-261016-14",
+      "invoice_number": "INV-2614",
+      "allocated_amount": "1240740.00",
+      "currency": "INR",
+      "transaction_date": "2026-10-16",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-018",
+      "external_reference": "EFT-CA-261030-05",
+      "invoice_number": "INV-2605",
+      "allocated_amount": "965020.00",
+      "currency": "INR",
+      "transaction_date": "2026-10-30",
+      "match_status": "confirmed",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together."
+    },
+    {
+      "payment_id": "PAY-SYNTH-019",
+      "external_reference": "EFT-CA-261206-AMBIG",
+      "invoice_number": "INV-2615",
+      "allocated_amount": "1033950.00",
+      "currency": "INR",
+      "transaction_date": "2026-12-06",
+      "match_status": "pending_review",
+      "match_reason": "Review the bank reference, transaction date, customer details and invoice record together.",
+      "discrepancy_type": "ambiguous_relationship"
+    }
+  ],
+  "discrepancies": [
+    {
+      "discrepancy_type": "duplicate_document",
+      "related_invoice_number": "INV-2616",
+      "source_file": "source_documents/invoices/INV-2616-DUPLICATE.pdf",
+      "severity": "high",
+      "description": "Review the source transaction, related invoice and allocation amount against the available account records."
+    },
+    {
+      "discrepancy_type": "ambiguous_relationship",
+      "related_invoice_number": "INV-2615",
+      "related_payment_id": "PAY-SYNTH-019",
+      "external_reference": "EFT-CA-261206-AMBIG",
+      "severity": "medium",
+      "description": "Review the source transaction, related invoice and allocation amount against the available account records."
+    },
+    {
+      "discrepancy_type": "unmatched_payment",
+      "related_invoice_number": null,
+      "related_payment_id": "PAY-SYNTH-014",
+      "external_reference": "UTR-NS-261208-UNMATCH",
+      "severity": "medium",
+      "description": "Review the source transaction, related invoice and allocation amount against the available account records."
+    },
+    {
+      "discrepancy_type": "over_allocation_attempt",
+      "related_invoice_number": "INV-2617",
+      "related_payment_id": "PAY-SYNTH-013",
+      "external_reference": "UTR-NS-261207-17OVER",
+      "severity": "high",
+      "description": "Review the source transaction, related invoice and allocation amount against the available account records."
+    }
+  ],
+  "currency": "INR"
+}

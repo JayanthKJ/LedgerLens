@@ -60,7 +60,7 @@
       "direction": "credit",
       "sender_name": "ABC Manufacturing Pvt Ltd",
       "receiver_name": "XYZ Components Pvt Ltd",
-      "reference_text": "INV-1042 PART PAYMENT",
+      "reference_text": "INV-1042",
       "expected_match_status": "confirmed",
       "expected_invoice_number": "INV-1042"
     },
@@ -73,8 +73,7 @@
       "receiver_name": "XYZ Components",
       "reference_text": "SETTLEMENT BATCH 7781",
       "expected_match_status": "pending_review",
-      "expected_invoice_number": "INV-1042",
-      "review_reason": "Payer is consistent, but the bank reference does not identify an invoice."
+      "expected_invoice_number": "INV-1042"
     }
   ]
 }
