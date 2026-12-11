@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'bg-surface border border-outline-variant rounded-md text-on-surface',
+        'glass-surface rounded-md text-on-surface transition-all duration-state-change',
         className,
       )}
       {...props}
@@ -22,7 +22,10 @@ export function CardHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('px-gutter-lg py-gutter-md border-b border-outline-variant', className)}
+      className={cn(
+        'px-gutter-lg py-gutter-md border-b border-outline-variant',
+        className,
+      )}
       {...props}
     />
   )

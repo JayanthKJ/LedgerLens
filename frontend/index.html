@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="dark" />
     <script>
       try {
-        var pref = localStorage.getItem('ledgerlens_theme_v1') || 'light';
+        var pref = localStorage.getItem('ledgerlens_theme_v1') || 'dark';
         var resolvedDark =
           pref === 'dark' ||
           (pref === 'system' &&
@@ -18,15 +18,15 @@
       } catch (e) {}
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>LedgerLens — Financial Operations &amp; Reconciliation</title>
+    <title>LedgerLens — Financial Intelligence. Backed by Evidence.</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700&family=Red+Hat+Mono:wght@400;500;600&family=Red+Hat+Text:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-background text-on-surface font-body antialiased">
+  <body class="bg-background text-on-surface font-body antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

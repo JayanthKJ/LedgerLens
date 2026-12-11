@@ -1,6 +1,22 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
-import { CloudUpload, Upload } from 'lucide-react'
+import {
+  CloudUpload,
+  Eye,
+  FileText,
+  Landmark,
+  LayoutGrid,
+  List,
+  PackageCheck,
+  Receipt,
+  ShoppingCart,
+  Upload,
+  X,
+} from 'lucide-react'
+import {
+  TiltCard3D,
+  getDocTypeTheme,
+} from '@/components/common/MotionPrimitives'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import {
   EmptyState,
@@ -10,6 +26,7 @@ import {
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Dialog } from '@/components/ui/dialog'
 import { Input, Select } from '@/components/ui/input'
 import {
   Table,
@@ -21,6 +38,7 @@ import {
   TableWrapper,
 } from '@/components/ui/table'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
+import { useSceneTheme } from '@/hooks/useSceneTheme'
 import { cn } from '@/lib/utils'
 import type {
   DocumentListItem,
@@ -38,11 +56,18 @@ import {
 export function DocumentManagement() {
   const { provider, revision, refreshBadges, showToast, globalSearch } =
     useLedgerLens()
+  const { setSceneMode } = useSceneTheme()
+
+  React.useEffect(() => {
+    setSceneMode('documents')
+  }, [setSceneMode])
 
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [uploadError, setUploadError] = React.useState<string | null>(null)
   const [uploading, setUploading] = React.useState(false)
+  const [uploadProgress, setUploadProgress] = React.useState(0)
+  const [pipelineStage, setPipelineStage] = React.useState<string | null>(null)
   const [dragActive, setDragActive] = React.useState(false)
 
   const [documents, setDocuments] = React.useState<DocumentListItem[]>([])
@@ -51,12 +76,17 @@ export function DocumentManagement() {
   const [activeTab, setActiveTab] = React.useState<'uploaded' | 'records'>(
     'uploaded',
   )
+  const [viewMode, setViewMode] = React.useState<'cards' | 'table'>('cards')
   const [categoryHint, setCategoryHint] =
     React.useState<DocumentType | 'auto'>('auto')
   const [searchQuery, setSearchQuery] = React.useState('')
   const [typeFilter, setTypeFilter] = React.useState('all')
   const [statusFilter, setStatusFilter] = React.useState('all')
   const [retryingId, setRetryingId] = React.useState<string | null>(null)
+
+  const [previewDoc, setPreviewDoc] = React.useState<DocumentListItem | null>(
+    null,
+  )
 
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const prevStatusesRef = React.useRef<Record<string, string>>({})
@@ -141,15 +171,22 @@ export function DocumentManagement() {
     const file = files[0]
     setUploadError(null)
     setUploading(true)
+    setUploadProgress(0)
+    setPipelineStage('Uploading file bytes...')
     try {
       const res = await provider.uploadDocument(
         file,
         categoryHint === 'auto' ? undefined : categoryHint,
+        (pct) => {
+          setUploadProgress(pct)
+        },
       )
       if (provider.mode === 'api') {
+        setPipelineStage('Queuing OCR & AI extraction...')
         await provider.processDocument(res.document_id)
         showToast(`Uploaded ${res.file_name} — processing with OCR & Gemini...`)
       } else {
+        setPipelineStage('Extraction complete')
         showToast(`Uploaded ${res.file_name} (${humanizeDocumentType(res.document_type)}).`)
       }
       await Promise.all([loadData(true), refreshBadges()])
@@ -159,6 +196,8 @@ export function DocumentManagement() {
       )
     } finally {
       setUploading(false)
+      setPipelineStage(null)
+      setUploadProgress(0)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
@@ -189,7 +228,8 @@ export function DocumentManagement() {
   const filteredDocs = React.useMemo(() => {
     return documents.filter((doc) => {
       const rec = recordByDocId.get(doc.id)
-      const extStatus = rec?.extraction_status ?? doc.extraction_status ?? doc.processing_status
+      const extStatus =
+        rec?.extraction_status ?? doc.extraction_status ?? doc.processing_status
       const matchQ =
         !combinedQuery ||
         doc.file_name.toLowerCase().includes(combinedQuery) ||
@@ -219,6 +259,25 @@ export function DocumentManagement() {
       return matchQ && matchType && matchStatus
     })
   }, [records, combinedQuery, typeFilter, statusFilter])
+
+  const renderDocIcon = (docType: string) => {
+    const theme = getDocTypeTheme(docType)
+    switch (docType) {
+      case 'bank_statement':
+      case 'payment_receipt':
+        return <Landmark className={cn('w-5 h-5', theme.accentText)} />
+      case 'invoice':
+        return <Receipt className={cn('w-5 h-5', theme.accentText)} />
+      case 'grn':
+        return <PackageCheck className={cn('w-5 h-5', theme.accentText)} />
+      case 'purchase_order':
+        return <ShoppingCart className={cn('w-5 h-5', theme.accentText)} />
+      default:
+        return <FileText className={cn('w-5 h-5', theme.accentText)} />
+    }
+  }
+
+  const previewUrl = previewDoc ? provider.getDocumentFileUrl(previewDoc.id) : null
 
   return (
     <AppShell title="Document Management" breadcrumb="Documents">
@@ -278,13 +337,13 @@ export function DocumentManagement() {
             void handleFiles(e.dataTransfer.files)
           }}
           className={cn(
-            'border-2 border-dashed rounded-md bg-background p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm transition-colors duration-state-change',
+            'border-2 border-dashed rounded-xl bg-surface-container-lowest/70 p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm transition-all duration-state-change',
             dragActive
-              ? 'border-primary bg-info-container/20'
-              : 'border-outline-variant hover:border-primary',
+              ? 'border-primary bg-primary/10 glow-cyan'
+              : 'border-outline-variant hover:border-primary/60',
           )}
         >
-          <div className="w-12 h-12 rounded-full bg-info-container text-on-info-container flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
             <CloudUpload className="w-6 h-6" aria-hidden="true" />
           </div>
           <p className="font-title text-title-md text-on-surface">
@@ -294,23 +353,66 @@ export function DocumentManagement() {
             Supported: Purchase Orders, Invoices, GRNs, Delivery Notes, Bank
             Statements · Digital PDFs &amp; Scanned OCR
           </p>
-          <div className="pt-gutter-xs">
-            <Button
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {uploading ? 'Uploading & Queuing...' : 'Select File to Upload'}
+
+          {uploading ? (
+            <div className="w-full max-w-md space-y-2 pt-2">
+              <div className="flex items-center justify-between font-mono text-xs text-primary">
+                <span>{pipelineStage ?? 'Uploading...'}</span>
+                <span>{uploadProgress}%</span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-surface-container-high overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-200"
+                  style={{ width: `${Math.max(8, uploadProgress)}%` }}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="pt-gutter-xs">
+              <Button
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="w-4 h-4" aria-hidden="true" />
+                <span>Select File to Upload</span>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Distinct Color Legend per Document Type */}
+        <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+          {(
+            [
+              'purchase_order',
+              'invoice',
+              'grn',
+              'bank_statement',
+              'delivery_note',
+            ] as const
+          ).map((t) => {
+            const theme = getDocTypeTheme(t)
+            return (
+              <span
+                key={t}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border',
+                  theme.bgTint,
+                  theme.borderClass,
+                  theme.accentText,
+                )}
+              >
+                <span className={cn('w-1.5 h-1.5 rounded-full', theme.dotColor)} />
+                {theme.label}
               </span>
-            </Button>
-          </div>
+            )
+          })}
         </div>
 
         {uploadError ? (
           <div
             role="alert"
-            className="rounded border border-danger/40 bg-danger-container/40 text-on-danger-container px-gutter-md py-gutter-sm font-body text-body-sm"
+            className="rounded-md border border-danger/40 bg-danger-container/40 text-on-danger-container px-gutter-md py-gutter-sm font-body text-body-sm"
           >
             {uploadError}
           </div>
@@ -324,7 +426,7 @@ export function DocumentManagement() {
       ) : (
         <Card className="overflow-hidden flex flex-col">
           {/* Tabs + Filters */}
-          <div className="px-gutter-lg pt-gutter-md border-b border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div className="px-gutter-lg pt-gutter-md border-b border-outline-variant flex flex-col xl:flex-row xl:items-center justify-between gap-gutter-md">
             <div
               className="flex items-center gap-gutter-lg"
               role="tablist"
@@ -397,6 +499,41 @@ export function DocumentManagement() {
                 <option value="processing">Processing</option>
                 <option value="failed">Failed</option>
               </Select>
+
+              {activeTab === 'uploaded' ? (
+                <div
+                  className="inline-flex rounded-md border border-outline-variant p-0.5 bg-surface-container-low"
+                  role="group"
+                  aria-label="Document layout view"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('cards')}
+                    aria-label="3D card grid view"
+                    className={cn(
+                      'p-1.5 rounded cursor-pointer transition-colors',
+                      viewMode === 'cards'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface-variant hover:text-on-surface',
+                    )}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('table')}
+                    aria-label="Table view"
+                    className={cn(
+                      'p-1.5 rounded cursor-pointer transition-colors',
+                      viewMode === 'table'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface-variant hover:text-on-surface',
+                    )}
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -412,6 +549,119 @@ export function DocumentManagement() {
                   title="No matching documents"
                   description="Adjust your search or status filter, or upload a new document above."
                 />
+              </div>
+            ) : viewMode === 'cards' ? (
+              <div className="p-gutter-lg grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+                {filteredDocs.map((doc) => {
+                  const rec = recordByDocId.get(doc.id)
+                  const recNo = rec?.record_number ?? doc.record_number ?? null
+                  const extStatus =
+                    rec?.extraction_status ??
+                    doc.extraction_status ??
+                    doc.processing_status
+                  const theme = getDocTypeTheme(doc.document_type)
+                  return (
+                    <TiltCard3D
+                      key={doc.id}
+                      glowColor={theme.glowRgba}
+                      className={cn(
+                        'p-gutter-md flex flex-col justify-between gap-gutter-md border',
+                        theme.borderClass,
+                      )}
+                    >
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={cn(
+                                'w-10 h-10 rounded-lg border flex items-center justify-center shrink-0',
+                                theme.bgTint,
+                                theme.borderClass,
+                              )}
+                            >
+                              {renderDocIcon(doc.document_type)}
+                            </div>
+                            <div className="min-w-0">
+                              <span
+                                className={cn(
+                                  'font-mono text-[11px] uppercase tracking-wider',
+                                  theme.accentText,
+                                )}
+                              >
+                                {theme.label}
+                              </span>
+                              <p className="font-label text-label-lg text-on-surface truncate">
+                                {doc.file_name}
+                              </p>
+                            </div>
+                          </div>
+                          <StatusBadge status={doc.processing_status} />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs rounded-lg bg-surface-container-lowest/70 border border-outline-variant p-2.5">
+                          <div>
+                            <span className="text-on-surface-variant block">
+                              Record Ref
+                            </span>
+                            <span className="font-mono text-primary font-medium">
+                              {recNo ??
+                                (doc.transaction_count
+                                  ? `${doc.transaction_count} txns`
+                                  : 'Statement')}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-on-surface-variant block">
+                              Uploaded
+                            </span>
+                            <span className="font-mono text-on-surface tabular-nums">
+                              {formatDateIso(doc.uploaded_at)}
+                            </span>
+                          </div>
+                          {doc.sha256_checksum ? (
+                            <div className="col-span-2 pt-1 border-t border-outline-variant/60 flex items-center justify-between font-mono text-[11px] text-on-surface-variant">
+                              <span>{formatShortSha(doc.sha256_checksum)}</span>
+                              {doc.file_size_bytes ? (
+                                <span>{formatBytes(doc.file_size_bytes)}</span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+                        <StatusBadge status={extStatus} />
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Preview ${doc.file_name}`}
+                            onClick={() => setPreviewDoc(doc)}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </Button>
+                          {doc.document_type === 'bank_statement' ? (
+                            <Link to="/reconciliation">
+                              <Button variant="outline" size="sm">
+                                Reconcile
+                              </Button>
+                            </Link>
+                          ) : extStatus === 'needs_review' ? (
+                            <Link to={`/documents/${doc.id}/review`}>
+                              <Button size="sm">Fix Currency</Button>
+                            </Link>
+                          ) : (
+                            <Link to={`/documents/${doc.id}/review`}>
+                              <Button variant="outline" size="sm">
+                                {extStatus === 'verified' ? 'View' : 'Review'}
+                              </Button>
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    </TiltCard3D>
+                  )
+                })}
               </div>
             ) : (
               <TableWrapper label="Uploaded documents table">
@@ -444,6 +694,7 @@ export function DocumentManagement() {
                         doc.processing_status === 'uploaded' ||
                         doc.processing_status === 'queued' ||
                         doc.processing_status === 'processing'
+                      const theme = getDocTypeTheme(doc.document_type)
                       return (
                         <TableRow key={doc.id}>
                           <TableCell>
@@ -460,7 +711,14 @@ export function DocumentManagement() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <span className="font-body text-body-sm text-on-surface">
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs font-label',
+                                theme.bgTint,
+                                theme.borderClass,
+                                theme.accentText,
+                              )}
+                            >
                               {humanizeDocumentType(doc.document_type)}
                             </span>
                           </TableCell>
@@ -570,42 +828,52 @@ export function DocumentManagement() {
                     </tr>
                   </TableHeader>
                   <TableBody>
-                    {filteredRecords.map((rec) => (
-                      <TableRow key={rec.id}>
-                        <TableCell>
-                          <Link
-                            to={`/documents/${rec.document_id}/review`}
-                            className="font-mono text-mono-md text-primary hover:underline"
-                          >
-                            {rec.record_number ?? rec.id.slice(0, 8)}
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-body text-body-sm text-on-surface">
-                            {humanizeDocumentType(rec.record_type)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-body text-body-sm text-on-surface">
-                            {rec.party_name ?? '—'}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {rec.currency === null ? (
-                            <span className="font-mono text-mono-sm text-warning">
-                              Currency NULL
+                    {filteredRecords.map((rec) => {
+                      const theme = getDocTypeTheme(rec.record_type)
+                      return (
+                        <TableRow key={rec.id}>
+                          <TableCell>
+                            <Link
+                              to={`/documents/${rec.document_id}/review`}
+                              className="font-mono text-mono-md text-primary hover:underline"
+                            >
+                              {rec.record_number ?? rec.id.slice(0, 8)}
+                            </Link>
+                          </TableCell>
+                          <TableCell>
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs font-label',
+                                theme.bgTint,
+                                theme.borderClass,
+                                theme.accentText,
+                              )}
+                            >
+                              {humanizeDocumentType(rec.record_type)}
                             </span>
-                          ) : (
-                            <span className="font-mono text-mono-md text-on-surface">
-                              {formatMoney(rec.total_amount, rec.currency)}
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-body text-body-sm text-on-surface">
+                              {rec.party_name ?? '—'}
                             </span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={rec.extraction_status} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {rec.currency === null ? (
+                              <span className="font-mono text-mono-sm text-warning">
+                                Currency NULL
+                              </span>
+                            ) : (
+                              <span className="font-mono text-mono-md text-on-surface">
+                                {formatMoney(rec.total_amount, rec.currency)}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={rec.extraction_status} />
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
                   </TableBody>
                 </Table>
               </TableWrapper>
@@ -613,6 +881,73 @@ export function DocumentManagement() {
           </div>
         </Card>
       )}
+
+      {/* Quick Preview Modal */}
+      <Dialog
+        open={Boolean(previewDoc)}
+        onClose={() => setPreviewDoc(null)}
+        labelledBy="doc-preview-title"
+        className="max-w-3xl"
+      >
+        {previewDoc ? (
+          <>
+            <div className="px-gutter-lg py-gutter-md bg-surface-container-low/90 border-b border-outline-variant flex items-center justify-between gap-2">
+              <div>
+                <h2
+                  id="doc-preview-title"
+                  className="font-headline text-headline-md text-on-surface"
+                >
+                  {previewDoc.file_name}
+                </h2>
+                <p className="font-mono text-xs text-on-surface-variant">
+                  {humanizeDocumentType(previewDoc.document_type)} ·{' '}
+                  {previewDoc.processing_status}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Close preview"
+                onClick={() => setPreviewDoc(null)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="p-gutter-lg bg-background/90 space-y-4">
+              {previewUrl ? (
+                <iframe
+                  src={previewUrl}
+                  title={previewDoc.file_name}
+                  className="w-full h-[460px] rounded border border-outline-variant bg-surface"
+                />
+              ) : (
+                <div className="rounded-lg border border-outline-variant bg-surface-container-low/70 p-6 text-center space-y-2">
+                  <p className="font-body text-body-md text-on-surface">
+                    Structured preview available in Extraction Review for mock
+                    documents.
+                  </p>
+                  <p className="font-mono text-xs text-on-surface-variant">
+                    Switch to Live API mode in Settings to render original
+                    uploaded PDF/PNG bytes from `/api/v1/documents/{'{id}'}/file`.
+                  </p>
+                </div>
+              )}
+              <div className="flex justify-end gap-2">
+                <Link
+                  to={
+                    previewDoc.document_type === 'bank_statement'
+                      ? '/transactions'
+                      : `/documents/${previewDoc.id}/review`
+                  }
+                  onClick={() => setPreviewDoc(null)}
+                >
+                  <Button>Open Full Intelligence View</Button>
+                </Link>
+              </div>
+            </div>
+          </>
+        ) : null}
+      </Dialog>
     </AppShell>
   )
 }

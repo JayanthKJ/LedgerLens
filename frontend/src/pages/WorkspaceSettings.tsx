@@ -6,11 +6,17 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Select } from '@/components/ui/input'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
+import { useSceneTheme } from '@/hooks/useSceneTheme'
 import type { DataMode, ThemeMode, WorkspaceSettings } from '@/types/ledgerlens'
 
 export function WorkspaceSettingsPage() {
   const { settings, updateSettings, resetDemoData, showToast } = useLedgerLens()
+  const { setSceneMode } = useSceneTheme()
   const [draft, setDraft] = React.useState<WorkspaceSettings>(settings)
+
+  React.useEffect(() => {
+    setSceneMode('settings')
+  }, [setSceneMode])
   const [savedFlag, setSavedFlag] = React.useState(false)
 
   React.useEffect(() => {
@@ -160,8 +166,8 @@ export function WorkspaceSettingsPage() {
                   Theme Appearance
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Light-first financial operations workspace with optional dark
-                  palette from ledgerlens_design_system.md.
+                  Midnight fintech dark theme (default) with optional light mode
+                  or system preference.
                 </p>
               </div>
               <Select
@@ -174,8 +180,8 @@ export function WorkspaceSettingsPage() {
                   }))
                 }
               >
-                <option value="light">Light (Default)</option>
-                <option value="dark">Dark</option>
+                <option value="dark">Midnight Fintech (Default)</option>
+                <option value="light">Light</option>
                 <option value="system">System Preference</option>
               </Select>
             </div>
