@@ -50,6 +50,7 @@ export function RelationshipExplorer() {
   const [focalChain, setFocalChain] = React.useState<'focal' | 'unlinked'>(
     'focal',
   )
+  const [selectedInvoiceId, setSelectedInvoiceId] = React.useState<string>('')
   const [selectedNodeId, setSelectedNodeId] = React.useState<string>('inv')
 
   const [records, setRecords] = React.useState<RecordListItem[]>([])
@@ -93,11 +94,57 @@ export function RelationshipExplorer() {
     void loadData()
   }, [loadData, revision])
 
+  const invoiceRecords = React.useMemo(
+    () => records.filter((r) => r.record_type === 'invoice'),
+    [records],
+  )
+
   const graphModel = React.useMemo(() => {
-    const po = records.find((r) => r.record_type === 'purchase_order')
-    const grn = records.find((r) => r.record_type === 'grn')
-    const inv = records.find((r) => r.record_type === 'invoice')
-    const del = records.find((r) => r.record_type === 'delivery_note')
+    const inv =
+      invoiceRecords.find((r) => r.id === selectedInvoiceId) ??
+      invoiceRecords.find(
+        (r) => (r.currency ?? '').trim().toUpperCase() === 'INR',
+      ) ??
+      invoiceRecords[0]
+    const linkedPoLink = inv
+      ? links.find(
+          (l) =>
+            l.relationship_type === 'po_to_invoice' &&
+            l.target_record_id === inv.id,
+        )
+      : undefined
+    const po =
+      (linkedPoLink
+        ? records.find((r) => r.id === linkedPoLink.source_record_id)
+        : undefined) ??
+      records.find(
+        (r) =>
+          r.record_type === 'purchase_order' &&
+          (!inv || (r.currency ?? '').toUpperCase() === (inv.currency ?? '').toUpperCase()),
+      ) ??
+      records.find((r) => r.record_type === 'purchase_order')
+    const linkedGrnLink = po
+      ? links.find(
+          (l) =>
+            l.relationship_type === 'po_to_grn' &&
+            l.source_record_id === po.id,
+        )
+      : undefined
+    const grn =
+      (linkedGrnLink
+        ? records.find((r) => r.id === linkedGrnLink.target_record_id)
+        : undefined) ?? records.find((r) => r.record_type === 'grn')
+    const linkedDelLink = inv
+      ? links.find(
+          (l) =>
+            l.relationship_type === 'invoice_to_delivery' &&
+            l.source_record_id === inv.id,
+        )
+      : undefined
+    const del =
+      (linkedDelLink
+        ? records.find((r) => r.id === linkedDelLink.target_record_id)
+        : undefined) ?? records.find((r) => r.record_type === 'delivery_note')
 
     if (focalChain === 'unlinked') {
       const matchedIds = new Set(matches.map((m) => m.payment_id))
@@ -295,7 +342,7 @@ export function RelationshipExplorer() {
         edges.push({
           from: 'inv',
           to: matchNodeId,
-          label: `Alloc ${formatMoney(m.allocated_amount, m.currency, { includeCurrency: false })}`,
+          label: `Alloc ${formatMoney(m.allocated_amount, m.currency)}`,
           colorHex: matchColor,
           badgeToneClass: matchBadge,
           dashed: false,
@@ -381,7 +428,7 @@ export function RelationshipExplorer() {
       invMatches,
       unlinkedTxns: [] as BankTransactionItem[],
     }
-  }, [focalChain, records, links, matches, transactions, discrepancies])
+  }, [focalChain, selectedInvoiceId, invoiceRecords, records, links, matches, transactions, discrepancies])
 
   React.useEffect(() => {
     if (
@@ -610,7 +657,7 @@ export function RelationshipExplorer() {
 
   const subBar = (
     <>
-      <div className="flex items-center gap-gutter-sm">
+      <div className="flex flex-wrap items-center gap-gutter-sm">
         <label
           htmlFor="focal-record"
           className="font-label text-label-lg text-on-surface"
@@ -631,6 +678,20 @@ export function RelationshipExplorer() {
           </option>
           <option value="unlinked">Unlinked Bank Transactions</option>
         </Select>
+        {focalChain === 'focal' && invoiceRecords.length > 1 ? (
+          <Select
+            aria-label="Select invoice chain"
+            value={graphModel.inv?.id ?? ''}
+            onChange={(e) => setSelectedInvoiceId(e.target.value)}
+            className="font-mono text-mono-sm"
+          >
+            {invoiceRecords.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.record_number ?? r.id.slice(0, 8)} ({r.currency ?? 'NULL'})
+              </option>
+            ))}
+          </Select>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-gutter-md text-label-sm font-label">

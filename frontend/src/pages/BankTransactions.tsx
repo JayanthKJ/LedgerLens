@@ -9,9 +9,15 @@ import {
   Search,
 } from 'lucide-react'
 import {
-  AnimatedCounter,
-  TiltCard3D,
-} from '@/components/common/MotionPrimitives'
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { Stat } from '@/components/ui/stat'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import {
   EmptyState,
@@ -103,7 +109,7 @@ export function BankTransactions() {
     [matchesByPaymentId],
   )
 
-  const defaultCurrency = transactions[0]?.currency ?? 'INR'
+  const reportingCurrency = 'INR'
 
   const metrics = React.useMemo(() => {
     let totalCents = 0
@@ -113,11 +119,22 @@ export function BankTransactions() {
     let confirmedCount = 0
     let pendingCount = 0
     let unmatchedCount = 0
+    let inrCount = 0
+    let nonInrCount = 0
 
     for (const tx of transactions) {
+      const txCurrency = (tx.currency ?? '').trim().toUpperCase()
+      if (txCurrency !== reportingCurrency) {
+        nonInrCount++
+        continue
+      }
+      inrCount++
       const c = toCents(tx.amount)
       totalCents += c
-      const legs = matchesByPaymentId.get(tx.id) ?? []
+      const legs = (matchesByPaymentId.get(tx.id) ?? []).filter(
+        (m) =>
+          (m.currency ?? txCurrency).trim().toUpperCase() === reportingCurrency,
+      )
       const txConfirmed = legs
         .filter((m) => m.match_status === 'confirmed')
         .reduce((acc, m) => acc + toCents(m.allocated_amount), 0)
@@ -147,6 +164,8 @@ export function BankTransactions() {
       confirmedCount,
       pendingCount,
       unmatchedCount,
+      inrCount,
+      nonInrCount,
     }
   }, [transactions, matchesByPaymentId])
 
@@ -180,6 +199,23 @@ export function BankTransactions() {
     }
   }, [transactions, selectedTxId, matchesByPaymentId])
 
+  const dailyInrCredits = React.useMemo(() => {
+    const byDate = new Map<string, number>()
+    for (const tx of transactions) {
+      if (
+        (tx.currency ?? '').trim().toUpperCase() !== reportingCurrency ||
+        !tx.transaction_date
+      ) {
+        continue
+      }
+      const d = tx.transaction_date.slice(0, 10)
+      byDate.set(d, (byDate.get(d) ?? 0) + toCents(tx.amount))
+    }
+    return Array.from(byDate.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, cents]) => ({ date, amount: fromCents(cents) }))
+  }, [transactions])
+
   const selectedTx = React.useMemo(
     () => transactions.find((t) => t.id === selectedTxId) ?? null,
     [transactions, selectedTxId],
@@ -203,97 +239,119 @@ export function BankTransactions() {
             aria-label="Transaction summary"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
           >
-            <TiltCard3D
-              glowColor="rgba(34, 211, 238, 0.16)"
-              className="p-gutter-md flex flex-col justify-between gap-gutter-xs"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Statement Credits
-                </span>
-                <Landmark className="w-4 h-4 text-primary" aria-hidden="true" />
-              </div>
-              <p className="font-headline font-bold text-headline-lg text-on-surface">
-                <AnimatedCounter
-                  value={metrics.total}
-                  formatter={(v) => formatMoney(v, defaultCurrency)}
-                />
-              </p>
-              <span className="font-body text-body-sm text-on-surface-variant">
-                {transactions.length} rows ·{' '}
-                {transactions[0]?.source_file_name ?? 'Statement'}
-              </span>
-            </TiltCard3D>
-
-            <TiltCard3D
-              glowColor="rgba(16, 185, 129, 0.2)"
-              className="p-gutter-md flex flex-col justify-between gap-gutter-xs border-success/25"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Confirmed Allocated
-                </span>
-                <CheckCircle2
-                  className="w-4 h-4 text-success"
-                  aria-hidden="true"
-                />
-              </div>
-              <p className="font-headline font-bold text-headline-lg text-success">
-                <AnimatedCounter
-                  value={metrics.confirmed}
-                  formatter={(v) => formatMoney(v, defaultCurrency)}
-                />
-              </p>
-              <span className="font-body text-body-sm text-on-surface-variant">
-                {metrics.confirmedCount} confirmed transaction(s)
-              </span>
-            </TiltCard3D>
-
-            <TiltCard3D
-              glowColor="rgba(245, 158, 11, 0.18)"
-              className="p-gutter-md flex flex-col justify-between gap-gutter-xs"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Pending Review
-                </span>
-                <Clock className="w-4 h-4 text-warning" aria-hidden="true" />
-              </div>
-              <p className="font-headline font-bold text-headline-lg text-warning">
-                <AnimatedCounter
-                  value={metrics.pending}
-                  formatter={(v) => formatMoney(v, defaultCurrency)}
-                />
-              </p>
-              <span className="font-body text-body-sm text-on-surface-variant">
-                {metrics.pendingCount} candidate(s) awaiting verification
-              </span>
-            </TiltCard3D>
-
-            <TiltCard3D
-              glowColor="rgba(239, 68, 68, 0.18)"
-              className="p-gutter-md flex flex-col justify-between gap-gutter-xs"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Unmatched Credits
-                </span>
-                <HelpCircle
-                  className="w-4 h-4 text-danger"
-                  aria-hidden="true"
-                />
-              </div>
-              <p className="font-headline font-bold text-headline-lg text-danger">
-                <AnimatedCounter
-                  value={metrics.unmatched}
-                  formatter={(v) => formatMoney(v, defaultCurrency)}
-                />
-              </p>
-              <span className="font-body text-body-sm text-on-surface-variant">
-                {metrics.unmatchedCount} transaction(s) without invoice match
-              </span>
-            </TiltCard3D>
+            <Stat
+              label="Statement Credits (INR)"
+              value={metrics.total}
+              formatter={(v) => formatMoney(v, reportingCurrency)}
+              tone="primary"
+              icon={<Landmark className="w-4 h-4 text-primary" aria-hidden="true" />}
+              subtitle={
+                <>
+                  {metrics.inrCount} INR row(s)
+                  {metrics.nonInrCount > 0
+                    ? ` · ${metrics.nonInrCount} non-INR excluded`
+                    : ` · ${transactions[0]?.source_file_name ?? 'Statement'}`}
+                </>
+              }
+            />
+            <Stat
+              label="Confirmed Allocated"
+              value={metrics.confirmed}
+              formatter={(v) => formatMoney(v, reportingCurrency)}
+              tone="success"
+              icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
+              subtitle={`${metrics.confirmedCount} confirmed transaction(s)`}
+            />
+            <Stat
+              label="Pending Review"
+              value={metrics.pending}
+              formatter={(v) => formatMoney(v, reportingCurrency)}
+              tone="warning"
+              icon={<Clock className="w-4 h-4 text-warning" aria-hidden="true" />}
+              subtitle={`${metrics.pendingCount} candidate(s) awaiting verification`}
+            />
+            <Stat
+              label="Unmatched Credits"
+              value={metrics.unmatched}
+              formatter={(v) => formatMoney(v, reportingCurrency)}
+              tone="danger"
+              icon={<HelpCircle className="w-4 h-4 text-danger" aria-hidden="true" />}
+              subtitle={`${metrics.unmatchedCount} transaction(s) without invoice match`}
+            />
           </section>
+
+          {/* Daily INR Bank Credits Bar Chart */}
+          <Card className="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Daily INR Bank Credits
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Real INR statement credits grouped by transaction date
+                </p>
+              </div>
+              <span className="font-mono text-xs text-primary">
+                {dailyInrCredits.length} date(s)
+              </span>
+            </div>
+            {dailyInrCredits.length === 0 ? (
+              <EmptyState
+                title="No dated INR bank credits"
+                description="Upload and process an INR bank statement or payment receipt to plot daily inflows."
+              />
+            ) : (
+              <div className="h-[190px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={dailyInrCredits}
+                    margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="rgba(148,163,184,0.14)"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                      axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) =>
+                        Number(v) >= 100000
+                          ? `${(Number(v) / 100000).toFixed(1)}L`
+                          : `${Math.round(Number(v) / 1000)}k`
+                      }
+                    />
+                    <RechartsTooltip
+                      contentStyle={{
+                        backgroundColor: 'rgba(10, 15, 30, 0.94)',
+                        borderColor: 'rgba(34, 211, 238, 0.35)',
+                        borderRadius: '10px',
+                        color: '#f1f5f9',
+                        fontSize: '12px',
+                      }}
+                      formatter={(val) => [
+                        formatMoney(Number(val ?? 0), 'INR'),
+                        'INR Credits',
+                      ]}
+                    />
+                    <Bar
+                      dataKey="amount"
+                      fill="#22D3EE"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={48}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Card>
 
           {/* Filter & Action Toolbar */}
           <Card className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
@@ -359,16 +417,14 @@ export function BankTransactions() {
                 </div>
               ) : (
                 <TableWrapper label="Extracted bank statement rows">
-                  <Table>
+                  <Table className="[&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-2.5">
                     <TableHeader>
                       <tr>
-                        <TableHead>UTR / Reference</TableHead>
+                        <TableHead>UTR / Ref</TableHead>
                         <TableHead>Date</TableHead>
-                        <TableHead>Sender → Receiver</TableHead>
-                        <TableHead className="text-right">
-                          Amount ({defaultCurrency})
-                        </TableHead>
-                        <TableHead>Match Status</TableHead>
+                        <TableHead>Counterparty</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead>Status</TableHead>
                       </tr>
                     </TableHeader>
                     <TableBody>
@@ -386,32 +442,31 @@ export function BankTransactions() {
                               isSel && 'bg-primary/10',
                             )}
                           >
-                            <TableCell>
-                              <p className="font-mono text-mono-sm text-primary font-medium">
+                            <TableCell className="max-w-[140px]">
+                              <p className="font-mono text-mono-sm text-primary font-medium truncate">
                                 {tx.external_reference ?? tx.id.slice(0, 12)}
                               </p>
-                              <p className="font-mono text-mono-sm text-on-surface-variant">
+                              <p className="font-mono text-xs text-on-surface-variant truncate">
                                 {tx.reference_text ?? '—'}
                               </p>
                             </TableCell>
-                            <TableCell className="font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                            <TableCell className="font-mono text-xs tabular-nums whitespace-nowrap">
                               {formatDateIso(tx.transaction_date)}
                             </TableCell>
-                            <TableCell>
-                              <p className="font-label text-label-lg text-on-surface">
+                            <TableCell className="max-w-[145px]">
+                              <p className="font-label text-xs text-on-surface truncate">
                                 {tx.sender_name ?? '—'}
                               </p>
-                              <p className="font-body text-body-sm text-on-surface-variant">
+                              <p className="font-body text-xs text-on-surface-variant truncate">
                                 → {tx.receiver_name ?? '—'}
                               </p>
                             </TableCell>
-                            <TableCell className="text-right font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                            <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                               {formatMoney(tx.amount, tx.currency, {
-                                includeCurrency: false,
                                 sign: 'plus',
                               })}
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="whitespace-nowrap">
                               <StatusBadge status={st} />
                             </TableCell>
                           </TableRow>

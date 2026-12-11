@@ -1,10 +1,8 @@
 import * as React from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FileDown, Info, TableProperties } from 'lucide-react'
-import {
-  AnimatedCounter,
-  TiltCard3D,
-} from '@/components/common/MotionPrimitives'
+import { AlertTriangle, CheckCircle2, FileDown, Info, Receipt, TableProperties, Wallet } from 'lucide-react'
+import { Stat } from '@/components/ui/stat'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ErrorState, LoadingState } from '@/components/common/StateMessage'
 import { AppShell } from '@/components/layout/AppShell'
@@ -23,7 +21,6 @@ import {
 } from '@/components/ui/table'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
 import { useSceneTheme } from '@/hooks/useSceneTheme'
-import { cn } from '@/lib/utils'
 import type {
   AuditTrailEntry,
   DashboardSummaryResponse,
@@ -69,7 +66,7 @@ export function ReportsAuditTrail() {
     setError(null)
     try {
       const [sumRes, discRes, recsRes, auditRes] = await Promise.all([
-        provider.getDashboardSummary(),
+        provider.getDashboardSummary('INR'),
         provider.listDiscrepancies({ limit: 100 }),
         provider.listRecords({ record_type: 'invoice', limit: 20 }),
         provider.getAuditTrail(),
@@ -78,7 +75,14 @@ export function ReportsAuditTrail() {
       setDiscrepancies(discRes.discrepancies)
       setAuditTrail(auditRes)
 
-      const inv = recsRes.records[0] ?? null
+      const inv =
+        recsRes.records.find(
+          (r) =>
+            r.record_type === 'invoice' &&
+            (r.currency ?? '').trim().toUpperCase() === 'INR',
+        ) ??
+        recsRes.records[0] ??
+        null
       setInvoiceRecord(inv)
       if (inv) {
         const [invRecon, tl] = await Promise.all([
@@ -242,299 +246,235 @@ export function ReportsAuditTrail() {
         <>
           {/* Summary Metrics Strip */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-            <TiltCard3D glowColor="rgba(34, 211, 238, 0.16)" className="p-gutter-md">
-              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                Total Invoiced ({summary.currency ?? 'INR'})
-              </p>
-              <p className="font-headline font-bold text-headline-lg text-on-surface mt-gutter-xs">
-                <AnimatedCounter
-                  value={summary.total_invoiced}
-                  formatter={(v) =>
-                    formatMoney(v, summary.currency, { includeCurrency: false })
-                  }
-                />
-              </p>
-            </TiltCard3D>
-            <TiltCard3D
-              glowColor="rgba(16, 185, 129, 0.2)"
-              className="p-gutter-md border-success/25"
-            >
-              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                Confirmed Paid ({summary.currency ?? 'INR'})
-              </p>
-              <p className="font-headline font-bold text-headline-lg text-success mt-gutter-xs">
-                <AnimatedCounter
-                  value={summary.total_confirmed_paid}
-                  formatter={(v) =>
-                    formatMoney(v, summary.currency, { includeCurrency: false })
-                  }
-                />
-              </p>
-            </TiltCard3D>
-            <TiltCard3D glowColor="rgba(34, 211, 238, 0.16)" className="p-gutter-md">
-              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                Confirmed Outstanding ({summary.currency ?? 'INR'})
-              </p>
-              <p className="font-headline font-bold text-headline-lg text-on-surface mt-gutter-xs">
-                <AnimatedCounter
-                  value={summary.total_confirmed_outstanding}
-                  formatter={(v) =>
-                    formatMoney(v, summary.currency, { includeCurrency: false })
-                  }
-                />
-              </p>
-            </TiltCard3D>
-            <TiltCard3D
-              glowColor="rgba(239, 68, 68, 0.2)"
-              className={cn(
-                'p-gutter-md',
-                openCount > 0 && 'border-danger/35',
-              )}
-            >
-              <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                Open Discrepancies
-              </p>
-              <p className="font-headline font-bold text-headline-lg text-danger mt-gutter-xs">
-                <AnimatedCounter value={openCount} /> Open
-              </p>
-            </TiltCard3D>
+            <Stat
+              label={`Total Invoiced (${summary.currency ?? 'INR'})`}
+              value={summary.total_invoiced}
+              formatter={(v) =>
+                formatMoney(v, summary.currency, { includeCurrency: false })
+              }
+              tone="primary"
+              icon={<Receipt className="w-4 h-4 text-primary" aria-hidden="true" />}
+              subtitle="INR invoiced total"
+            />
+            <Stat
+              label={`Confirmed Paid (${summary.currency ?? 'INR'})`}
+              value={summary.total_confirmed_paid}
+              formatter={(v) =>
+                formatMoney(v, summary.currency, { includeCurrency: false })
+              }
+              tone="success"
+              icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
+              subtitle="Verified allocations"
+            />
+            <Stat
+              label={`Confirmed Outstanding (${summary.currency ?? 'INR'})`}
+              value={summary.total_confirmed_outstanding}
+              formatter={(v) =>
+                formatMoney(v, summary.currency, { includeCurrency: false })
+              }
+              tone="default"
+              icon={<Wallet className="w-4 h-4 text-electric" aria-hidden="true" />}
+              subtitle="Remaining INR balance"
+            />
+            <Stat
+              label="Open Discrepancies"
+              value={openCount}
+              formatter={(v) => `${Math.round(v)} Open`}
+              tone={openCount > 0 ? 'danger' : 'success'}
+              icon={<AlertTriangle className="w-4 h-4 text-danger" aria-hidden="true" />}
+              subtitle="Flagged audit exceptions"
+            />
           </section>
 
           {/* Report Tabs */}
           <Card className="overflow-hidden flex flex-col">
-            <div
-              className="px-gutter-lg pt-gutter-md border-b border-outline-variant flex items-center gap-gutter-lg overflow-x-auto"
-              role="tablist"
-              aria-label="Report views"
+            <Tabs
+              value={activeTab}
+              onValueChange={(v) =>
+                setActiveTab(v as 'summary' | 'timeline' | 'audit')
+              }
             >
-              <button
-                type="button"
-                role="tab"
-                id="rep-tab-summary"
-                aria-selected={activeTab === 'summary'}
-                onClick={() => setActiveTab('summary')}
-                className={cn(
-                  'pb-gutter-sm border-b-2 font-label text-label-lg whitespace-nowrap cursor-pointer',
-                  activeTab === 'summary'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-on-surface-variant hover:text-on-surface',
-                )}
-              >
-                Outstanding &amp; Discrepancies
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="rep-tab-timeline"
-                aria-selected={activeTab === 'timeline'}
-                onClick={() => setActiveTab('timeline')}
-                className={cn(
-                  'pb-gutter-sm border-b-2 font-label text-label-lg whitespace-nowrap cursor-pointer',
-                  activeTab === 'timeline'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-on-surface-variant hover:text-on-surface',
-                )}
-              >
-                Evidence Timeline ({timeline?.events.length ?? 0})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="rep-tab-audit"
-                aria-selected={activeTab === 'audit'}
-                onClick={() => setActiveTab('audit')}
-                className={cn(
-                  'pb-gutter-sm border-b-2 font-label text-label-lg whitespace-nowrap cursor-pointer',
-                  activeTab === 'audit'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-on-surface-variant hover:text-on-surface',
-                )}
-              >
-                Evidence Audit Trail ({auditTrail.length})
-              </button>
-            </div>
-
-            {/* Tab 1 */}
-            <div
-              role="tabpanel"
-              aria-labelledby="rep-tab-summary"
-              hidden={activeTab !== 'summary'}
-            >
-              <TableWrapper label="Outstanding invoices and discrepancies">
-                <Table>
-                  <TableHeader>
-                    <tr>
-                      <TableHead>Type / ID</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Severity / Status</TableHead>
-                      <TableHead className="text-right">Source Record</TableHead>
-                    </tr>
-                  </TableHeader>
-                  <TableBody>
-                    {focalInvoice ? (
-                      <TableRow>
-                        <TableCell>
-                          <span className="font-mono text-mono-md text-primary">
-                            {focalInvoice.invoice_number}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-body text-body-sm">
-                            Confirmed outstanding:{' '}
-                            {formatMoney(
-                              focalInvoice.confirmed_outstanding,
-                              focalInvoice.currency,
-                            )}{' '}
-                            (
-                            {formatMoney(
-                              focalInvoice.pending_payment,
-                              focalInvoice.currency,
-                            )}{' '}
-                            pending human review).
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone="warning">
-                            {focalInvoice.confirmed_outstanding > 0
-                              ? 'Partially Paid'
-                              : 'Settled'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Link
-                            to="/reconciliation"
-                            className="text-primary hover:underline font-label text-label-lg"
-                          >
-                            Inspect Match
-                          </Link>
-                        </TableCell>
-                      </TableRow>
-                    ) : null}
-
-                    {discrepancies.map((d) => (
-                      <TableRow key={d.id}>
-                        <TableCell>
-                          <span className="font-mono text-mono-md text-warning">
-                            {d.discrepancy_type}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-body text-body-sm">
-                            {d.description}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge
-                            status={d.status}
-                            labelOverride={`${d.severity} · ${d.status}`}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Link
-                            to={
-                              d.discrepancy_type === 'missing_document'
-                                ? '/relationships'
-                                : '/reconciliation'
-                            }
-                            className="text-primary hover:underline font-label text-label-lg"
-                          >
-                            {d.discrepancy_type === 'missing_document'
-                              ? 'View Graph'
-                              : 'Review'}
-                          </Link>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableWrapper>
-            </div>
-
-            {/* Tab 2 */}
-            <div
-              role="tabpanel"
-              aria-labelledby="rep-tab-timeline"
-              hidden={activeTab !== 'timeline'}
-            >
-              <div className="p-gutter-lg flex flex-col gap-gutter-md">
-                {timeline && timeline.events.length > 0 ? (
-                  <ol className="flex flex-col gap-gutter-sm border-l-2 border-primary/30 pl-gutter-md">
-                    {timeline.events.map((ev, idx) => (
-                      <li key={idx} className="flex flex-col gap-gutter-xs">
-                        <div className="flex items-center gap-gutter-sm flex-wrap">
-                          <span className="font-mono text-mono-sm text-primary">
-                            {formatDateIso(ev.event_date)}
-                          </span>
-                          <Badge tone="info">{ev.event_type}</Badge>
-                        </div>
-                        <p className="font-body text-body-md text-on-surface">
-                          {ev.description}
-                        </p>
-                        {ev.source_document_id ? (
-                          <Link
-                            to={`/documents/${ev.source_document_id}/review`}
-                            className="font-mono text-mono-sm text-primary hover:underline"
-                          >
-                            View source document →
-                          </Link>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    No timeline events found.
-                  </p>
-                )}
+              <div className="px-gutter-lg py-gutter-sm border-b border-outline-variant flex items-center justify-between gap-4 overflow-x-auto">
+                <TabsList aria-label="Report views">
+                  <TabsTrigger value="summary">
+                    Outstanding &amp; Discrepancies
+                  </TabsTrigger>
+                  <TabsTrigger value="timeline">
+                    Evidence Timeline ({timeline?.events.length ?? 0})
+                  </TabsTrigger>
+                  <TabsTrigger value="audit">
+                    Evidence Audit Trail ({auditTrail.length})
+                  </TabsTrigger>
+                </TabsList>
               </div>
-            </div>
 
-            {/* Tab 3 */}
-            <div
-              role="tabpanel"
-              aria-labelledby="rep-tab-audit"
-              hidden={activeTab !== 'audit'}
-            >
-              <TableWrapper label="Evidence audit trail">
-                <Table>
-                  <TableHeader>
-                    <tr>
-                      <TableHead>Timestamp</TableHead>
-                      <TableHead>Event</TableHead>
-                      <TableHead>Actor</TableHead>
-                      <TableHead>Source Reference</TableHead>
-                    </tr>
-                  </TableHeader>
-                  <TableBody>
-                    {auditTrail.map((entry) => (
-                      <TableRow key={entry.id}>
-                        <TableCell className="font-mono text-mono-sm tabular-nums whitespace-nowrap">
-                          {entry.timestamp}
-                        </TableCell>
-                        <TableCell className="font-body text-body-sm">
-                          {entry.event}
-                        </TableCell>
-                        <TableCell className="font-label text-label-sm whitespace-nowrap">
-                          {entry.actor}
-                        </TableCell>
-                        <TableCell className="font-mono text-mono-sm text-primary whitespace-nowrap">
-                          {entry.document_id ? (
+              <TabsContent value="summary">
+                <TableWrapper label="Outstanding invoices and discrepancies">
+                  <Table>
+                    <TableHeader>
+                      <tr>
+                        <TableHead>Type / ID</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Severity / Status</TableHead>
+                        <TableHead className="text-right">Source Record</TableHead>
+                      </tr>
+                    </TableHeader>
+                    <TableBody>
+                      {focalInvoice ? (
+                        <TableRow>
+                          <TableCell>
+                            <span className="font-mono text-mono-md text-primary">
+                              {focalInvoice.invoice_number}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-body text-body-sm">
+                              Confirmed outstanding:{' '}
+                              {formatMoney(
+                                focalInvoice.confirmed_outstanding,
+                                focalInvoice.currency,
+                              )}{' '}
+                              (
+                              {formatMoney(
+                                focalInvoice.pending_payment,
+                                focalInvoice.currency,
+                              )}{' '}
+                              pending human review).
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <Badge tone="warning">
+                              {focalInvoice.confirmed_outstanding > 0
+                                ? 'Partially Paid'
+                                : 'Settled'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
                             <Link
-                              to={`/documents/${entry.document_id}/review`}
-                              className="hover:underline"
+                              to="/reconciliation"
+                              className="text-primary hover:underline font-label text-label-lg"
                             >
-                              {entry.source_reference}
+                              Inspect Match
                             </Link>
-                          ) : (
-                            entry.source_reference
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableWrapper>
-            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+
+                      {discrepancies.map((d) => (
+                        <TableRow key={d.id}>
+                          <TableCell>
+                            <span className="font-mono text-mono-md text-warning">
+                              {d.discrepancy_type}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-body text-body-sm">
+                              {d.description}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              status={d.status}
+                              labelOverride={`${d.severity} · ${d.status}`}
+                            />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Link
+                              to={
+                                d.discrepancy_type === 'missing_document'
+                                  ? '/relationships'
+                                  : '/reconciliation'
+                              }
+                              className="text-primary hover:underline font-label text-label-lg"
+                            >
+                              {d.discrepancy_type === 'missing_document'
+                                ? 'View Graph'
+                                : 'Review'}
+                            </Link>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableWrapper>
+              </TabsContent>
+
+              <TabsContent value="timeline">
+                <div className="p-gutter-lg flex flex-col gap-gutter-md">
+                  {timeline && timeline.events.length > 0 ? (
+                    <ol className="flex flex-col gap-gutter-sm border-l-2 border-primary/30 pl-gutter-md">
+                      {timeline.events.map((ev, idx) => (
+                        <li key={idx} className="flex flex-col gap-gutter-xs">
+                          <div className="flex items-center gap-gutter-sm flex-wrap">
+                            <span className="font-mono text-mono-sm text-primary">
+                              {formatDateIso(ev.event_date)}
+                            </span>
+                            <Badge tone="info">{ev.event_type}</Badge>
+                          </div>
+                          <p className="font-body text-body-md text-on-surface">
+                            {ev.description}
+                          </p>
+                          {ev.source_document_id ? (
+                            <Link
+                              to={`/documents/${ev.source_document_id}/review`}
+                              className="font-mono text-mono-sm text-primary hover:underline"
+                            >
+                              View source document →
+                            </Link>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      No timeline events found.
+                    </p>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="audit">
+                <TableWrapper label="Evidence audit trail">
+                  <Table>
+                    <TableHeader>
+                      <tr>
+                        <TableHead>Timestamp</TableHead>
+                        <TableHead>Event</TableHead>
+                        <TableHead>Actor</TableHead>
+                        <TableHead>Source Reference</TableHead>
+                      </tr>
+                    </TableHeader>
+                    <TableBody>
+                      {auditTrail.map((entry) => (
+                        <TableRow key={entry.id}>
+                          <TableCell className="font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                            {entry.timestamp}
+                          </TableCell>
+                          <TableCell className="font-body text-body-sm">
+                            {entry.event}
+                          </TableCell>
+                          <TableCell className="font-label text-label-sm whitespace-nowrap">
+                            {entry.actor}
+                          </TableCell>
+                          <TableCell className="font-mono text-mono-sm text-primary whitespace-nowrap">
+                            {entry.document_id ? (
+                              <Link
+                                to={`/documents/${entry.document_id}/review`}
+                                className="hover:underline"
+                              >
+                                {entry.source_reference}
+                              </Link>
+                            ) : (
+                              entry.source_reference
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableWrapper>
+              </TabsContent>
+            </Tabs>
           </Card>
         </>
       ) : null}

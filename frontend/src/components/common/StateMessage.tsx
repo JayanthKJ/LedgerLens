@@ -1,6 +1,6 @@
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DashboardSkeleton } from '@/components/common/MotionPrimitives'
+import { DashboardSkeleton } from '@/components/ui/skeleton'
 
 export function LoadingState({
   label = 'Loading financial records...',
@@ -73,15 +73,17 @@ export function EmptyState({
   title,
   description,
   action,
+  icon,
 }: {
   title: string
   description: string
   action?: React.ReactNode
+  icon?: React.ReactNode
 }) {
   return (
     <div className="glass-surface rounded-md p-gutter-xl flex flex-col items-center justify-center gap-gutter-sm text-center">
-      <div className="w-11 h-11 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
-        <Inbox className="w-5 h-5" aria-hidden="true" />
+      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500/15 to-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-primary">
+        {icon ?? <Inbox className="w-5 h-5" aria-hidden="true" />}
       </div>
       <p className="font-title text-title-md text-on-surface">{title}</p>
       <p className="font-body text-body-sm text-on-surface-variant max-w-md">

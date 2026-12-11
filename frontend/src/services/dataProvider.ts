@@ -11,6 +11,14 @@ import type {
   DocumentType,
   DocumentUploadResponse,
   FieldCorrectionRequest,
+  ForecastBacktestRequest,
+  ForecastCustomerListResponse,
+  ForecastEvaluationListResponse,
+  ForecastInvoiceListResponse,
+  ForecastMetadataResponse,
+  ForecastRunCreateRequest,
+  ForecastRunDetailResponse,
+  ForecastRunListResponse,
   HealthResponse,
   InvoiceHistoryResponse,
   InvoiceReconciliationResponse,
@@ -118,6 +126,47 @@ export interface LedgerLensDataProvider {
   downloadInvoiceReport(invoiceRecordId: string): Promise<void>
 
   listBankTransactions(): Promise<BankTransactionItem[]>
+  getForecastMetadata(filters?: {
+    snapshot_as_of?: string
+    currency_filter?: string
+  }): Promise<ForecastMetadataResponse>
+  createForecastRun(
+    payload: ForecastRunCreateRequest,
+  ): Promise<ForecastRunDetailResponse>
+  listForecastRuns(filters?: {
+    scenario?: string
+    snapshot_as_of?: string
+    limit?: number
+    offset?: number
+  }): Promise<ForecastRunListResponse>
+  getForecastRun(runId: string): Promise<ForecastRunDetailResponse>
+  listForecastInvoices(
+    runId: string,
+    filters?: {
+      eligible_only?: boolean
+      currency?: string
+      limit?: number
+      offset?: number
+    },
+  ): Promise<ForecastInvoiceListResponse>
+  listForecastCustomers(
+    runId: string,
+    filters?: {
+      currency?: string
+      limit?: number
+      offset?: number
+    },
+  ): Promise<ForecastCustomerListResponse>
+  runForecastBacktest(
+    payload: ForecastBacktestRequest,
+  ): Promise<ForecastEvaluationListResponse>
+  listForecastEvaluations(filters?: {
+    model_name?: string
+    currency?: string
+    horizon_days?: number
+    limit?: number
+    offset?: number
+  }): Promise<ForecastEvaluationListResponse>
   getAuditTrail(): Promise<AuditTrailEntry[]>
   getNotifications(): Promise<NotificationItem[]>
   markAllNotificationsRead(): Promise<void>

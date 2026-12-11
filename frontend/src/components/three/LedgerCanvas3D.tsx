@@ -2,8 +2,10 @@ import * as React from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
+import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { useReducedMotion } from 'framer-motion'
 import { supportsWebGL } from '@/components/common/MotionPrimitives'
+import { LandingHeroFallback } from '@/components/three/LandingHeroFallback'
 import { type SceneThemeMode, useSceneTheme } from '@/hooks/useSceneTheme'
 
 interface ThemePalette {
@@ -18,44 +20,44 @@ interface ThemePalette {
 const MODE_PALETTES: Record<SceneThemeMode, ThemePalette> = {
   home: {
     primary: '#22d3ee',
-    secondary: '#10b981',
-    fog: '#040712',
+    secondary: '#3b82f6',
+    fog: '#05070d',
     gradient:
-      'radial-gradient(ellipse 75% 55% at 75% 35%, rgba(34,211,238,0.14), transparent 65%), radial-gradient(ellipse 65% 50% at 20% 80%, rgba(16,185,129,0.10), transparent 65%)',
+      'radial-gradient(ellipse 75% 55% at 75% 35%, rgba(59,130,246,0.16), transparent 65%), radial-gradient(ellipse 65% 50% at 20% 80%, rgba(139,92,246,0.10), transparent 65%)',
     camPos: [0, 0, 7.6],
     lookAt: [0, 0, 0],
   },
   login: {
     primary: '#22d3ee',
-    secondary: '#818cf8',
-    fog: '#040712',
+    secondary: '#8b5cf6',
+    fog: '#05070d',
     gradient:
-      'radial-gradient(ellipse 70% 55% at 75% 45%, rgba(34,211,238,0.16), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 15%, rgba(99,102,241,0.12), transparent 60%)',
+      'radial-gradient(ellipse 70% 55% at 75% 45%, rgba(34,211,238,0.16), transparent 65%), radial-gradient(ellipse 60% 50% at 85% 15%, rgba(139,92,246,0.12), transparent 60%)',
     camPos: [0, 0.15, 8.0],
     lookAt: [0, 0, 0],
   },
   overview: {
     primary: '#22d3ee',
-    secondary: '#38bdf8',
-    fog: '#040816',
+    secondary: '#3b82f6',
+    fog: '#050814',
     gradient:
-      'radial-gradient(ellipse 70% 55% at 80% 20%, rgba(34,211,238,0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 15% 85%, rgba(14,165,233,0.08), transparent 65%)',
+      'radial-gradient(ellipse 70% 55% at 80% 20%, rgba(34,211,238,0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 15% 85%, rgba(59,130,246,0.09), transparent 65%)',
     camPos: [1.2, 0.5, 8.2],
     lookAt: [0.2, 0, 0],
   },
   documents: {
-    primary: '#6366f1',
-    secondary: '#38bdf8',
+    primary: '#3b82f6',
+    secondary: '#8b5cf6',
     fog: '#05091d',
     gradient:
-      'radial-gradient(ellipse 75% 55% at 82% 22%, rgba(99,102,241,0.14), transparent 65%), radial-gradient(ellipse 60% 50% at 25% 80%, rgba(56,189,248,0.10), transparent 65%)',
+      'radial-gradient(ellipse 75% 55% at 82% 22%, rgba(59,130,246,0.14), transparent 65%), radial-gradient(ellipse 60% 50% at 25% 80%, rgba(139,92,246,0.10), transparent 65%)',
     camPos: [-4.6, 1.5, 3.0],
     lookAt: [-6.4, 0.3, -2.5],
   },
   reconciliation: {
     primary: '#10b981',
     secondary: '#22d3ee',
-    fog: '#031019',
+    fog: '#040e16',
     gradient:
       'radial-gradient(ellipse 75% 55% at 78% 25%, rgba(16,185,129,0.13), transparent 65%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(34,211,238,0.10), transparent 65%)',
     camPos: [0.8, 1.0, -16.2],
@@ -64,7 +66,7 @@ const MODE_PALETTES: Record<SceneThemeMode, ThemePalette> = {
   verification: {
     primary: '#f59e0b',
     secondary: '#fbbf24',
-    fog: '#0d0912',
+    fog: '#0b0812',
     gradient:
       'radial-gradient(ellipse 70% 55% at 75% 28%, rgba(245,158,11,0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 20% 80%, rgba(251,191,36,0.08), transparent 65%)',
     camPos: [-1.4, 0.9, -15.8],
@@ -73,34 +75,34 @@ const MODE_PALETTES: Record<SceneThemeMode, ThemePalette> = {
   discrepancies: {
     primary: '#ef4444',
     secondary: '#f97316',
-    fog: '#11060b',
+    fog: '#10060b',
     gradient:
       'radial-gradient(ellipse 70% 55% at 80% 25%, rgba(239,68,68,0.11), transparent 65%), radial-gradient(ellipse 55% 45% at 20% 80%, rgba(249,115,22,0.08), transparent 65%)',
     camPos: [1.8, 1.4, -15.6],
     lookAt: [0.2, 0.1, -22.2],
   },
   graph: {
-    primary: '#818cf8',
+    primary: '#8b5cf6',
     secondary: '#22d3ee',
-    fog: '#040818',
+    fog: '#050816',
     gradient:
-      'radial-gradient(ellipse 75% 55% at 75% 25%, rgba(129,140,248,0.13), transparent 65%), radial-gradient(ellipse 60% 50% at 25% 80%, rgba(34,211,238,0.09), transparent 65%)',
+      'radial-gradient(ellipse 75% 55% at 75% 25%, rgba(139,92,246,0.13), transparent 65%), radial-gradient(ellipse 60% 50% at 25% 80%, rgba(34,211,238,0.09), transparent 65%)',
     camPos: [6.4, 1.3, -9.4],
     lookAt: [6.8, 0.0, -15.5],
   },
   reports: {
     primary: '#10b981',
-    secondary: '#38bdf8',
-    fog: '#040b16',
+    secondary: '#3b82f6',
+    fog: '#050a16',
     gradient:
-      'radial-gradient(ellipse 75% 55% at 75% 25%, rgba(16,185,129,0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 25% 80%, rgba(56,189,248,0.10), transparent 65%)',
+      'radial-gradient(ellipse 75% 55% at 75% 25%, rgba(16,185,129,0.12), transparent 65%), radial-gradient(ellipse 60% 50% at 25% 80%, rgba(59,130,246,0.10), transparent 65%)',
     camPos: [-2.0, 2.2, -22.4],
     lookAt: [0.0, 0.6, -29.0],
   },
   settings: {
     primary: '#38bdf8',
     secondary: '#64748b',
-    fog: '#040712',
+    fog: '#05070d',
     gradient:
       'radial-gradient(ellipse 70% 55% at 75% 25%, rgba(56,189,248,0.10), transparent 65%)',
     camPos: [1.5, 0.6, 8.6],
@@ -126,7 +128,7 @@ const HERO_CARDS: CardSpec[] = [
     code: 'PO-2026-041',
     subtitle: 'ABC Mfg → XYZ Components',
     amount: 'INR 1,00,000.00',
-    accent: '#818cf8',
+    accent: '#8b5cf6',
     position: [-2.8, 1.35, -0.3],
     rotation: [0.08, 0.28, -0.04],
   },
@@ -162,6 +164,38 @@ const HERO_CARDS: CardSpec[] = [
   },
 ]
 
+function detectWeakGpu(): boolean {
+  if (typeof window === 'undefined' || !supportsWebGL()) return true
+  try {
+    const nav = navigator as Navigator & { deviceMemory?: number }
+    if (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) return true
+    if (nav.deviceMemory && nav.deviceMemory <= 2) return true
+    const canvas = document.createElement('canvas')
+    const gl =
+      canvas.getContext('webgl2') ||
+      canvas.getContext('webgl') ||
+      canvas.getContext('experimental-webgl')
+    if (!gl || !(gl instanceof WebGLRenderingContext || gl instanceof WebGL2RenderingContext)) {
+      return true
+    }
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info')
+    if (dbg) {
+      const renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '').toLowerCase()
+      if (
+        renderer.includes('swiftshader') ||
+        renderer.includes('llvmpipe') ||
+        renderer.includes('software') ||
+        renderer.includes('microsoft basic render')
+      ) {
+        return true
+      }
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
 function createCardTexture(spec: CardSpec): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
@@ -170,8 +204,8 @@ function createCardTexture(spec: CardSpec): THREE.CanvasTexture {
   if (!ctx) return new THREE.CanvasTexture(canvas)
 
   const grad = ctx.createLinearGradient(0, 0, 512, 320)
-  grad.addColorStop(0, '#0c1631')
-  grad.addColorStop(1, '#060c1d')
+  grad.addColorStop(0, '#0d1631')
+  grad.addColorStop(1, '#060a18')
   ctx.fillStyle = grad
   ctx.beginPath()
   ctx.roundRect(8, 8, 496, 304, 24)
@@ -297,7 +331,7 @@ function InstancedAmbientParticles({
   const meshRef = React.useRef<THREE.InstancedMesh>(null)
   const count = 220
   const dummy = React.useMemo(() => new THREE.Object3D(), [])
-  const matColor = React.useMemo(() => new THREE.Color(accentHex), [])
+  const matColor = React.useMemo(() => new THREE.Color('#22d3ee'), [])
   const targetColor = React.useMemo(() => new THREE.Color(), [])
 
   const seeds = React.useMemo(() => {
@@ -427,7 +461,6 @@ function HeroAndOverviewCluster({
 
   return (
     <group position={[0, 0, 0]} scale={0.78}>
-      {/* Volumetric glow halo */}
       <mesh position={[0, 0, -0.5]}>
         <circleGeometry args={[2.5, 48]} />
         <meshBasicMaterial color={accentHex} transparent opacity={0.08} />
@@ -436,9 +469,9 @@ function HeroAndOverviewCluster({
       <mesh ref={coreRef}>
         <icosahedronGeometry args={[0.58, 1]} />
         <meshStandardMaterial
-          color="#0ea5e9"
+          color="#3b82f6"
           emissive={accentHex}
-          emissiveIntensity={1.1}
+          emissiveIntensity={1.25}
           roughness={0.2}
           metalness={0.65}
         />
@@ -459,7 +492,7 @@ function HeroAndOverviewCluster({
       </mesh>
       <mesh ref={ring3Ref} rotation={[0.45, Math.PI / 4, 0]}>
         <torusGeometry args={[1.86, 0.008, 12, 84]} />
-        <meshBasicMaterial color="#818cf8" transparent opacity={0.42} />
+        <meshBasicMaterial color="#8b5cf6" transparent opacity={0.45} />
       </mesh>
 
       {HERO_CARDS.map((c, idx) => (
@@ -471,7 +504,7 @@ function HeroAndOverviewCluster({
         />
       ))}
 
-      <GlowingLink start={[-2.1, 1.05, -0.2]} end={[0, 0, 0]} color="#818cf8" speed={0.34} phase={0.1} reducedMotion={reducedMotion} />
+      <GlowingLink start={[-2.1, 1.05, -0.2]} end={[0, 0, 0]} color="#8b5cf6" speed={0.34} phase={0.1} reducedMotion={reducedMotion} />
       <GlowingLink start={[0, 0, 0]} end={[2.1, 1.0, -0.1]} color="#22d3ee" speed={0.34} phase={0.45} reducedMotion={reducedMotion} />
       <GlowingLink start={[-2.0, -1.05, 0.3]} end={[0, 0, 0]} color="#f59e0b" speed={0.28} phase={0.7} reducedMotion={reducedMotion} />
       <GlowingLink start={[0, 0, 0]} end={[2.0, -1.0, 0.25]} color="#10b981" speed={0.36} phase={0.25} reducedMotion={reducedMotion} />
@@ -502,8 +535,8 @@ function DocumentsScanCluster({ reducedMotion }: { reducedMotion: boolean }) {
             <mesh>
               <boxGeometry args={[1.1, 1.45, 0.04]} />
               <meshStandardMaterial
-                color={idx === 1 ? '#6366f1' : '#3b82f6'}
-                emissive={idx === 1 ? '#6366f1' : '#38bdf8'}
+                color={idx === 1 ? '#8b5cf6' : '#3b82f6'}
+                emissive={idx === 1 ? '#8b5cf6' : '#22d3ee'}
                 emissiveIntensity={0.35}
                 transparent
                 opacity={0.45}
@@ -516,10 +549,9 @@ function DocumentsScanCluster({ reducedMotion }: { reducedMotion: boolean }) {
           </group>
         ))}
       </group>
-      {/* Sweeping OCR Scan Beam */}
       <mesh ref={beamRef} position={[0, 0, 0.35]}>
         <boxGeometry args={[4.4, 0.04, 1.8]} />
-        <meshBasicMaterial color="#38bdf8" transparent opacity={0.75} />
+        <meshBasicMaterial color="#22d3ee" transparent opacity={0.75} />
       </mesh>
     </group>
   )
@@ -563,7 +595,7 @@ function OcrExtractionCluster({ reducedMotion }: { reducedMotion: boolean }) {
           <mesh key={idx} position={[x, 0.8, 0]}>
             <octahedronGeometry args={[0.18, 0]} />
             <meshStandardMaterial
-              color="#38bdf8"
+              color="#3b82f6"
               emissive="#22d3ee"
               emissiveIntensity={0.8}
             />
@@ -606,8 +638,8 @@ function NetworkGraphCluster({ reducedMotion }: { reducedMotion: boolean }) {
         <mesh key={idx} position={pos}>
           <dodecahedronGeometry args={[0.32, 0]} />
           <meshStandardMaterial
-            color={idx === 2 ? '#22d3ee' : idx >= 3 ? '#10b981' : '#818cf8'}
-            emissive={idx === 2 ? '#22d3ee' : idx >= 3 ? '#10b981' : '#818cf8'}
+            color={idx === 2 ? '#22d3ee' : idx >= 3 ? '#10b981' : '#8b5cf6'}
+            emissive={idx === 2 ? '#22d3ee' : idx >= 3 ? '#10b981' : '#8b5cf6'}
             emissiveIntensity={0.65}
           />
         </mesh>
@@ -617,7 +649,7 @@ function NetworkGraphCluster({ reducedMotion }: { reducedMotion: boolean }) {
           key={idx}
           start={nodes[a]}
           end={nodes[b]}
-          color={idx >= 2 ? '#10b981' : '#818cf8'}
+          color={idx >= 2 ? '#10b981' : '#8b5cf6'}
           speed={0.35}
           phase={idx * 0.2}
           reducedMotion={reducedMotion}
@@ -654,7 +686,6 @@ function ReconciliationAndVerificationCluster({
 
   return (
     <group position={[0.0, 0.0, -22.2]}>
-      {/* Invoice Prism */}
       <mesh position={[-2.1, 0.2, 0]}>
         <boxGeometry args={[1.0, 1.4, 0.2]} />
         <meshStandardMaterial
@@ -665,7 +696,6 @@ function ReconciliationAndVerificationCluster({
           opacity={0.7}
         />
       </mesh>
-      {/* Bank Transaction Cylinder */}
       <mesh position={[2.1, -0.1, 0]}>
         <cylinderGeometry args={[0.62, 0.62, 0.45, 28]} />
         <meshStandardMaterial
@@ -677,7 +707,6 @@ function ReconciliationAndVerificationCluster({
         />
       </mesh>
 
-      {/* Center Verification / Discrepancy Halo */}
       <mesh ref={pulseRef} position={[0, 0.05, 0]}>
         <torusGeometry args={[0.75, 0.03, 14, 48]} />
         <meshBasicMaterial color={beamColor} transparent opacity={0.75} />
@@ -719,8 +748,7 @@ function IntelligenceChartsCluster({ reducedMotion }: { reducedMotion: boolean }
     if (reducedMotion || !barsRef.current) return
     const t = state.clock.getElapsedTime()
     barsRef.current.children.forEach((bar, i) => {
-      const targetScale = 1 + Math.sin(t * 1.4 + i * 0.7) * 0.12
-      bar.scale.y = targetScale
+      bar.scale.y = 1 + Math.sin(t * 1.4 + i * 0.7) * 0.12
     })
   })
 
@@ -750,7 +778,7 @@ function IntelligenceChartsCluster({ reducedMotion }: { reducedMotion: boolean }
       </group>
       <Line
         points={trendPoints}
-        color="#38bdf8"
+        color="#3b82f6"
         lineWidth={2.2}
         transparent
         opacity={0.85}
@@ -761,28 +789,30 @@ function IntelligenceChartsCluster({ reducedMotion }: { reducedMotion: boolean }
 
 function ContinuousDirector({
   reducedMotion,
+  enableBloom,
 }: {
   reducedMotion: boolean
+  enableBloom: boolean
 }) {
   const { sceneMode, scrollProgressRef } = useSceneTheme()
+  const mouseLightRef = React.useRef<THREE.PointLight>(null)
   const camTarget = React.useMemo(() => new THREE.Vector3(), [])
   const lookTarget = React.useMemo(() => new THREE.Vector3(), [])
   const currentLook = React.useMemo(() => new THREE.Vector3(-2.6, 0, 0), [])
-  const fogColor = React.useMemo(() => new THREE.Color('#040712'), [])
+  const fogColor = React.useMemo(() => new THREE.Color('#05070d'), [])
   const targetFog = React.useMemo(() => new THREE.Color(), [])
   const fwdVec = React.useMemo(() => new THREE.Vector3(), [])
   const rightVec = React.useMemo(() => new THREE.Vector3(), [])
   const worldUp = React.useMemo(() => new THREE.Vector3(0, 1, 0), [])
 
-  // Continuous scroll-driven camera spline for Home Page
   const { camCurve, lookCurve } = React.useMemo(() => {
     const cCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 7.6),       // 0.0: Hero
-      new THREE.Vector3(-4.6, 1.5, 3.0),  // 0.2: Upload
-      new THREE.Vector3(0.0, 2.0, -5.2),  // 0.4: OCR & Extraction
-      new THREE.Vector3(6.4, 1.3, -9.4),  // 0.6: Linking & Graph
-      new THREE.Vector3(0.2, 0.9, -16.4), // 0.8: Reconciliation & Verification
-      new THREE.Vector3(-1.8, 2.0, -22.6),// 1.0: Financial Intelligence
+      new THREE.Vector3(0, 0, 7.6),
+      new THREE.Vector3(-4.6, 1.5, 3.0),
+      new THREE.Vector3(0.0, 2.0, -5.2),
+      new THREE.Vector3(6.4, 1.3, -9.4),
+      new THREE.Vector3(0.2, 0.9, -16.4),
+      new THREE.Vector3(-1.8, 2.0, -22.6),
     ])
     const lCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0, 0),
@@ -806,6 +836,19 @@ function ContinuousDirector({
       ;(state.scene.fog as THREE.Fog).color.copy(fogColor)
     }
 
+    if (mouseLightRef.current && !reducedMotion) {
+      mouseLightRef.current.position.x = THREE.MathUtils.lerp(
+        mouseLightRef.current.position.x,
+        state.pointer.x * 5.5,
+        dt * 4,
+      )
+      mouseLightRef.current.position.y = THREE.MathUtils.lerp(
+        mouseLightRef.current.position.y,
+        state.pointer.y * 3.5,
+        dt * 4,
+      )
+    }
+
     if (sceneMode === 'home') {
       const p = Math.max(0, Math.min(1, scrollProgressRef.current))
       camCurve.getPointAt(p, camTarget)
@@ -823,8 +866,6 @@ function ContinuousDirector({
       }
     }
 
-    // Pull camera back enough so 3D geometry never clips at any viewport edge,
-    // and shift camera/target left on landscape viewports so 3D sits on the RIGHT side.
     fwdVec.subVectors(lookTarget, camTarget).normalize()
     rightVec.crossVectors(fwdVec, worldUp).normalize()
 
@@ -849,8 +890,14 @@ function ContinuousDirector({
 
   return (
     <>
-      <fog attach="fog" args={['#040712', 8, 28]} />
+      <fog attach="fog" args={['#05070d', 8, 28]} />
       <ambientLight intensity={0.65} />
+      <pointLight
+        ref={mouseLightRef}
+        position={[0, 1, 5]}
+        intensity={1.55}
+        color="#22d3ee"
+      />
       <pointLight position={[5, 5, 6]} intensity={1.7} color={pal.primary} />
       <pointLight position={[-6, -3, -10]} intensity={1.3} color={pal.secondary} />
       <pointLight position={[0, 4, -22]} intensity={1.4} color={pal.primary} />
@@ -871,6 +918,17 @@ function ContinuousDirector({
         reducedMotion={reducedMotion}
       />
       <IntelligenceChartsCluster reducedMotion={reducedMotion} />
+
+      {enableBloom ? (
+        <EffectComposer multisampling={0}>
+          <Bloom
+            mipmapBlur
+            luminanceThreshold={0.78}
+            luminanceSmoothing={0.25}
+            intensity={0.38}
+          />
+        </EffectComposer>
+      ) : null}
     </>
   )
 }
@@ -878,7 +936,7 @@ function ContinuousDirector({
 export function LedgerCanvas3D() {
   const { sceneMode } = useSceneTheme()
   const prefersReduced = useReducedMotion()
-  const [webglReady] = React.useState(() => supportsWebGL())
+  const [weakGpu] = React.useState(() => detectWeakGpu())
   const [tabVisible, setTabVisible] = React.useState(
     () => typeof document === 'undefined' || !document.hidden,
   )
@@ -891,19 +949,19 @@ export function LedgerCanvas3D() {
 
   const pal = MODE_PALETTES[sceneMode]
   const isWorkspace = sceneMode !== 'home' && sceneMode !== 'login'
+  const shouldRender3D = !weakGpu && !prefersReduced
 
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#040712]"
+      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#05070d]"
     >
-      {/* Cross-fading Shaded Gradient Layer */}
       <div
         className="absolute inset-0 transition-all duration-700 ease-out"
         style={{ background: pal.gradient }}
       />
 
-      {webglReady ? (
+      {shouldRender3D ? (
         <Canvas
           dpr={[1, 1.5]}
           frameloop={tabVisible ? 'always' : 'demand'}
@@ -914,16 +972,20 @@ export function LedgerCanvas3D() {
             powerPreference: 'high-performance',
           }}
         >
-          <ContinuousDirector reducedMotion={Boolean(prefersReduced)} />
+          <ContinuousDirector
+            reducedMotion={Boolean(prefersReduced)}
+            enableBloom={!weakGpu && !prefersReduced}
+          />
         </Canvas>
-      ) : null}
+      ) : (
+        <LandingHeroFallback reducedMotion={Boolean(prefersReduced)} />
+      )}
 
-      {/* Keep workspace data crisp & high-contrast over subtle 3D scene */}
       <div
         className="absolute inset-0 transition-opacity duration-500"
         style={{
-          backgroundColor: 'rgba(4, 7, 18, 0.54)',
-          opacity: isWorkspace ? 1 : sceneMode === 'login' ? 0.35 : 0.12,
+          backgroundColor: 'rgba(5, 7, 13, 0.62)',
+          opacity: isWorkspace ? 1 : sceneMode === 'login' ? 0.56 : 0.34,
         }}
       />
     </div>

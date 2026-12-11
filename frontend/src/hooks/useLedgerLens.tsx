@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   getActiveDataProvider,
   type LedgerLensDataProvider,
@@ -54,7 +56,7 @@ interface AppContextValue {
   markAllRead: () => Promise<void>
   resetDemoData: () => Promise<void>
   toastMessage: string | null
-  showToast: (msg: string) => void
+  showToast: (msg: string, tone?: 'success' | 'info' | 'error') => void
   globalSearch: string
   setGlobalSearch: (q: string) => void
   revision: number
@@ -67,6 +69,7 @@ export function LedgerLensProvider({
 }: {
   children: React.ReactNode
 }) {
+  const queryClient = useQueryClient()
   const [settings, setSettings] = React.useState<WorkspaceSettings>(() =>
     loadWorkspaceSettings(),
   )
@@ -85,15 +88,25 @@ export function LedgerLensProvider({
 
   const toastTimerRef = React.useRef<number | null>(null)
 
-  const showToast = React.useCallback((msg: string) => {
-    setToastMessage(msg)
-    if (toastTimerRef.current) {
-      window.clearTimeout(toastTimerRef.current)
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null)
-    }, 3400)
-  }, [])
+  const showToast = React.useCallback(
+    (msg: string, tone: 'success' | 'info' | 'error' = 'success') => {
+      setToastMessage(msg)
+      if (tone === 'error') {
+        toast.error(msg)
+      } else if (tone === 'info') {
+        toast.info(msg)
+      } else {
+        toast.success(msg)
+      }
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current)
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMessage(null)
+      }, 3400)
+    },
+    [],
+  )
 
   React.useEffect(() => {
     applyThemeMode(settings.themeMode)
@@ -133,8 +146,9 @@ export function LedgerLensProvider({
       setSettings(next)
       setProvider(getActiveDataProvider())
       setRevision((r) => r + 1)
+      void queryClient.invalidateQueries()
     },
-    [],
+    [queryClient],
   )
 
   const signInSeller = React.useCallback(
@@ -158,8 +172,9 @@ export function LedgerLensProvider({
       saveWorkspaceSettings(nextSettings)
       setSettings(nextSettings)
       setRevision((r) => r + 1)
+      void queryClient.invalidateQueries()
     },
-    [settings],
+    [settings, queryClient],
   )
 
   const signOutSeller = React.useCallback(() => {
@@ -172,22 +187,25 @@ export function LedgerLensProvider({
     setDocumentCount(0)
     setPendingMatchCount(0)
     setNotifications([])
-  }, [])
+    queryClient.clear()
+  }, [queryClient])
 
   const markAllRead = React.useCallback(async () => {
     await provider.markAllNotificationsRead()
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-  }, [provider])
+    showToast('All notifications marked read.', 'info')
+  }, [provider, showToast])
 
   const resetDemoData = React.useCallback(async () => {
     await provider.resetDemoData()
     setRevision((r) => r + 1)
+    await queryClient.invalidateQueries()
     showToast(
       provider.mode === 'mock'
         ? 'Demo dataset reset to canonical baseline (INV-1042: INR 70,000.00 confirmed outstanding).'
         : 'Workspace data refreshed from backend.',
     )
-  }, [provider, showToast])
+  }, [provider, queryClient, showToast])
 
   const unreadCount = React.useMemo(
     () => notifications.filter((n) => !n.read).length,

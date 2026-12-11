@@ -12,6 +12,14 @@ import type {
   DocumentType,
   DocumentUploadResponse,
   FieldCorrectionRequest,
+  ForecastBacktestRequest,
+  ForecastCustomerListResponse,
+  ForecastEvaluationListResponse,
+  ForecastInvoiceListResponse,
+  ForecastMetadataResponse,
+  ForecastRunCreateRequest,
+  ForecastRunDetailResponse,
+  ForecastRunListResponse,
   HealthResponse,
   InvoiceHistoryResponse,
   InvoiceReconciliationResponse,
@@ -343,6 +351,78 @@ export const apiProvider: LedgerLensDataProvider = {
   async listBankTransactions(): Promise<BankTransactionItem[]> {
     const res = await requestJson<PaymentEventListResponse>('/payments?limit=200')
     return res.payments
+  },
+
+  async getForecastMetadata(filters): Promise<ForecastMetadataResponse> {
+    return requestJson<ForecastMetadataResponse>(
+      `/forecasting/metadata${toQueryString(filters)}`,
+    )
+  },
+
+  async createForecastRun(
+    payload: ForecastRunCreateRequest,
+  ): Promise<ForecastRunDetailResponse> {
+    return requestJson<ForecastRunDetailResponse>('/forecasting/runs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  },
+
+  async listForecastRuns(filters): Promise<ForecastRunListResponse> {
+    return requestJson<ForecastRunListResponse>(
+      `/forecasting/runs${toQueryString(filters)}`,
+    )
+  },
+
+  async getForecastRun(runId: string): Promise<ForecastRunDetailResponse> {
+    return requestJson<ForecastRunDetailResponse>(`/forecasting/runs/${runId}`)
+  },
+
+  async listForecastInvoices(
+    runId: string,
+    filters,
+  ): Promise<ForecastInvoiceListResponse> {
+    return requestJson<ForecastInvoiceListResponse>(
+      `/forecasting/runs/${runId}/invoices${toQueryString(
+        filters
+          ? {
+              currency: filters.currency,
+              limit: filters.limit,
+              offset: filters.offset,
+              eligible_only:
+                filters.eligible_only === undefined
+                  ? undefined
+                  : String(filters.eligible_only),
+            }
+          : undefined,
+      )}`,
+    )
+  },
+
+  async listForecastCustomers(
+    runId: string,
+    filters,
+  ): Promise<ForecastCustomerListResponse> {
+    return requestJson<ForecastCustomerListResponse>(
+      `/forecasting/runs/${runId}/customers${toQueryString(filters)}`,
+    )
+  },
+
+  async runForecastBacktest(
+    payload: ForecastBacktestRequest,
+  ): Promise<ForecastEvaluationListResponse> {
+    return requestJson<ForecastEvaluationListResponse>('/forecasting/backtest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  },
+
+  async listForecastEvaluations(filters): Promise<ForecastEvaluationListResponse> {
+    return requestJson<ForecastEvaluationListResponse>(
+      `/forecasting/evaluations${toQueryString(filters)}`,
+    )
   },
 
   async getAuditTrail(): Promise<AuditTrailEntry[]> {

@@ -40,7 +40,7 @@ export function WorkspaceSettingsPage() {
         className="max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg"
       >
         {/* Organisation Profile */}
-        <Card className="p-gutter-lg flex flex-col gap-gutter-md">
+        <Card hairline className="p-gutter-lg flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
             <div>
               <h2 className="font-title text-title-md text-on-surface">
@@ -103,13 +103,12 @@ export function WorkspaceSettingsPage() {
                 onChange={(e) =>
                   setDraft((p) => ({
                     ...p,
-                    defaultCurrency: e.target.value as 'INR' | 'USD',
+                    defaultCurrency: e.target.value as 'INR',
                   }))
                 }
                 className="font-mono text-mono-sm"
               >
                 <option value="INR">INR — Indian Rupee</option>
-                <option value="USD">USD — US Dollar</option>
               </Select>
             </label>
           </div>

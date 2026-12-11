@@ -1,17 +1,18 @@
 import * as React from 'react'
+import * as RadixDialog from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
 
 interface DialogProps {
   open: boolean
   onClose: () => void
-  labelledBy: string
+  labelledBy?: string
   children: React.ReactNode
   className?: string
 }
 
 /**
- * Accessible native <dialog> modal with light-dismiss (`closedby="any"` + fallback),
- * smooth entrance animation, and native top-layer / Esc handling.
+ * Accessible Radix Dialog modal with focus trapping, backdrop blur,
+ * Esc & outside-click dismissal, and smooth enter transition.
  */
 export function Dialog({
   open,
@@ -20,60 +21,26 @@ export function Dialog({
   children,
   className,
 }: DialogProps) {
-  const ref = React.useRef<HTMLDialogElement>(null)
-  const pressedOutsideRef = React.useRef(false)
-
-  React.useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) {
-      dialog.showModal()
-    } else if (!open && dialog.open) {
-      dialog.close()
-    }
-  }, [open])
-
-  const isOutside = (e: React.PointerEvent<HTMLDialogElement>) => {
-    const dialog = ref.current
-    if (!dialog) return false
-    const r = dialog.getBoundingClientRect()
-    return (
-      e.clientX < r.left ||
-      e.clientX > r.right ||
-      e.clientY < r.top ||
-      e.clientY > r.bottom
-    )
-  }
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={labelledBy}
-      {...({ closedby: 'any' } as Record<string, string>)}
-      onClose={() => {
-        if (open) onClose()
+    <RadixDialog.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
       }}
-      onPointerDown={(e) => {
-        if (!('closedBy' in HTMLDialogElement.prototype)) {
-          pressedOutsideRef.current = isOutside(e)
-        }
-      }}
-      onPointerUp={(e) => {
-        if (
-          !('closedBy' in HTMLDialogElement.prototype) &&
-          pressedOutsideRef.current &&
-          isOutside(e)
-        ) {
-          ref.current?.close()
-        }
-        pressedOutsideRef.current = false
-      }}
-      className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-2xl glass-surface text-on-surface rounded-md shadow-2xl p-0 overflow-hidden transition-all duration-200 open:animate-[dialogIn_180ms_ease-out]',
-        className,
-      )}
     >
-      {open ? children : null}
-    </dialog>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-scrim/75 backdrop-blur-md transition-opacity data-[state=open]:animate-[dialogIn_180ms_ease-out]" />
+        <RadixDialog.Content
+          aria-labelledby={labelledBy}
+          aria-describedby={undefined}
+          className={cn(
+            'fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-2xl glass-surface hairline-gradient text-on-surface rounded-md shadow-2xl p-0 overflow-hidden focus:outline-none data-[state=open]:animate-[dialogIn_180ms_ease-out]',
+            className,
+          )}
+        >
+          {children}
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
   )
 }

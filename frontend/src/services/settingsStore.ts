@@ -53,6 +53,7 @@ export function loadWorkspaceSettings(): WorkspaceSettings {
     const next: WorkspaceSettings = {
       ...defaults,
       ...parsed,
+      defaultCurrency: 'INR',
       dataMode: resolvedDataMode,
       themeMode:
         parsed.themeMode === 'light' ||

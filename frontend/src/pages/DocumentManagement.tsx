@@ -1,6 +1,9 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
   CloudUpload,
   Eye,
   FileText,
@@ -13,6 +16,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import { Stat } from '@/components/ui/stat'
 import {
   TiltCard3D,
   getDocTypeTheme,
@@ -426,7 +430,46 @@ export function DocumentManagement() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
       ) : (
-        <Card className="overflow-hidden flex flex-col">
+        <>
+          <section
+            aria-label="Document ingestion summary"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
+          >
+            <Stat
+              label="Total Documents"
+              value={documents.length}
+              tone="primary"
+              icon={<FileText className="w-4 h-4 text-primary" aria-hidden="true" />}
+              subtitle={`${records.length} financial record(s)`}
+            />
+            <Stat
+              label="Processed"
+              value={documents.filter((d) => d.processing_status === 'processed').length}
+              tone="success"
+              icon={<CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />}
+              subtitle="OCR & schema persisted"
+            />
+            <Stat
+              label="Needs Review"
+              value={records.filter((r) => r.extraction_status === 'needs_review').length}
+              tone="warning"
+              icon={<Clock className="w-4 h-4 text-warning" aria-hidden="true" />}
+              subtitle="Awaiting field confirmation"
+            />
+            <Stat
+              label="Failed / Retryable"
+              value={documents.filter((d) => d.processing_status === 'failed').length}
+              tone={
+                documents.some((d) => d.processing_status === 'failed')
+                  ? 'danger'
+                  : 'default'
+              }
+              icon={<AlertTriangle className="w-4 h-4 text-danger" aria-hidden="true" />}
+              subtitle="Ready for one-click retry"
+            />
+          </section>
+
+          <Card className="overflow-hidden flex flex-col">
           {/* Tabs + Filters */}
           <div className="px-gutter-lg pt-gutter-md border-b border-outline-variant flex flex-col xl:flex-row xl:items-center justify-between gap-gutter-md">
             <div
@@ -882,6 +925,7 @@ export function DocumentManagement() {
             )}
           </div>
         </Card>
+        </>
       )}
 
       {/* Quick Preview Modal */}

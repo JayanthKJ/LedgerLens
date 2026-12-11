@@ -70,7 +70,7 @@ export function AnimatedCounter({
 
   const formatted = formatter
     ? formatter(displayValue)
-    : Math.round(displayValue).toLocaleString()
+    : Math.round(displayValue).toLocaleString('en-IN')
 
   return <span className={cn('tabular-nums', className)}>{formatted}</span>
 }

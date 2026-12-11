@@ -118,6 +118,7 @@ export function ExtractionReview() {
   const [record, setRecord] = React.useState<RecordDetailResponse | null>(null)
 
   const [zoomPct, setZoomPct] = React.useState(100)
+  const [previewFailed, setPreviewFailed] = React.useState(false)
   const [isEditing, setIsEditing] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [form, setForm] = React.useState<FormFields>({
@@ -213,6 +214,10 @@ export function ExtractionReview() {
     },
     [provider, documentId],
   )
+
+  React.useEffect(() => {
+    setPreviewFailed(false)
+  }, [documentId, doc?.id])
 
   React.useEffect(() => {
     void loadData()
@@ -1128,13 +1133,14 @@ export function ExtractionReview() {
               </div>
 
               <div className="p-gutter-lg bg-surface-container-lowest/80 flex justify-center overflow-auto min-h-[540px]">
-                {fileUrl ? (
+                {fileUrl && !previewFailed ? (
                   doc.mime_type.startsWith('image/') ? (
                     <img
                       src={fileUrl}
                       alt={doc.file_name}
+                      onError={() => setPreviewFailed(true)}
                       style={{ transform: `scale(${zoomPct / 100})` }}
-                      className="max-w-full origin-top rounded-sm border border-outline-variant bg-surface transition-transform duration-state-change"
+                      className="w-full max-w-lg max-h-[680px] object-contain origin-top rounded-sm border border-outline-variant bg-surface transition-transform duration-state-change self-start"
                     />
                   ) : (
                     <iframe
@@ -1144,7 +1150,24 @@ export function ExtractionReview() {
                     />
                   )
                 ) : (
-                  renderMockLeftPreview()
+                  <div className="w-full flex flex-col items-center gap-gutter-md">
+                    {previewFailed ? (
+                      <div className="w-full max-w-lg rounded-lg border border-outline-variant bg-surface-container-low/90 px-4 py-2.5 text-xs text-on-surface-variant flex items-center justify-between gap-2">
+                        <span>Source image preview unavailable — showing structured extracted view.</span>
+                        {fileUrl ? (
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary hover:underline font-mono shrink-0"
+                          >
+                            Open raw file
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {renderMockLeftPreview()}
+                  </div>
                 )}
               </div>
             </Card>

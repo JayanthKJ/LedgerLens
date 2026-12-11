@@ -8,7 +8,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'w-full rounded border border-outline-variant bg-surface-container-low/80 px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/60 transition-colors duration-state-change disabled:cursor-not-allowed disabled:opacity-60',
+      'w-full rounded-lg border border-outline-variant bg-surface-container-low/85 px-gutter-sm py-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/30 transition-colors duration-state-change disabled:cursor-not-allowed disabled:opacity-60',
       className,
     )}
     {...props}
@@ -23,7 +23,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'rounded border border-outline-variant bg-surface-container-low/90 px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/60 transition-colors duration-state-change disabled:cursor-not-allowed disabled:opacity-60',
+      'rounded-lg border border-outline-variant bg-surface-container-low/95 px-gutter-sm py-2 font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors duration-state-change disabled:cursor-not-allowed disabled:opacity-60',
       className,
     )}
     {...props}
@@ -38,7 +38,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'w-full rounded border border-outline-variant bg-surface-container-low/80 p-gutter-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/60 transition-colors duration-state-change disabled:cursor-not-allowed disabled:opacity-60',
+      'w-full rounded-lg border border-outline-variant bg-surface-container-low/85 p-gutter-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors duration-state-change disabled:cursor-not-allowed disabled:opacity-60',
       className,
     )}
     {...props}

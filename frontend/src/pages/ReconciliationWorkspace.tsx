@@ -198,6 +198,11 @@ export function ReconciliationWorkspace() {
   React.useEffect(() => {
     const invId =
       selectedRow?.invoice?.id ??
+      records.find(
+        (r) =>
+          r.record_type === 'invoice' &&
+          (r.currency ?? '').trim().toUpperCase() === 'INR',
+      )?.id ??
       records.find((r) => r.record_type === 'invoice')?.id
     if (!invId) {
       setInvoiceRecon(null)
@@ -396,7 +401,7 @@ export function ReconciliationWorkspace() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
           {/* Left: Bank Statement Transactions Queue */}
-          <Card className="lg:col-span-6 overflow-hidden">
+          <Card className="lg:col-span-7 overflow-hidden">
             <div className="px-gutter-md py-gutter-sm border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title text-title-md text-on-surface">
                 Bank Statement Transactions
@@ -415,7 +420,7 @@ export function ReconciliationWorkspace() {
               </div>
             ) : (
               <TableWrapper label="Reconciliation queue table">
-                <Table>
+                <Table className="[&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-2.5">
                   <TableHeader>
                     <tr>
                       <TableHead>Payment Ref / Date</TableHead>
@@ -437,13 +442,13 @@ export function ReconciliationWorkspace() {
                             isSel && 'bg-primary/10',
                           )}
                         >
-                          <TableCell>
+                          <TableCell className="max-w-[155px]">
                             <div className="flex flex-col">
-                              <span className="font-mono text-mono-md text-primary">
+                              <span className="font-mono text-mono-sm text-primary truncate">
                                 {row.payment.external_reference ??
                                   row.id.slice(0, 10)}
                               </span>
-                              <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                              <span className="font-body text-xs text-on-surface-variant tabular-nums truncate">
                                 {formatDateIso(row.payment.transaction_date)} ·{' '}
                                 {row.payment.reference_text ?? 'No reference'}
                               </span>
@@ -452,32 +457,31 @@ export function ReconciliationWorkspace() {
                           <TableCell>
                             {row.invoice ? (
                               <div className="flex flex-col">
-                                <span className="font-mono text-mono-md text-on-surface">
+                                <span className="font-mono text-mono-sm text-on-surface">
                                   {row.invoice.record_number}
                                 </span>
                                 {row.match?.confidence_score !== null &&
                                 row.match?.confidence_score !== undefined ? (
                                   <span className="font-mono text-[11px] text-primary">
-                                    Confidence {row.match.confidence_score.toFixed(2)}
+                                    Conf {row.match.confidence_score.toFixed(2)}
                                   </span>
                                 ) : null}
                               </div>
                             ) : (
-                              <span className="font-body text-body-sm text-on-surface-variant">
+                              <span className="font-body text-xs text-on-surface-variant whitespace-nowrap">
                                 No candidate
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            <span className="font-mono text-mono-md text-on-surface">
+                          <TableCell className="text-right tabular-nums whitespace-nowrap">
+                            <span className="font-mono text-mono-sm text-on-surface">
                               {formatMoney(
                                 row.payment.amount,
                                 row.payment.currency,
-                                { includeCurrency: false },
                               )}
                             </span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="whitespace-nowrap">
                             <StatusBadge
                               status={
                                 row.match?.match_status ??
@@ -495,7 +499,7 @@ export function ReconciliationWorkspace() {
           </Card>
 
           {/* Right: Animated Link & Human Verification Panel */}
-          <Card className="lg:col-span-6 p-gutter-lg flex flex-col gap-gutter-md">
+          <Card className="lg:col-span-5 p-gutter-lg flex flex-col gap-gutter-md">
             {selectedRow ? (
               <>
                 <div className="flex items-start justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">

@@ -6,18 +6,72 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Toaster } from 'sonner'
 import { LoadingState } from '@/components/common/StateMessage'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { LedgerLensProvider, useLedgerLens } from '@/hooks/useLedgerLens'
 import { SceneThemeProvider } from '@/hooks/useSceneTheme'
-import { BankTransactions } from '@/pages/BankTransactions'
-import { DocumentManagement } from '@/pages/DocumentManagement'
-import { ExtractionReview } from '@/pages/ExtractionReview'
 import { LandingPage } from '@/pages/LandingPage'
-import { LoginPage } from '@/pages/LoginPage'
-import { OverviewDashboard } from '@/pages/OverviewDashboard'
-import { ReconciliationWorkspace } from '@/pages/ReconciliationWorkspace'
-import { ReportsAuditTrail } from '@/pages/ReportsAuditTrail'
-import { WorkspaceSettingsPage } from '@/pages/WorkspaceSettings'
+
+const LoginPage = React.lazy(() =>
+  import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const OverviewDashboard = React.lazy(() =>
+  import('@/pages/OverviewDashboard').then((m) => ({
+    default: m.OverviewDashboard,
+  })),
+)
+const DocumentManagement = React.lazy(() =>
+  import('@/pages/DocumentManagement').then((m) => ({
+    default: m.DocumentManagement,
+  })),
+)
+const ExtractionReview = React.lazy(() =>
+  import('@/pages/ExtractionReview').then((m) => ({
+    default: m.ExtractionReview,
+  })),
+)
+const ReconciliationWorkspace = React.lazy(() =>
+  import('@/pages/ReconciliationWorkspace').then((m) => ({
+    default: m.ReconciliationWorkspace,
+  })),
+)
+const ReportsAuditTrail = React.lazy(() =>
+  import('@/pages/ReportsAuditTrail').then((m) => ({
+    default: m.ReportsAuditTrail,
+  })),
+)
+const CashInflowForecasting = React.lazy(() =>
+  import('@/pages/CashInflowForecasting').then((m) => ({
+    default: m.CashInflowForecasting,
+  })),
+)
+const AiChatbotPage = React.lazy(() =>
+  import('@/pages/AiChatbotPage').then((m) => ({
+    default: m.AiChatbotPage,
+  })),
+)
+const WorkspaceSettingsPage = React.lazy(() =>
+  import('@/pages/WorkspaceSettings').then((m) => ({
+    default: m.WorkspaceSettingsPage,
+  })),
+)
+const BankTransactions = React.lazy(() =>
+  import('@/pages/BankTransactions').then((m) => ({
+    default: m.BankTransactions,
+  })),
+)
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+      staleTime: 10_000,
+    },
+  },
+})
 
 const LedgerCanvas3D = React.lazy(() =>
   import('@/components/three/LedgerCanvas3D').then((m) => ({
@@ -40,102 +94,139 @@ function RequireSellerSession({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function ThemedToaster() {
+  const { settings } = useLedgerLens()
+  return (
+    <Toaster
+      theme={settings.themeMode === 'light' ? 'light' : 'dark'}
+      position="bottom-right"
+      richColors
+      closeButton
+      toastOptions={{
+        className:
+          'glass-surface border border-cyan-400/25 font-body text-body-sm',
+      }}
+    />
+  )
+}
+
 export function App() {
   return (
-    <SceneThemeProvider>
-      <LedgerLensProvider>
-        <BrowserRouter>
-          {/* Single persistent shared 3D canvas across Home, Login, and Seller Workspace */}
-          <React.Suspense fallback={null}>
-            <LedgerCanvas3D />
-          </React.Suspense>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider delayDuration={200}>
+        <SceneThemeProvider>
+          <LedgerLensProvider>
+            <BrowserRouter>
+              {/* Single persistent shared 3D canvas across Home, Login, and Seller Workspace */}
+              <React.Suspense fallback={null}>
+                <LedgerCanvas3D />
+              </React.Suspense>
 
-          <div className="relative z-10 min-h-screen">
-            <React.Suspense
-              fallback={<LoadingState compact label="Loading workspace..." />}
-            >
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route
-                  path="/dashboard"
-                  element={
-                    <RequireSellerSession>
-                      <OverviewDashboard />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/documents"
-                  element={
-                    <RequireSellerSession>
-                      <DocumentManagement />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/documents/review"
-                  element={
-                    <RequireSellerSession>
-                      <ExtractionReview />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/documents/:documentId/review"
-                  element={
-                    <RequireSellerSession>
-                      <ExtractionReview />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/reconciliation"
-                  element={
-                    <RequireSellerSession>
-                      <ReconciliationWorkspace />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/transactions"
-                  element={
-                    <RequireSellerSession>
-                      <BankTransactions />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/relationships"
-                  element={
-                    <RequireSellerSession>
-                      <RelationshipExplorer />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/reports"
-                  element={
-                    <RequireSellerSession>
-                      <ReportsAuditTrail />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route
-                  path="/settings"
-                  element={
-                    <RequireSellerSession>
-                      <WorkspaceSettingsPage />
-                    </RequireSellerSession>
-                  }
-                />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </React.Suspense>
-          </div>
-        </BrowserRouter>
-      </LedgerLensProvider>
-    </SceneThemeProvider>
+              <div className="relative z-10 min-h-screen w-full">
+                <React.Suspense
+                  fallback={<LoadingState compact label="Loading workspace..." />}
+                >
+                  <Routes>
+                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route
+                      path="/dashboard"
+                      element={
+                        <RequireSellerSession>
+                          <OverviewDashboard />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/documents"
+                      element={
+                        <RequireSellerSession>
+                          <DocumentManagement />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/documents/review"
+                      element={
+                        <RequireSellerSession>
+                          <ExtractionReview />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/documents/:documentId/review"
+                      element={
+                        <RequireSellerSession>
+                          <ExtractionReview />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/reconciliation"
+                      element={
+                        <RequireSellerSession>
+                          <ReconciliationWorkspace />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/transactions"
+                      element={
+                        <RequireSellerSession>
+                          <BankTransactions />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/relationships"
+                      element={
+                        <RequireSellerSession>
+                          <RelationshipExplorer />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/reports"
+                      element={
+                        <RequireSellerSession>
+                          <ReportsAuditTrail />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/forecasting"
+                      element={
+                        <RequireSellerSession>
+                          <CashInflowForecasting />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/chat"
+                      element={
+                        <RequireSellerSession>
+                          <AiChatbotPage />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route
+                      path="/settings"
+                      element={
+                        <RequireSellerSession>
+                          <WorkspaceSettingsPage />
+                        </RequireSellerSession>
+                      }
+                    />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </React.Suspense>
+              </div>
+              <ThemedToaster />
+            </BrowserRouter>
+          </LedgerLensProvider>
+        </SceneThemeProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
   )
 }
 

@@ -14,6 +14,17 @@ import type {
   DocumentUploadResponse,
   ExtractedData,
   FieldCorrectionRequest,
+  ForecastBucket,
+  ForecastCustomerListResponse,
+  ForecastCustomerSummary,
+  ForecastEvaluationListResponse,
+  ForecastInvoiceContribution,
+  ForecastInvoiceListResponse,
+  ForecastMetadataResponse,
+  ForecastRunCreateRequest,
+  ForecastRunDetailResponse,
+  ForecastRunListResponse,
+  ForecastRunSummary,
   HealthResponse,
   InvoiceReconciliationResponse,
   LinkReviewRequest,
@@ -899,20 +910,48 @@ export const mockProvider: LedgerLensDataProvider = {
     return { status: 'healthy', application: 'LedgerLens (Mock Mode)' }
   },
 
-  async getDashboardSummary(): Promise<DashboardSummaryResponse> {
+  async getDashboardSummary(currency = 'INR'): Promise<DashboardSummaryResponse> {
     const state = loadState()
-    const invoices = state.records.filter((r) => r.record_type === 'invoice')
-    let invoicedCents = 0
-    let confirmedCents = 0
-    let pendingCents = 0
-    let outstandingCents = 0
+    const targetCurrency = currency.trim().toUpperCase() || 'INR'
+    const invoices = state.records.filter(
+      (r) => r.record_type === 'invoice' && Boolean(r.currency),
+    )
+
+    const byCurrency = new Map<
+      string,
+      { invoiced: number; confirmed: number; pending: number; outstanding: number }
+    >()
 
     for (const inv of invoices) {
+      const curr = (inv.currency ?? '').trim().toUpperCase()
+      if (!curr) continue
       const summary = computeInvoiceSummary(state, inv.id)
-      invoicedCents += toCents(summary.invoice_amount)
-      confirmedCents += toCents(summary.confirmed_paid)
-      pendingCents += toCents(summary.pending_payment)
-      outstandingCents += toCents(summary.confirmed_outstanding)
+      const bucket = byCurrency.get(curr) ?? {
+        invoiced: 0,
+        confirmed: 0,
+        pending: 0,
+        outstanding: 0,
+      }
+      bucket.invoiced += toCents(summary.invoice_amount)
+      bucket.confirmed += toCents(summary.confirmed_paid)
+      bucket.pending += toCents(summary.pending_payment)
+      bucket.outstanding += toCents(summary.confirmed_outstanding)
+      byCurrency.set(curr, bucket)
+    }
+
+    const breakdown = Array.from(byCurrency.entries()).map(([curr, data]) => ({
+      currency: curr,
+      total_invoiced: fromCents(data.invoiced),
+      total_confirmed_paid: fromCents(data.confirmed),
+      total_confirmed_outstanding: fromCents(data.outstanding),
+      pending_review_amount: fromCents(data.pending),
+    }))
+
+    const selected = byCurrency.get(targetCurrency) ?? {
+      invoiced: 0,
+      confirmed: 0,
+      pending: 0,
+      outstanding: 0,
     }
 
     const openDiscrepancies = state.discrepancies.filter(
@@ -920,21 +959,13 @@ export const mockProvider: LedgerLensDataProvider = {
     ).length
 
     return {
-      total_invoiced: fromCents(invoicedCents),
-      total_confirmed_paid: fromCents(confirmedCents),
-      total_confirmed_outstanding: fromCents(outstandingCents),
-      pending_review_amount: fromCents(pendingCents),
+      total_invoiced: fromCents(selected.invoiced),
+      total_confirmed_paid: fromCents(selected.confirmed),
+      total_confirmed_outstanding: fromCents(selected.outstanding),
+      pending_review_amount: fromCents(selected.pending),
       open_discrepancies: openDiscrepancies,
-      currency: 'INR',
-      currency_breakdown: [
-        {
-          currency: 'INR',
-          total_invoiced: fromCents(invoicedCents),
-          total_confirmed_paid: fromCents(confirmedCents),
-          total_confirmed_outstanding: fromCents(outstandingCents),
-          pending_review_amount: fromCents(pendingCents),
-        },
-      ],
+      currency: targetCurrency,
+      currency_breakdown: breakdown,
     }
   },
 
@@ -1733,6 +1764,397 @@ export const mockProvider: LedgerLensDataProvider = {
 
   async listBankTransactions(): Promise<BankTransactionItem[]> {
     return [...loadState().bankTransactions]
+  },
+
+  async getForecastMetadata(filters): Promise<ForecastMetadataResponse> {
+    const state = loadState()
+    const targetCurr = filters?.currency_filter?.trim().toUpperCase() || null
+    const invoices = state.records.filter((r) => r.record_type === 'invoice')
+    const currenciesPresent = Array.from(
+      new Set(
+        invoices
+          .map((i) => i.currency?.trim().toUpperCase())
+          .filter((c): c is string => Boolean(c)),
+      ),
+    )
+    const eligible = invoices.filter(
+      (i) =>
+        i.currency &&
+        i.extraction_status !== 'needs_review' &&
+        (!targetCurr || i.currency.trim().toUpperCase() === targetCurr),
+    )
+    const excluded = invoices.length - eligible.length
+    const clearedCount = state.matches.filter(
+      (m) => m.match_status === 'confirmed',
+    ).length
+    return {
+      model_name: 'LedgerLens Survival-Prior Hazard Model',
+      model_version: '2.4.0-demo',
+      scope: 'invoice_receivables_cash_inflow',
+      supported_scenarios: ['conservative', 'expected', 'optimistic'],
+      supported_granularities: ['daily', 'weekly', 'monthly'],
+      supported_horizons_backtest: [7, 14, 30, 60, 90],
+      reused_phase2_1_models: [
+        'VerifiedRecord (invoice net payable & currency isolation)',
+        'PaymentMatch (confirmed vs pending_review exclusion discipline)',
+      ],
+      current_data_sufficiency:
+        clearedCount >= 5 ? 'moderate' : 'insufficient_history',
+      current_uncertainty_calibrated: clearedCount >= 5,
+      observed_cleared_history_count: clearedCount,
+      current_eligible_invoice_count: eligible.length,
+      current_excluded_invoice_count: excluded,
+      currencies_present: currenciesPresent.length ? currenciesPresent : ['INR'],
+      exclusion_counts: excluded > 0 ? { missing_currency_or_needs_review: excluded } : {},
+      assumptions: [
+        'Curated single-currency forecasting; cross-currency totals are never aggregated.',
+        'Pending-review allocations do not reduce outstanding until verified.',
+      ],
+      limitations: [
+        'Canonical demo dataset contains limited historical settlements; uncertainty bounds are uncalibrated.',
+      ],
+    }
+  },
+
+  async createForecastRun(
+    payload: ForecastRunCreateRequest,
+  ): Promise<ForecastRunDetailResponse> {
+    const state = loadState()
+    const asOf = payload.snapshot_as_of ?? new Date().toISOString().slice(0, 10)
+    const horizonDays = payload.horizon_days ?? 90
+    const scenario = payload.scenario ?? 'expected'
+    const currFilter = payload.currency_filter?.trim().toUpperCase() || null
+    const factor =
+      scenario === 'conservative' ? 0.72 : scenario === 'optimistic' ? 0.96 : 0.86
+
+    const invoices = state.records.filter((r) => r.record_type === 'invoice')
+    const byCurr = new Map<
+      string,
+      {
+        eligible: number
+        excluded: number
+        outstandingCents: number
+        pendingCents: number
+      }
+    >()
+    const invoiceItems: ForecastInvoiceContribution[] = []
+    const runId = `demo-fcst-${asOf}-${scenario}-${horizonDays}-${currFilter ?? 'ALL'}`
+
+    for (const inv of invoices) {
+      const sum = computeInvoiceSummary(state, inv.id)
+      const curr = (inv.currency ?? '').trim().toUpperCase()
+      const matchesFilter = !currFilter || curr === currFilter
+      const isEligible = Boolean(
+        curr &&
+          inv.extraction_status !== 'needs_review' &&
+          sum.confirmed_outstanding > 0 &&
+          matchesFilter,
+      )
+      const exclusionReason = !curr
+        ? 'missing_currency_null_guard'
+        : inv.extraction_status === 'needs_review'
+          ? 'extraction_needs_review'
+          : !matchesFilter
+            ? 'filtered_out_by_currency'
+            : sum.confirmed_outstanding <= 0
+              ? 'zero_confirmed_outstanding'
+              : null
+
+      const bucketKey = curr || 'INR'
+      if (!currFilter || bucketKey === currFilter) {
+        const curBucket = byCurr.get(bucketKey) ?? {
+          eligible: 0,
+          excluded: 0,
+          outstandingCents: 0,
+          pendingCents: 0,
+        }
+        if (isEligible) {
+          curBucket.eligible += 1
+          curBucket.outstandingCents += toCents(sum.confirmed_outstanding)
+          curBucket.pendingCents += toCents(sum.pending_payment)
+        } else {
+          curBucket.excluded += 1
+        }
+        byCurr.set(bucketKey, curBucket)
+      }
+
+      const expCollected = isEligible
+        ? fromCents(Math.round(toCents(sum.confirmed_outstanding) * factor))
+        : 0
+
+      invoiceItems.push({
+        id: `demo-inv-fcst-${inv.id}`,
+        forecast_run_id: runId,
+        invoice_record_id: inv.id,
+        invoice_number: inv.record_number,
+        customer_party_id: null,
+        customer_name: inv.buyer_name ?? 'Counterparty',
+        snapshot_as_of: asOf,
+        currency: inv.currency,
+        issue_date: inv.issue_date,
+        due_date: inv.due_date,
+        invoice_age_days: 14,
+        days_past_due: 0,
+        is_eligible: isEligible,
+        exclusion_reason: exclusionReason,
+        original_amount: inv.total_amount,
+        net_collectible_amount: inv.total_amount,
+        confirmed_paid: sum.confirmed_paid,
+        pending_payment: sum.pending_payment,
+        confirmed_outstanding: sum.confirmed_outstanding,
+        expected_collected_in_horizon: expCollected,
+        cumulative_probability_horizon: isEligible ? factor : 0,
+        probability_source: 'canonical_prior_hazard',
+        customer_prior_cleared_count: 0,
+        partial_payment_count: state.matches.filter(
+          (m) => m.invoice_record_id === inv.id && m.match_status === 'confirmed',
+        ).length,
+        write_off_recovery_state: 'active',
+        adjustment_summary: {},
+        feature_metadata: {},
+      })
+    }
+
+    const currencySummaries = Array.from(byCurr.entries()).map(([currency, b]) => {
+      const horizonVal = fromCents(Math.round(b.outstandingCents * factor))
+      return {
+        currency,
+        eligible_invoice_count: b.eligible,
+        excluded_invoice_count: b.excluded,
+        total_confirmed_outstanding: fromCents(b.outstandingCents),
+        total_pending_review_amount: fromCents(b.pendingCents),
+        expected_inflow_7d: fromCents(Math.round(toCents(horizonVal) * 0.25)),
+        expected_inflow_14d: fromCents(Math.round(toCents(horizonVal) * 0.45)),
+        expected_inflow_30d: fromCents(Math.round(toCents(horizonVal) * 0.72)),
+        expected_inflow_60d: fromCents(Math.round(toCents(horizonVal) * 0.9)),
+        expected_inflow_horizon: horizonVal,
+        implied_horizon_collection_rate: b.outstandingCents > 0 ? factor : 0,
+      }
+    })
+
+    const monthlyBuckets: ForecastBucket[] = []
+    const weeklyBuckets: ForecastBucket[] = []
+    for (const cs of currencySummaries) {
+      const weights = [0.45, 0.35, 0.2]
+      let cumCents = 0
+      const base = new Date(asOf)
+      weights.forEach((w, idx) => {
+        const start = new Date(base)
+        start.setDate(start.getDate() + idx * 30)
+        const end = new Date(start)
+        end.setDate(end.getDate() + 29)
+        const inflowCents = Math.round(toCents(cs.expected_inflow_horizon) * w)
+        cumCents += inflowCents
+        monthlyBuckets.push({
+          id: `${runId}-m-${cs.currency}-${idx}`,
+          forecast_run_id: runId,
+          granularity: 'monthly',
+          currency: cs.currency,
+          bucket_start_date: start.toISOString().slice(0, 10),
+          bucket_end_date: end.toISOString().slice(0, 10),
+          bucket_label: `Month ${idx + 1}`,
+          expected_inflow: fromCents(inflowCents),
+          cumulative_expected_inflow: fromCents(cumCents),
+          invoice_count: cs.eligible_invoice_count,
+        })
+      })
+      const wWeights = [0.15, 0.22, 0.24, 0.21, 0.18]
+      let wCum = 0
+      wWeights.forEach((w, idx) => {
+        const start = new Date(base)
+        start.setDate(start.getDate() + idx * 7)
+        const end = new Date(start)
+        end.setDate(end.getDate() + 6)
+        const inflowCents = Math.round(toCents(cs.expected_inflow_horizon) * w)
+        wCum += inflowCents
+        weeklyBuckets.push({
+          id: `${runId}-w-${cs.currency}-${idx}`,
+          forecast_run_id: runId,
+          granularity: 'weekly',
+          currency: cs.currency,
+          bucket_start_date: start.toISOString().slice(0, 10),
+          bucket_end_date: end.toISOString().slice(0, 10),
+          bucket_label: `W${idx + 1}`,
+          expected_inflow: fromCents(inflowCents),
+          cumulative_expected_inflow: fromCents(wCum),
+          invoice_count: cs.eligible_invoice_count,
+        })
+      })
+    }
+
+    const meta = await mockProvider.getForecastMetadata({
+      snapshot_as_of: asOf,
+      currency_filter: currFilter ?? undefined,
+    })
+    const runSummary: ForecastRunSummary = {
+      id: runId,
+      idempotency_key: runId,
+      snapshot_as_of: asOf,
+      generated_at: new Date().toISOString(),
+      horizon_days: horizonDays,
+      scenario,
+      model_name: meta.model_name,
+      model_version: meta.model_version,
+      data_sufficiency: meta.current_data_sufficiency,
+      uncertainty_calibrated: meta.current_uncertainty_calibrated,
+      eligible_invoice_count: currencySummaries.reduce(
+        (acc, c) => acc + c.eligible_invoice_count,
+        0,
+      ),
+      excluded_invoice_count: currencySummaries.reduce(
+        (acc, c) => acc + c.excluded_invoice_count,
+        0,
+      ),
+      currency_summaries: currencySummaries,
+      model_metadata: { scenario_factor: factor },
+      assumptions: meta.assumptions,
+      limitations: meta.limitations,
+    }
+
+    return {
+      run: runSummary,
+      daily_buckets: [],
+      weekly_buckets: weeklyBuckets,
+      monthly_buckets: monthlyBuckets,
+      exclusion_counts: meta.exclusion_counts,
+      idempotent_replay: false,
+    }
+  },
+
+  async listForecastRuns(): Promise<ForecastRunListResponse> {
+    const runDetail = await mockProvider.createForecastRun({
+      currency_filter: 'INR',
+      scenario: 'expected',
+      horizon_days: 90,
+    })
+    return {
+      items: [runDetail.run],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    }
+  },
+
+  async getForecastRun(): Promise<ForecastRunDetailResponse> {
+    return mockProvider.createForecastRun({
+      currency_filter: 'INR',
+      scenario: 'expected',
+      horizon_days: 90,
+    })
+  },
+
+  async listForecastInvoices(
+    _runId: string,
+    filters,
+  ): Promise<ForecastInvoiceListResponse> {
+    const detail = await mockProvider.createForecastRun({
+      currency_filter: filters?.currency,
+      scenario: 'expected',
+      horizon_days: 90,
+    })
+    const state = loadState()
+    const invoices = state.records.filter((r) => r.record_type === 'invoice')
+    const items: ForecastInvoiceContribution[] = invoices
+      .map((inv) => {
+        const sum = computeInvoiceSummary(state, inv.id)
+        const curr = inv.currency?.trim().toUpperCase() ?? null
+        const matchesFilter = !filters?.currency || curr === filters.currency
+        const isEligible = Boolean(
+          curr &&
+            inv.extraction_status !== 'needs_review' &&
+            sum.confirmed_outstanding > 0 &&
+            matchesFilter,
+        )
+        return {
+          id: `demo-inv-fcst-${inv.id}`,
+          forecast_run_id: detail.run.id,
+          invoice_record_id: inv.id,
+          invoice_number: inv.record_number,
+          customer_party_id: null,
+          customer_name: inv.buyer_name ?? 'Counterparty',
+          snapshot_as_of: detail.run.snapshot_as_of,
+          currency: inv.currency,
+          issue_date: inv.issue_date,
+          due_date: inv.due_date,
+          invoice_age_days: 14,
+          days_past_due: 0,
+          is_eligible: isEligible,
+          exclusion_reason: isEligible ? null : 'excluded_or_settled',
+          original_amount: inv.total_amount,
+          net_collectible_amount: inv.total_amount,
+          confirmed_paid: sum.confirmed_paid,
+          pending_payment: sum.pending_payment,
+          confirmed_outstanding: sum.confirmed_outstanding,
+          expected_collected_in_horizon: isEligible
+            ? fromCents(Math.round(toCents(sum.confirmed_outstanding) * 0.86))
+            : 0,
+          cumulative_probability_horizon: isEligible ? 0.86 : 0,
+          probability_source: 'canonical_prior_hazard',
+          customer_prior_cleared_count: 0,
+          partial_payment_count: 0,
+          write_off_recovery_state: 'active',
+          adjustment_summary: {},
+          feature_metadata: {},
+        }
+      })
+      .filter((item) => (!filters?.eligible_only ? true : item.is_eligible))
+    return {
+      forecast_run_id: detail.run.id,
+      items,
+      total: items.length,
+      limit: filters?.limit ?? 50,
+      offset: filters?.offset ?? 0,
+    }
+  },
+
+  async listForecastCustomers(
+    runId: string,
+    filters,
+  ): Promise<ForecastCustomerListResponse> {
+    const invRes = await mockProvider.listForecastInvoices(runId, {
+      eligible_only: true,
+      currency: filters?.currency,
+    })
+    const byCust = new Map<string, ForecastCustomerSummary>()
+    for (const item of invRes.items) {
+      const curr = item.currency ?? 'INR'
+      const key = `${item.customer_name}::${curr}`
+      const cur = byCust.get(key) ?? {
+        customer_party_id: null,
+        customer_name: item.customer_name,
+        currency: curr,
+        eligible_invoice_count: 0,
+        total_confirmed_outstanding: 0,
+        total_expected_inflow: 0,
+        weighted_collection_probability: item.cumulative_probability_horizon,
+        max_customer_prior_cleared_count: 0,
+      }
+      cur.eligible_invoice_count += 1
+      cur.total_confirmed_outstanding = fromCents(
+        toCents(cur.total_confirmed_outstanding) + toCents(item.confirmed_outstanding),
+      )
+      cur.total_expected_inflow = fromCents(
+        toCents(cur.total_expected_inflow) +
+          toCents(item.expected_collected_in_horizon),
+      )
+      byCust.set(key, cur)
+    }
+    const items = Array.from(byCust.values())
+    return {
+      forecast_run_id: runId,
+      items,
+      total: items.length,
+      limit: filters?.limit ?? 50,
+      offset: filters?.offset ?? 0,
+    }
+  },
+
+  async runForecastBacktest(): Promise<ForecastEvaluationListResponse> {
+    return { items: [], total: 0, limit: 50, offset: 0 }
+  },
+
+  async listForecastEvaluations(): Promise<ForecastEvaluationListResponse> {
+    return { items: [], total: 0, limit: 50, offset: 0 }
   },
 
   async reverseMatch(matchId: string) {

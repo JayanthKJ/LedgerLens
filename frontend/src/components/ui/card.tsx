@@ -1,14 +1,23 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  interactive?: boolean
+  hairline?: boolean
+}
+
 export function Card({
   className,
+  interactive = false,
+  hairline = false,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: CardProps) {
   return (
     <div
       className={cn(
         'glass-surface rounded-md text-on-surface transition-all duration-state-change',
+        interactive && 'glass-surface-interactive hover:-translate-y-0.5',
+        hairline && 'hairline-gradient',
         className,
       )}
       {...props}

@@ -627,11 +627,195 @@ export interface WorkspaceSettings {
   organisationName: string
   syntheticTaxId: string
   reviewerLabel: string
-  defaultCurrency: 'INR' | 'USD'
+  defaultCurrency: 'INR'
   dataMode: DataMode
   nullCurrencyGuard: boolean
   duplicateChecksumGuard: boolean
   exactReferenceAutoConfirm: boolean
   enforceAllocationCeiling: boolean
   themeMode: ThemeMode
+}
+
+export type ForecastScenario = 'conservative' | 'expected' | 'optimistic'
+export type ForecastGranularity = 'daily' | 'weekly' | 'monthly'
+
+export interface ForecastRunCreateRequest {
+  snapshot_as_of?: string | null
+  horizon_days?: number
+  scenario?: ForecastScenario
+  currency_filter?: string | null
+}
+
+export interface ForecastCurrencySummary {
+  currency: string
+  eligible_invoice_count: number
+  excluded_invoice_count: number
+  total_confirmed_outstanding: number
+  total_pending_review_amount: number
+  expected_inflow_7d: number
+  expected_inflow_14d: number
+  expected_inflow_30d: number
+  expected_inflow_60d: number
+  expected_inflow_horizon: number
+  implied_horizon_collection_rate: number
+}
+
+export interface ForecastBucket {
+  id: string
+  forecast_run_id: string
+  granularity: ForecastGranularity
+  currency: string
+  bucket_start_date: string
+  bucket_end_date: string
+  bucket_label: string
+  expected_inflow: number
+  cumulative_expected_inflow: number
+  invoice_count: number
+}
+
+export interface ForecastRunSummary {
+  id: string
+  idempotency_key: string
+  snapshot_as_of: string
+  generated_at: string
+  horizon_days: number
+  scenario: ForecastScenario | string
+  model_name: string
+  model_version: string
+  data_sufficiency: string
+  uncertainty_calibrated: boolean
+  eligible_invoice_count: number
+  excluded_invoice_count: number
+  currency_summaries: ForecastCurrencySummary[]
+  model_metadata: Record<string, unknown>
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface ForecastRunDetailResponse {
+  run: ForecastRunSummary
+  daily_buckets: ForecastBucket[]
+  weekly_buckets: ForecastBucket[]
+  monthly_buckets: ForecastBucket[]
+  exclusion_counts: Record<string, number>
+  idempotent_replay: boolean
+}
+
+export interface ForecastRunListResponse {
+  items: ForecastRunSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ForecastInvoiceContribution {
+  id: string
+  forecast_run_id: string
+  invoice_record_id: string
+  invoice_number: string | null
+  customer_party_id: string | null
+  customer_name: string
+  snapshot_as_of: string
+  currency: string | null
+  issue_date: string | null
+  due_date: string | null
+  invoice_age_days: number | null
+  days_past_due: number | null
+  is_eligible: boolean
+  exclusion_reason: string | null
+  original_amount: number | null
+  net_collectible_amount: number | null
+  confirmed_paid: number
+  pending_payment: number
+  confirmed_outstanding: number
+  expected_collected_in_horizon: number
+  cumulative_probability_horizon: number
+  probability_source: string
+  customer_prior_cleared_count: number
+  partial_payment_count: number
+  write_off_recovery_state: string
+  adjustment_summary: Record<string, unknown>
+  feature_metadata: Record<string, unknown>
+}
+
+export interface ForecastInvoiceListResponse {
+  forecast_run_id: string
+  items: ForecastInvoiceContribution[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ForecastCustomerSummary {
+  customer_party_id: string | null
+  customer_name: string
+  currency: string
+  eligible_invoice_count: number
+  total_confirmed_outstanding: number
+  total_expected_inflow: number
+  weighted_collection_probability: number
+  max_customer_prior_cleared_count: number
+}
+
+export interface ForecastCustomerListResponse {
+  forecast_run_id: string
+  items: ForecastCustomerSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ForecastBacktestRequest {
+  cutoff_dates?: string[] | null
+  observation_cutoff?: string | null
+  horizons?: number[]
+  currency_filter?: string | null
+}
+
+export interface ForecastEvaluation {
+  id: string
+  forecast_run_id: string | null
+  cutoff_date: string
+  observation_cutoff: string
+  horizon_days: number
+  currency: string
+  model_name: string
+  evaluation_status: string
+  eligible_invoice_count: number
+  observed_settled_count: number
+  actual_collected_amount: number
+  forecast_expected_amount: number
+  cash_collection_error: number
+  mae: number | null
+  wape: number | null
+  brier_score: number | null
+  interval_coverage: number | null
+  metrics_detail: Record<string, unknown>
+  created_at: string
+}
+
+export interface ForecastEvaluationListResponse {
+  items: ForecastEvaluation[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ForecastMetadataResponse {
+  model_name: string
+  model_version: string
+  scope: string
+  supported_scenarios: string[]
+  supported_granularities: string[]
+  supported_horizons_backtest: number[]
+  reused_phase2_1_models: string[]
+  current_data_sufficiency: string
+  current_uncertainty_calibrated: boolean
+  observed_cleared_history_count: number
+  current_eligible_invoice_count: number
+  current_excluded_invoice_count: number
+  currencies_present: string[]
+  exclusion_counts: Record<string, number>
+  assumptions: string[]
+  limitations: string[]
 }

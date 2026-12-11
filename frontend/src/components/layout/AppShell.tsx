@@ -1,15 +1,14 @@
 import * as React from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   AlertTriangle,
   ArrowLeftRight,
   Bell,
   BellRing,
-  CheckCircle2,
+  Bot,
   ChevronRight,
   Clock,
-  FileCheck2,
+  Command as CommandIcon,
   FileText,
   GitFork,
   Home,
@@ -23,16 +22,23 @@ import {
   ScrollText,
   Search,
   Settings,
+  TrendingUp,
   X,
 } from 'lucide-react'
+import { LedgerLogo } from '@/components/common/LedgerLogo'
 import { PageReveal } from '@/components/common/MotionPrimitives'
+import { CommandPalette } from '@/components/layout/CommandPalette'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
 import { cn } from '@/lib/utils'
-
-const SIDEBAR_OPEN_KEY = 'ledgerlens_sidebar_open_v1'
+import { useUiStore } from '@/stores/uiStore'
 
 interface AppShellProps {
   title: string
@@ -58,35 +64,18 @@ export function AppShell({
     unreadCount,
     markAllRead,
     resetDemoData,
-    toastMessage,
     globalSearch,
     setGlobalSearch,
   } = useLedgerLens()
   const navigate = useNavigate()
   const location = useLocation()
-  const prefersReduced = useReducedMotion()
 
-  const [sidebarOpen, setSidebarOpen] = React.useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(SIDEBAR_OPEN_KEY)
-      return saved === null ? true : saved === 'true'
-    } catch {
-      return true
-    }
-  })
-  const [collapsedHovered, setCollapsedHovered] = React.useState(false)
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen)
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen)
+  const setCommandOpen = useUiStore((s) => s.setCommandOpen)
+
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const [notifOpen, setNotifOpen] = React.useState(false)
-
-  const setPersistedSidebarOpen = (next: boolean) => {
-    setSidebarOpen(next)
-    setCollapsedHovered(false)
-    try {
-      localStorage.setItem(SIDEBAR_OPEN_KEY, String(next))
-    } catch {
-      // ignore storage errors
-    }
-  }
 
   const displayName =
     sellerSession?.username ?? settings.reviewerLabel.split('(')[0].trim()
@@ -106,7 +95,16 @@ export function AppShell({
       to: '/dashboard',
       label: 'Overview',
       icon: LayoutDashboard,
-      matchSearch: '',
+    },
+    {
+      to: '/chat',
+      label: 'AI Chatbot',
+      icon: Bot,
+    },
+    {
+      to: '/forecasting',
+      label: 'Cash Flow',
+      icon: TrendingUp,
     },
     {
       to: '/documents',
@@ -114,13 +112,11 @@ export function AppShell({
       icon: FileText,
       badge: documentCount,
       badgeVariant: 'neutral' as const,
-      matchSearch: '',
     },
     {
       to: '/reconciliation',
       label: 'Reconciliation',
       icon: ArrowLeftRight,
-      matchSearch: 'all',
     },
     {
       to: '/reconciliation?filter=pending_review',
@@ -128,37 +124,31 @@ export function AppShell({
       icon: Clock,
       badge: pendingMatchCount,
       badgeVariant: 'warning' as const,
-      matchSearch: '?filter=pending_review',
     },
     {
       to: '/reports?view=discrepancies',
       label: 'Discrepancies',
       icon: AlertTriangle,
-      matchSearch: '?view=discrepancies',
     },
     {
       to: '/transactions',
       label: 'Transactions',
       icon: Receipt,
-      matchSearch: '',
     },
     {
       to: '/relationships',
       label: 'Evidence Graph',
       icon: GitFork,
-      matchSearch: '',
     },
     {
       to: '/reports',
       label: 'Reports & Analytics',
       icon: ScrollText,
-      matchSearch: 'reports',
     },
     {
       to: '/settings',
       label: 'Settings',
       icon: Settings,
-      matchSearch: '',
     },
   ]
 
@@ -194,121 +184,91 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex bg-transparent text-on-surface">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex bg-transparent text-on-surface">
+      <CommandPalette />
+
       {mobileMenuOpen ? (
         <div
-          className="fixed inset-0 z-30 bg-scrim/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-scrim/65 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       ) : null}
 
-      {/* Left Glass Navigation Rail */}
+      {/* Left Collapsible Glass Sidebar */}
       <aside
         id="app-sidebar"
-        onMouseEnter={() => {
-          if (!sidebarOpen) setCollapsedHovered(true)
-        }}
-        onMouseLeave={() => setCollapsedHovered(false)}
-        onClick={(e) => {
-          if (!sidebarOpen && e.target === e.currentTarget) {
-            setPersistedSidebarOpen(true)
-          }
-        }}
+        aria-label="Workspace navigation"
         className={cn(
-          'w-64 shrink-0 bg-nav-rail/80 backdrop-blur-xl text-on-nav-rail flex flex-col justify-between border-r border-cyan-400/15',
-          'fixed inset-y-0 left-0 z-40 lg:sticky lg:top-0 lg:h-screen',
-          'transition-[width,transform,border-color] duration-surface-enter ease-surface-enter',
+          'w-64 shrink-0 bg-nav-rail/90 backdrop-blur-2xl text-on-nav-rail flex flex-col justify-between border-r border-blue-400/15',
+          'fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen',
+          'transition-[width,transform] duration-surface-enter ease-surface-enter',
           mobileMenuOpen
             ? 'translate-x-0'
             : '-translate-x-full lg:translate-x-0',
-          sidebarOpen ? 'lg:w-64' : 'lg:w-16',
-          !sidebarOpen && collapsedHovered && 'lg:border-r-primary/50',
+          sidebarOpen ? 'lg:w-64' : 'lg:w-[70px]',
         )}
       >
         <div className="flex flex-col gap-gutter-md p-3 overflow-y-auto">
           {/* Header Row */}
-          <div className="relative flex items-center justify-between gap-gutter-xs px-1 pt-gutter-xs">
+          <div className="relative flex items-center justify-between gap-gutter-xs px-1 pt-1">
             {sidebarOpen ? (
               <>
                 <Link
                   to="/"
-                  className="flex items-center gap-gutter-sm focus:outline-none min-w-0 overflow-hidden group"
+                  className="focus:outline-none min-w-0 overflow-hidden"
                   title="Back to LedgerLens Landing Page"
                 >
-                  <div className="w-8 h-8 shrink-0 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 glow-cyan">
-                    <FileCheck2 className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-headline font-bold text-base text-on-nav-rail whitespace-nowrap leading-tight">
-                      LedgerLens
-                    </span>
-                    <span className="font-mono text-[10px] text-cyan-400/80 whitespace-nowrap">
-                      SELLER WORKSPACE
-                    </span>
-                  </div>
+                  <LedgerLogo
+                    size="sm"
+                    subtitle="SELLER OPS"
+                    wordmarkClassName="text-on-nav-rail"
+                  />
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setPersistedSidebarOpen(false)}
+                  onClick={() => setSidebarOpen(false)}
                   aria-expanded="true"
                   aria-label="Collapse sidebar"
                   title="Collapse sidebar"
-                  className="hidden lg:flex w-8 h-8 shrink-0 rounded-md bg-white/5 text-nav-rail-muted hover:bg-white/10 hover:text-on-nav-rail items-center justify-center cursor-pointer transition-colors"
+                  className="hidden lg:flex w-8 h-8 shrink-0 rounded-lg bg-white/5 text-nav-rail-muted hover:bg-white/10 hover:text-on-nav-rail items-center justify-center cursor-pointer transition-colors"
                 >
                   <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
                 </button>
               </>
             ) : (
-              <div className="hidden lg:flex items-center relative">
-                <button
-                  type="button"
-                  onClick={() => setPersistedSidebarOpen(true)}
-                  aria-expanded="false"
-                  aria-label="Open sidebar"
-                  title="Open sidebar"
-                  className={cn(
-                    'w-9 h-9 shrink-0 rounded-lg flex items-center justify-center cursor-pointer transition-all',
-                    collapsedHovered
-                      ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40'
-                      : 'bg-cyan-500/15 text-cyan-300 border border-cyan-400/30',
-                  )}
-                >
-                  {collapsedHovered ? (
-                    <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <FileCheck2 className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
-                {collapsedHovered ? (
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 z-50 px-gutter-sm py-gutter-xs rounded bg-surface-container-high text-on-surface font-label text-label-sm whitespace-nowrap shadow-lg border border-cyan-400/30"
-                  >
-                    Open sidebar
-                  </span>
-                ) : null}
+              <div className="hidden lg:flex w-full justify-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => setSidebarOpen(true)}
+                      aria-expanded="false"
+                      aria-label="Expand sidebar"
+                      className="w-9 h-9 rounded-xl bg-blue-500/15 border border-cyan-400/35 text-cyan-300 hover:bg-cyan-500/20 flex items-center justify-center cursor-pointer transition-all"
+                    >
+                      <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Expand sidebar</TooltipContent>
+                </Tooltip>
               </div>
             )}
 
             {!sidebarOpen ? (
               <Link
                 to="/"
-                className="lg:hidden flex items-center gap-gutter-sm focus:outline-none min-w-0"
+                className="lg:hidden focus:outline-none min-w-0"
+                onClick={() => setMobileMenuOpen(false)}
               >
-                <div className="w-8 h-8 shrink-0 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
-                  <FileCheck2 className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <span className="font-headline font-bold text-base text-on-nav-rail whitespace-nowrap">
-                  LedgerLens
-                </span>
+                <LedgerLogo size="sm" wordmarkClassName="text-on-nav-rail" />
               </Link>
             ) : null}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close navigation menu"
-              className="lg:hidden w-7 h-7 shrink-0 rounded bg-white/5 text-nav-rail-muted hover:text-on-nav-rail flex items-center justify-center cursor-pointer"
+              className="lg:hidden w-8 h-8 shrink-0 rounded-lg bg-white/5 text-nav-rail-muted hover:text-on-nav-rail flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -319,16 +279,15 @@ export function AppShell({
             {navItems.map((item) => {
               const Icon = item.icon
               const active = isNavItemActive(item)
-              return (
+              const linkNode = (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  title={sidebarOpen ? undefined : item.label}
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    'relative flex items-center justify-between gap-gutter-sm px-2.5 py-2 rounded-lg transition-all duration-state-change overflow-hidden',
+                    'relative flex items-center justify-between gap-gutter-sm px-2.5 py-2 rounded-xl transition-all duration-state-change overflow-hidden',
                     active
-                      ? 'bg-cyan-500/14 text-cyan-200 border border-cyan-400/30 shadow-[inset_3px_0_0_0_#22d3ee]'
+                      ? 'bg-gradient-to-r from-blue-500/18 to-cyan-500/12 text-cyan-200 border border-cyan-400/30 shadow-[inset_3px_0_0_0_#22d3ee]'
                       : 'text-nav-rail-muted border border-transparent hover:bg-white/5 hover:text-on-nav-rail',
                   )}
                 >
@@ -339,7 +298,7 @@ export function AppShell({
                         'font-label text-label-lg whitespace-nowrap transition-opacity duration-state-change',
                         sidebarOpen
                           ? 'opacity-100'
-                          : 'lg:opacity-0 lg:pointer-events-none',
+                          : 'lg:opacity-0 lg:w-0 lg:overflow-hidden',
                       )}
                     >
                       {item.label}
@@ -366,16 +325,30 @@ export function AppShell({
                   ) : null}
                 </NavLink>
               )
+
+              if (!sidebarOpen) {
+                return (
+                  <Tooltip key={item.to}>
+                    <TooltipTrigger asChild>{linkNode}</TooltipTrigger>
+                    <TooltipContent side="right">
+                      {item.label}
+                      {item.badge !== undefined ? ` (${item.badge})` : ''}
+                    </TooltipContent>
+                  </Tooltip>
+                )
+              }
+
+              return linkNode
             })}
           </nav>
         </div>
 
-        {/* Footer Actions (No API-live badge) */}
-        <div className="p-3 pt-gutter-md border-t border-cyan-400/10 flex flex-col gap-gutter-xs overflow-hidden">
+        {/* Footer Actions */}
+        <div className="p-3 pt-gutter-md border-t border-blue-400/15 flex flex-col gap-gutter-xs overflow-hidden">
           <Link
             to="/"
             title="Home Showcase"
-            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-1.5 rounded-md text-nav-rail-muted hover:text-cyan-300 hover:bg-white/5 transition-colors overflow-hidden"
+            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg text-nav-rail-muted hover:text-cyan-300 hover:bg-white/5 transition-colors overflow-hidden"
           >
             <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span
@@ -399,7 +372,7 @@ export function AppShell({
             aria-label={
               provider.mode === 'mock' ? 'Reset Demo Data' : 'Refresh Workspace'
             }
-            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-1.5 rounded-md border border-white/15 text-on-nav-rail hover:bg-white/10 hover:border-cyan-400/35 transition-colors cursor-pointer overflow-hidden"
+            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg border border-white/15 text-on-nav-rail hover:bg-white/10 hover:border-cyan-400/35 transition-colors cursor-pointer overflow-hidden"
           >
             <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span
@@ -424,7 +397,7 @@ export function AppShell({
             }}
             title="Sign Out"
             aria-label="Sign Out"
-            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-1.5 rounded-md text-nav-rail-muted hover:text-danger hover:bg-danger-container/20 transition-colors cursor-pointer overflow-hidden"
+            className="w-full inline-flex items-center justify-center gap-gutter-xs px-2.5 py-2 rounded-lg text-nav-rail-muted hover:text-danger hover:bg-danger-container/20 transition-colors cursor-pointer overflow-hidden"
           >
             <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span
@@ -442,22 +415,22 @@ export function AppShell({
       </aside>
 
       {/* Main Workspace Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 w-full min-w-0 flex flex-col pb-20 lg:pb-0">
         {/* Sticky 64px Glass Top Bar */}
-        <header className="h-16 glass-surface border-x-0 border-t-0 px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20 rounded-none">
-          <div className="flex items-center gap-gutter-sm min-w-0">
+        <header className="h-16 w-full glass-surface border-x-0 border-t-0 px-3 sm:px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md sticky top-0 z-20 rounded-none">
+          <div className="flex items-center gap-2 sm:gap-gutter-sm min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface/60 text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+              className="lg:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant bg-surface/70 text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
-            <div className="flex flex-col min-w-0">
+            <div className="flex flex-col min-w-0 flex-1">
               <nav
                 aria-label="Breadcrumb"
-                className="flex items-center gap-gutter-xs text-on-surface-variant"
+                className="hidden sm:flex items-center gap-gutter-xs text-on-surface-variant"
               >
                 <Link
                   to="/dashboard"
@@ -470,15 +443,15 @@ export function AppShell({
                   {breadcrumb}
                 </span>
               </nav>
-              <h1 className="font-headline font-semibold text-headline-md text-on-surface truncate">
+              <h1 className="font-headline font-semibold text-base sm:text-headline-md text-on-surface truncate">
                 {title}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-gutter-md">
-            {/* Global Search */}
-            <div className="relative hidden md:flex items-center w-72">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {/* Inline Global Search */}
+            <div className="relative hidden xl:flex items-center w-64">
               <Search
                 className="w-4 h-4 text-on-surface-variant absolute left-3 pointer-events-none"
                 aria-hidden="true"
@@ -487,18 +460,34 @@ export function AppShell({
                 type="search"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search PO, invoice, UTR, or party..."
+                placeholder="Filter current view..."
                 aria-label="Global search"
-                className="w-full pl-9 pr-gutter-md py-1.5 rounded-lg border border-outline-variant bg-surface-container-low/70 text-on-surface font-body text-body-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/60 transition-colors"
+                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low/75 text-on-surface font-body text-body-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
               />
             </div>
+
+            {/* Cmd/Ctrl+K Command Palette Trigger */}
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              title="Quick Jump (Ctrl+K)"
+              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low/75 text-on-surface-variant hover:border-primary/45 hover:text-primary transition-colors cursor-pointer"
+            >
+              <CommandIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only text-xs font-label">
+                Quick Jump
+              </span>
+              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border border-outline-variant bg-surface text-[10px] font-mono">
+                Ctrl K
+              </kbd>
+            </button>
 
             {/* Notifications */}
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
               aria-label={`Notifications (${unreadCount} unread)`}
-              className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant bg-surface-container-low/60 text-on-surface-variant hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
+              className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant bg-surface-container-low/70 text-on-surface-variant hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" aria-hidden="true" />
               {unreadCount > 0 ? (
@@ -513,16 +502,16 @@ export function AppShell({
             <Link
               to="/settings"
               title="Open Workspace Settings"
-              className="flex items-center gap-gutter-sm pl-gutter-sm border-l border-outline-variant hover:opacity-85 transition-opacity"
+              className="flex items-center gap-gutter-sm pl-2.5 border-l border-outline-variant hover:opacity-85 transition-opacity"
             >
-              <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 text-primary flex items-center justify-center font-mono text-xs font-semibold">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/25 to-cyan-500/25 border border-cyan-400/40 text-primary flex items-center justify-center font-mono text-xs font-semibold">
                 {initials}
               </div>
               <div className="hidden sm:flex flex-col">
                 <span className="font-label text-label-lg text-on-surface leading-tight">
                   {displayName}
                 </span>
-                <span className="font-body text-[11px] text-on-surface-variant leading-tight">
+                <span className="font-body text-[11px] text-on-surface-variant leading-tight max-w-[140px] truncate">
                   {settings.organisationName}
                 </span>
               </div>
@@ -545,30 +534,49 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Animated Toast Notification */}
-      <AnimatePresence>
-        {toastMessage ? (
-          <motion.div
-            role="status"
-            aria-live="polite"
-            initial={prefersReduced ? false : { opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReduced ? undefined : { opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50 glass-surface border-emerald-400/40 px-gutter-md py-gutter-sm rounded-lg shadow-2xl flex items-center gap-gutter-sm max-w-md glow-emerald"
-          >
-            <CheckCircle2
-              className="w-4 h-4 text-success shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-body text-body-sm text-on-surface">
-              {toastMessage}
-            </span>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {/* Mobile Bottom Navigation Bar (<1024px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-surface border-x-0 border-b-0 rounded-none px-2 py-1.5 grid grid-cols-5 gap-1"
+      >
+        {[
+          { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+          { to: '/documents', label: 'Docs', icon: FileText },
+          { to: '/reconciliation', label: 'Recon', icon: ArrowLeftRight },
+          { to: '/transactions', label: 'Ledger', icon: Receipt },
+        ].map((item) => {
+          const Icon = item.icon
+          const active =
+            item.to === '/documents'
+              ? location.pathname.startsWith('/documents')
+              : location.pathname === item.to
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={cn(
+                'flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-label transition-colors',
+                active
+                  ? 'text-primary bg-primary/12'
+                  : 'text-on-surface-variant hover:text-on-surface',
+              )}
+            >
+              <Icon className="w-4 h-4" aria-hidden="true" />
+              <span>{item.label}</span>
+            </NavLink>
+          )
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-label text-on-surface-variant hover:text-on-surface cursor-pointer"
+        >
+          <Menu className="w-4 h-4" aria-hidden="true" />
+          <span>More</span>
+        </button>
+      </nav>
 
-      {/* Notifications Queue Native Modal Dialog */}
+      {/* Notifications Queue Radix Modal */}
       <Dialog
         open={notifOpen}
         onClose={() => setNotifOpen(false)}
@@ -578,12 +586,12 @@ export function AppShell({
           <div className="flex items-center gap-gutter-sm">
             <BellRing className="w-5 h-5 text-primary" aria-hidden="true" />
             <div>
-              <h1
+              <h2
                 id="notif-modal-title"
                 className="font-headline text-headline-md text-on-surface"
               >
                 Notifications Queue
-              </h1>
+              </h2>
               <p className="font-body text-body-sm text-on-surface-variant">
                 Extraction alerts, pending payment verifications, and discrepancy
                 notices.
