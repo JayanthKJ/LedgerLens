@@ -92,9 +92,13 @@ export function humanizeDocumentType(docType: string): string {
     case 'delivery_note':
       return 'Delivery Note'
     case 'payment_receipt':
-      return 'Payment Receipt'
+    case 'payment_advice':
+      return 'Payment Advice'
     case 'contract':
       return 'Contract'
+    case 'other':
+    case 'unknown':
+      return 'Unknown / Other'
     default:
       return docType.replace(/_/g, ' ')
   }

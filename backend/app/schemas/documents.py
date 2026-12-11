@@ -27,6 +27,11 @@ class DocumentListItem(BaseModel):
     document_type: str
     processing_status: str
     uploaded_at: datetime
+    sha256_checksum: Optional[str] = None
+    file_size_bytes: Optional[int] = None
+    extraction_status: Optional[str] = None
+    transaction_count: int = 0
+    error_message: Optional[str] = None
 
 
 class DocumentListResponse(BaseModel):
@@ -62,8 +67,15 @@ class DocumentExtractionResponse(BaseModel):
 
     document_id: Optional[str] = None
     document_type: str
+    classification_confidence: Optional[float] = None
+    classification_evidence: list[str] = Field(default_factory=list)
+    candidate_types: list[dict[str, Any]] = Field(default_factory=list)
     extraction_status: str
+    extracted_data: Optional[dict[str, Any]] = None
     extracted_fields: Optional[dict[str, Any]] = None
     field_evidence: list[dict[str, Any]] = Field(default_factory=list)
+    validation_errors: list[str] = Field(default_factory=list)
+    requires_review: bool = False
+    warnings: list[str] = Field(default_factory=list)
     records: list[dict[str, Any]] = Field(default_factory=list)
     bank_transactions: list[dict[str, Any]] = Field(default_factory=list)

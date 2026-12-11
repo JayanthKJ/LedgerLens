@@ -23,106 +23,101 @@ EXPECTED_RECON_PATH = REPO_ROOT / "sample_data" / "expected_outputs" / "expected
 
 
 def _mock_llm_for_fixture(fixture_name: str) -> MockGeminiClient:
+    classification_map = {
+        "PO-2026-041.pdf": "purchase_order",
+        "GRN-2026-088.pdf": "grn",
+        "INV-1042.pdf": "invoice",
+        "BANK-STATEMENT-2026-12.pdf": "bank_statement",
+    }
     payloads = {
         "PO-2026-041.pdf": {
-            "document_type": "purchase_order",
-            "records": [
+            "po_number": "PO-2026-041",
+            "po_date": "2026-11-28",
+            "buyer": "ABC Manufacturing Pvt Ltd",
+            "seller": "XYZ Components Pvt Ltd",
+            "currency": "INR",
+            "line_items": [
                 {
-                    "record_type": "purchase_order",
-                    "record_number": "PO-2026-041",
-                    "buyer_name": "ABC Manufacturing Pvt Ltd",
-                    "seller_name": "XYZ Components Pvt Ltd",
-                    "issue_date": "2026-11-28",
-                    "currency": "INR",
-                    "total_amount": "100000.00",
-                    "line_items": [
-                        {
-                            "description": "Industrial Control Module",
-                            "quantity": "100",
-                            "unit_price": "1000.00",
-                            "line_total": "100000.00",
-                        }
-                    ],
-                    "field_evidence": [
-                        {"field": "record_number", "page": 1, "text": "PO Number: PO-2026-041"}
-                    ],
+                    "description": "Industrial Control Module",
+                    "ordered_quantity": "100",
+                    "unit_price": "1000.00",
+                    "line_total": "100000.00",
                 }
             ],
-            "bank_transactions": [],
+            "total_amount": "100000.00",
+            "field_evidence": [
+                {"field": "po_number", "page": 1, "text": "PO Number: PO-2026-041"}
+            ],
         },
         "GRN-2026-088.pdf": {
-            "document_type": "grn",
-            "records": [
+            "grn_number": "GRN-2026-088",
+            "associated_po_reference": "PO-2026-041",
+            "supplier": "XYZ Components Pvt Ltd",
+            "buyer": "ABC Manufacturing Pvt Ltd",
+            "receipt_date": "2026-11-30",
+            "currency": "INR",
+            "line_items": [
                 {
-                    "record_type": "grn",
-                    "record_number": "GRN-2026-088",
-                    "issue_date": "2026-11-30",
-                    "purchase_order_reference": "PO-2026-041",
+                    "description": "Industrial Control Module",
+                    "received_quantity": "100",
                     "accepted_quantity": "100",
-                    "currency": "INR",
-                    "field_evidence": [
-                        {"field": "record_number", "page": 1, "text": "GRN Number: GRN-2026-088"}
-                    ],
+                    "rejected_quantity": "0",
                 }
             ],
-            "bank_transactions": [],
+            "field_evidence": [
+                {"field": "grn_number", "page": 1, "text": "GRN Number: GRN-2026-088"}
+            ],
         },
         "INV-1042.pdf": {
-            "document_type": "invoice",
-            "records": [
+            "invoice_number": "INV-1042",
+            "invoice_date": "2026-12-01",
+            "due_date": "2026-12-31",
+            "po_reference": "PO-2026-041",
+            "buyer": "ABC Manufacturing Pvt Ltd",
+            "seller": "XYZ Components Pvt Ltd",
+            "currency": "INR",
+            "line_items": [
                 {
-                    "record_type": "invoice",
-                    "record_number": "INV-1042",
-                    "buyer_name": "ABC Manufacturing Pvt Ltd",
-                    "seller_name": "XYZ Components Pvt Ltd",
-                    "issue_date": "2026-12-01",
-                    "due_date": "2026-12-31",
-                    "purchase_order_reference": "PO-2026-041",
-                    "currency": "INR",
-                    "total_amount": "100000.00",
-                    "line_items": [
-                        {
-                            "description": "Industrial Control Module",
-                            "quantity": "100",
-                            "unit_price": "1000.00",
-                            "line_total": "100000.00",
-                        }
-                    ],
-                    "field_evidence": [
-                        {"field": "record_number", "page": 1, "text": "Invoice No: INV-1042"}
-                    ],
+                    "description": "Industrial Control Module",
+                    "quantity": "100",
+                    "unit_price": "1000.00",
+                    "line_total": "100000.00",
                 }
             ],
-            "bank_transactions": [],
+            "total_amount": "100000.00",
+            "field_evidence": [
+                {"field": "record_number", "page": 1, "text": "Invoice No: INV-1042"}
+            ],
         },
         "BANK-STATEMENT-2026-12.pdf": {
-            "document_type": "bank_statement",
-            "records": [],
-            "bank_transactions": [
+            "bank_name": "Demo Commercial Bank",
+            "account_identification": "XXXX-XXXX-8841",
+            "currency": "INR",
+            "transactions": [
                 {
-                    "external_reference": "UTR-DEMO-AX9-001",
+                    "row_number": 1,
                     "transaction_date": "2026-12-03",
-                    "amount": "30000.00",
-                    "currency": "INR",
-                    "direction": "credit",
+                    "description": "INV-1042 PART PAYMENT",
+                    "credit_amount": "30000.00",
+                    "debit_amount": None,
+                    "transaction_reference": "UTR-DEMO-AX9-001",
                     "sender_name": "ABC Manufacturing Pvt Ltd",
                     "receiver_name": "XYZ Components Pvt Ltd",
-                    "reference_text": "INV-1042 PART PAYMENT",
-                    "source_row_number": 1,
+                    "currency": "INR",
                     "field_evidence": [
                         {"field": "external_reference", "page": 1, "row": 1, "text": "UTR-DEMO-AX9-001"}
                     ],
                 },
                 {
-                    "external_reference": "UTR-DEMO-AX9-002",
+                    "row_number": 2,
                     "transaction_date": "2026-12-05",
-                    "amount": "20000.00",
-                    "currency": "INR",
-                    "direction": "credit",
+                    "description": "SETTLEMENT BATCH 7781",
+                    "credit_amount": "20000.00",
+                    "debit_amount": None,
+                    "transaction_reference": "UTR-DEMO-AX9-002",
                     "sender_name": "ABC MFG",
                     "receiver_name": "XYZ Components",
-                    "reference_text": "SETTLEMENT BATCH 7781",
-                    "source_row_number": 2,
+                    "currency": "INR",
                     "field_evidence": [
                         {"field": "external_reference", "page": 1, "row": 2, "text": "UTR-DEMO-AX9-002"}
                     ],
@@ -130,7 +125,22 @@ def _mock_llm_for_fixture(fixture_name: str) -> MockGeminiClient:
             ],
         },
     }
-    return MockGeminiClient(json.dumps(payloads[fixture_name]))
+    doc_type = classification_map[fixture_name]
+
+    def _handler(_prompt: str, schema: type, _sys: str) -> str:
+        if schema.__name__ == "GeminiClassificationPayload":
+            return json.dumps(
+                {
+                    "document_type": doc_type,
+                    "confidence": 0.96,
+                    "classification_evidence": [f"Classified {fixture_name} as {doc_type}"],
+                    "candidate_types": [{"document_type": doc_type, "confidence": 0.96}],
+                    "is_ambiguous": False,
+                }
+            )
+        return json.dumps(payloads[fixture_name])
+
+    return MockGeminiClient(_handler)
 
 
 def test_end_to_end_upload_to_evidence_pipeline() -> None:

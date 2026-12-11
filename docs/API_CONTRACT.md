@@ -152,7 +152,38 @@ Response `200`:
 {
   "document_id": "<uuid>",
   "document_type": "invoice",
+  "classification_confidence": 0.98,
+  "classification_evidence": ["TAX INVOICE", "Invoice No: INV-1042"],
+  "candidate_types": [
+    {
+      "document_type": "invoice",
+      "confidence": 0.98,
+      "rationale": "Tax invoice header and due date"
+    }
+  ],
   "extraction_status": "extracted",
+  "extracted_data": {
+    "schema_type": "invoice",
+    "invoice_number": "INV-1042",
+    "invoice_date": "2026-12-01",
+    "due_date": "2026-12-31",
+    "po_reference": "PO-2026-041",
+    "buyer": "ABC Manufacturing Pvt Ltd",
+    "seller": "XYZ Components Pvt Ltd",
+    "currency": "INR",
+    "line_items": [
+      {
+        "description": "Industrial Control Module",
+        "quantity": "100",
+        "unit_price": "1000.00",
+        "line_total": "100000.00"
+      }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tax_details": null,
+    "total_amount": "100000.00"
+  },
   "extracted_fields": {
     "record_type": "invoice",
     "record_number": "INV-1042",
@@ -182,12 +213,15 @@ Response `200`:
       "text": "Invoice No: INV-1042"
     }
   ],
+  "validation_errors": [],
+  "requires_review": false,
+  "warnings": [],
   "records": [],
   "bank_transactions": []
 }
 ```
 
-A field may be `null` when unreadable or absent (including `currency` during initial extraction). Never fill a missing field with a guessed value. Multi-record documents (such as bank statements containing multiple transaction rows) return their extracted items in `records` and/or `bank_transactions` while preserving `field_evidence` per record/row.
+A field may be `null` when unreadable or absent (including `currency` during initial extraction). Never fill a missing field with a guessed value. `extracted_data` uses a type-specific schema discriminated by `schema_type` (`purchase_order`, `grn`, `invoice`, `bank_statement`, `payment_advice`, `delivery_note`, `unknown`). Multi-record documents (such as bank statements containing multiple transaction rows) return their header metadata plus `transactions` in `extracted_data` and normalized rows in `bank_transactions` (with `extracted_fields: null` and `records: []`), while preserving `field_evidence` per record/row. Unknown or ambiguous documents return `schema_type: "unknown"`, `requires_review: true`, and `extraction_status: "needs_review"`.
 
 ## 5. Financial records
 

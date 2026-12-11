@@ -37,132 +37,134 @@ def test_canonical_po_invoice_grn_and_bank_statement_extraction_match_oracle() -
         FIXTURES_DIR / "BANK-STATEMENT-2026-12.pdf", document_id=uuid4(), document_type_hint="bank_statement"
     )
 
-    po_mock = MockGeminiClient(
-        json.dumps(
-            {
-                "document_type": "purchase_order",
-                "records": [
+    def _make_typed_mock(doc_type: str, typed_payload: dict) -> MockGeminiClient:
+        def _handler(_prompt: str, schema: type, _sys: str) -> str:
+            if schema.__name__ == "GeminiClassificationPayload":
+                return json.dumps(
                     {
-                        "record_type": "purchase_order",
-                        "record_number": "PO-2026-041",
-                        "buyer_name": "ABC Manufacturing Pvt Ltd",
-                        "seller_name": "XYZ Components Pvt Ltd",
-                        "issue_date": "2026-11-28",
-                        "currency": "INR",
-                        "total_amount": "100000.00",
-                        "line_items": [
-                            {
-                                "description": "Industrial Control Module",
-                                "quantity": "100",
-                                "unit_price": "1000.00",
-                                "line_total": "100000.00",
-                            }
-                        ],
-                        "field_evidence": [
-                            {"field": "record_number", "page": 1, "text": "PO Number: PO-2026-041"},
-                            {"field": "total_amount", "page": 1, "text": "Total Amount: INR 100000.00"},
-                        ],
+                        "document_type": doc_type,
+                        "confidence": 0.96,
+                        "classification_evidence": [f"Classified as {doc_type}"],
+                        "candidate_types": [{"document_type": doc_type, "confidence": 0.96}],
+                        "is_ambiguous": False,
                     }
-                ],
-                "bank_transactions": [],
-                "warnings": [],
-            }
-        )
+                )
+            return json.dumps(typed_payload)
+
+        return MockGeminiClient(_handler)
+
+    po_mock = _make_typed_mock(
+        "purchase_order",
+        {
+            "po_number": "PO-2026-041",
+            "po_date": "2026-11-28",
+            "buyer": "ABC Manufacturing Pvt Ltd",
+            "seller": "XYZ Components Pvt Ltd",
+            "currency": "INR",
+            "line_items": [
+                {
+                    "description": "Industrial Control Module",
+                    "ordered_quantity": "100",
+                    "unit_price": "1000.00",
+                    "line_total": "100000.00",
+                }
+            ],
+            "total_amount": "100000.00",
+            "field_evidence": [
+                {"field": "po_number", "page": 1, "text": "PO Number: PO-2026-041"},
+                {"field": "total_amount", "page": 1, "text": "Total Amount: INR 100000.00"},
+            ],
+            "warnings": [],
+        },
     )
-    grn_mock = MockGeminiClient(
-        json.dumps(
-            {
-                "document_type": "grn",
-                "records": [
-                    {
-                        "record_type": "grn",
-                        "record_number": "GRN-2026-088",
-                        "issue_date": "2026-11-30",
-                        "purchase_order_reference": "PO-2026-041",
-                        "accepted_quantity": "100",
-                        "currency": "INR",
-                        "field_evidence": [
-                            {"field": "record_number", "page": 1, "text": "GRN Number: GRN-2026-088"},
-                            {"field": "purchase_order_reference", "page": 1, "text": "Purchase Order Reference: PO-2026-041"},
-                        ],
-                    }
-                ],
-                "bank_transactions": [],
-                "warnings": [],
-            }
-        )
+    grn_mock = _make_typed_mock(
+        "grn",
+        {
+            "grn_number": "GRN-2026-088",
+            "associated_po_reference": "PO-2026-041",
+            "supplier": "XYZ Components Pvt Ltd",
+            "buyer": "ABC Manufacturing Pvt Ltd",
+            "receipt_date": "2026-11-30",
+            "currency": "INR",
+            "line_items": [
+                {
+                    "description": "Industrial Control Module",
+                    "received_quantity": "100",
+                    "accepted_quantity": "100",
+                    "rejected_quantity": "0",
+                }
+            ],
+            "field_evidence": [
+                {"field": "grn_number", "page": 1, "text": "GRN Number: GRN-2026-088"},
+                {"field": "associated_po_reference", "page": 1, "text": "Purchase Order Reference: PO-2026-041"},
+            ],
+            "warnings": [],
+        },
     )
-    inv_mock = MockGeminiClient(
-        json.dumps(
-            {
-                "document_type": "invoice",
-                "records": [
-                    {
-                        "record_type": "invoice",
-                        "record_number": "INV-1042",
-                        "buyer_name": "ABC Manufacturing Pvt Ltd",
-                        "seller_name": "XYZ Components Pvt Ltd",
-                        "issue_date": "2026-12-01",
-                        "due_date": "2026-12-31",
-                        "purchase_order_reference": "PO-2026-041",
-                        "currency": "INR",
-                        "total_amount": "100000.00",
-                        "line_items": [
-                            {
-                                "description": "Industrial Control Module",
-                                "quantity": "100",
-                                "unit_price": "1000.00",
-                                "line_total": "100000.00",
-                            }
-                        ],
-                        "field_evidence": [
-                            {"field": "record_number", "page": 1, "text": "Invoice No: INV-1042"}
-                        ],
-                    }
-                ],
-                "bank_transactions": [],
-                "warnings": [],
-            }
-        )
+    inv_mock = _make_typed_mock(
+        "invoice",
+        {
+            "invoice_number": "INV-1042",
+            "invoice_date": "2026-12-01",
+            "due_date": "2026-12-31",
+            "po_reference": "PO-2026-041",
+            "buyer": "ABC Manufacturing Pvt Ltd",
+            "seller": "XYZ Components Pvt Ltd",
+            "currency": "INR",
+            "line_items": [
+                {
+                    "description": "Industrial Control Module",
+                    "quantity": "100",
+                    "unit_price": "1000.00",
+                    "line_total": "100000.00",
+                }
+            ],
+            "total_amount": "100000.00",
+            "field_evidence": [
+                {"field": "record_number", "page": 1, "text": "Invoice No: INV-1042"}
+            ],
+            "warnings": [],
+        },
     )
-    bank_mock = MockGeminiClient(
-        json.dumps(
-            {
-                "document_type": "bank_statement",
-                "records": [],
-                "bank_transactions": [
-                    {
-                        "external_reference": "UTR-DEMO-AX9-001",
-                        "transaction_date": "2026-12-03",
-                        "amount": "30000.00",
-                        "currency": "INR",
-                        "direction": "credit",
-                        "sender_name": "ABC Manufacturing Pvt Ltd",
-                        "receiver_name": "XYZ Components Pvt Ltd",
-                        "reference_text": "INV-1042 PART PAYMENT",
-                        "source_row_number": 1,
-                        "field_evidence": [
-                            {"field": "external_reference", "page": 1, "row": 1, "text": "UTR-DEMO-AX9-001"}
-                        ],
-                    },
-                    {
-                        "external_reference": "UTR-DEMO-AX9-002",
-                        "transaction_date": "2026-12-05",
-                        "amount": "20000.00",
-                        "currency": "INR",
-                        "direction": "credit",
-                        "sender_name": "ABC MFG",
-                        "receiver_name": "XYZ Components",
-                        "reference_text": "SETTLEMENT BATCH 7781",
-                        "source_row_number": 2,
-                        "field_evidence": [
-                            {"field": "external_reference", "page": 1, "row": 2, "text": "UTR-DEMO-AX9-002"}
-                        ],
-                    },
-                ],
-                "warnings": [],
-            }
-        )
+    bank_mock = _make_typed_mock(
+        "bank_statement",
+        {
+            "bank_name": "Demo Bank",
+            "account_identification": "XXXX-XXXX-8841",
+            "statement_period": "2026-12-01 to 2026-12-31",
+            "currency": "INR",
+            "transactions": [
+                {
+                    "row_number": 1,
+                    "transaction_date": "2026-12-03",
+                    "description": "INV-1042 PART PAYMENT",
+                    "credit_amount": "30000.00",
+                    "debit_amount": None,
+                    "transaction_reference": "UTR-DEMO-AX9-001",
+                    "sender_name": "ABC Manufacturing Pvt Ltd",
+                    "receiver_name": "XYZ Components Pvt Ltd",
+                    "currency": "INR",
+                    "field_evidence": [
+                        {"field": "external_reference", "page": 1, "row": 1, "text": "UTR-DEMO-AX9-001"}
+                    ],
+                },
+                {
+                    "row_number": 2,
+                    "transaction_date": "2026-12-05",
+                    "description": "SETTLEMENT BATCH 7781",
+                    "credit_amount": "20000.00",
+                    "debit_amount": None,
+                    "transaction_reference": "UTR-DEMO-AX9-002",
+                    "sender_name": "ABC MFG",
+                    "receiver_name": "XYZ Components",
+                    "currency": "INR",
+                    "field_evidence": [
+                        {"field": "external_reference", "page": 1, "row": 2, "text": "UTR-DEMO-AX9-002"}
+                    ],
+                },
+            ],
+            "warnings": [],
+        },
     )
 
     po_res = extract_document_data(po_doc, llm_client=po_mock)

@@ -72,3 +72,11 @@ class ProcessedDocument(BaseModel):
     ocr_used: bool = False
     error_code: Optional[str] = None
     error_message: Optional[str] = None
+
+    @property
+    def average_ocr_confidence(self) -> Optional[float]:
+        """Mean OCR confidence across pages that ran OCR, or None if digital PDF."""
+        scores = [p.ocr_confidence for p in self.pages if p.ocr_confidence is not None]
+        if not scores:
+            return None
+        return round(sum(scores) / len(scores), 4)

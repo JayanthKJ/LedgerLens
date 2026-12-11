@@ -47,8 +47,13 @@ def main() -> int:
     )
     parser.add_argument(
         "--document-type",
-        default="invoice",
-        help="Optional document_type hint (default: invoice).",
+        default=None,
+        help="Optional document_type hint (omit to verify automatic document classification).",
+    )
+    parser.add_argument(
+        "--all-types",
+        action="store_true",
+        help="Run live classification + typed extraction across PO, GRN, Invoice, Bank Statement, Delivery Note, Payment Advice, and Unknown fixtures.",
     )
     args = parser.parse_args()
 
@@ -61,64 +66,86 @@ def main() -> int:
         print("Reason: GEMINI_API_KEY is missing or still set to placeholder value.")
         return 2
 
-    fixture_path: Path = args.fixture
-    if not fixture_path.exists():
-        print("Gemini live smoke test: FAILED")
-        print(f"Reason: Fixture file not found: {fixture_path.name}")
-        return 1
-
-    print(f"Running document processing on {fixture_path.name} ...")
-    processed = process_document(
-        fixture_path,
-        document_id=uuid4(),
-        original_filename=fixture_path.name,
-        document_type_hint=args.document_type,
+    fixtures = (
+        [
+            BACKEND_DIR / "tests" / "fixtures" / "PO-2026-041.pdf",
+            BACKEND_DIR / "tests" / "fixtures" / "GRN-2026-088.pdf",
+            BACKEND_DIR / "tests" / "fixtures" / "INV-1042.pdf",
+            BACKEND_DIR / "tests" / "fixtures" / "BANK-STATEMENT-MULTI-001.pdf",
+            BACKEND_DIR / "tests" / "fixtures" / "PAYMENT-ADVICE-001.pdf",
+            BACKEND_DIR / "tests" / "fixtures" / "DELIVERY-NOTE-001.pdf",
+            BACKEND_DIR / "tests" / "fixtures" / "UNKNOWN-HR-MEMO.pdf",
+        ]
+        if args.all_types
+        else [args.fixture]
     )
-    if processed.processing_status != "processed":
-        print("Gemini live smoke test: FAILED")
-        print(f"Document processing failed ({processed.error_code}): {processed.error_message}")
-        return 1
 
-    print(f"Calling Gemini structured extraction with GEMINI_MODEL={config.model} (max_retries={config.max_retries}) ...")
     client = GeminiStructuredClient(config=config)
-    start = time.perf_counter()
-    result = extract_document_data(
-        processed,
-        document_type_hint=args.document_type,
-        llm_client=client,
-        gemini_config=config,
-    )
-    elapsed_ms = (time.perf_counter() - start) * 1000.0
+    for fixture_path in fixtures:
+        if not fixture_path.exists():
+            print("Gemini live smoke test: FAILED")
+            print(f"Reason: Fixture file not found: {fixture_path.name}")
+            return 1
 
-    if result.extraction_status == "failed":
-        print("Gemini live smoke test: FAILED")
-        print(f"Error code: {result.error_code} | Retryable: {result.retryable}")
-        print(f"Message: {result.error_message}")
-        return 1
-
-    print("Gemini live smoke test: PASSED")
-    print(f"Model: {result.model_used or config.model}")
-    print(f"Latency: {elapsed_ms:.1f} ms")
-    print(f"Extraction status: {result.extraction_status}")
-    print(f"Records extracted: {len(result.records)} | Bank transactions: {len(result.bank_transactions)}")
-    print(f"Field evidence items: {len(result.field_evidence)}")
-
-    if result.records:
-        rec = result.records[0]
-        print(
-            "Primary record: "
-            f"type={rec.record_type}, number={rec.record_number}, "
-            f"currency={rec.currency}, total_amount={rec.total_amount}, "
-            f"issue_date={rec.issue_date}, due_date={rec.due_date}, "
-            f"reconciliation_ready={rec.is_reconciliation_ready}"
+        print(f"Running document processing on {fixture_path.name} ...")
+        processed = process_document(
+            fixture_path,
+            document_id=uuid4(),
+            original_filename=fixture_path.name,
+            document_type_hint=args.document_type,
         )
-    if result.warnings:
-        print(f"Validation warnings: {result.warnings}")
+        if processed.processing_status != "processed":
+            print("Gemini live smoke test: FAILED")
+            print(f"Document processing failed ({processed.error_code}): {processed.error_message}")
+            return 1
 
-    # Verify API contract serialization works cleanly.
-    api_response = result.to_api_response()
-    assert api_response["document_id"] is not None
-    print("API response serialization & Pydantic schema validation: OK")
+        print(f"Calling Gemini classification + typed extraction with GEMINI_MODEL={config.model} ...")
+        start = time.perf_counter()
+        result = extract_document_data(
+            processed,
+            document_type_hint=args.document_type,
+            llm_client=client,
+            gemini_config=config,
+        )
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+
+        if result.extraction_status == "failed":
+            print("Gemini live smoke test: FAILED")
+            print(f"Error code: {result.error_code} | Retryable: {result.retryable}")
+            print(f"Message: {result.error_message}")
+            return 1
+
+        print(f"Gemini live smoke test ({fixture_path.name}): PASSED")
+        print(
+            f"  Model: {result.model_used or config.model} | Latency: {elapsed_ms:.1f} ms | "
+            f"Classified: {result.document_type} (conf={result.classification_confidence})"
+        )
+        print(
+            f"  Status: {result.extraction_status} | requires_review={result.requires_review} | "
+            f"schema={result.extracted_data.schema_type if result.extracted_data else None}"
+        )
+        print(
+            f"  Records: {len(result.records)} | Bank transactions: {len(result.bank_transactions)} | "
+            f"Evidence: {len(result.field_evidence)}"
+        )
+
+        if result.records:
+            rec = result.records[0]
+            print(
+                "  Primary record: "
+                f"type={rec.record_type}, number={rec.record_number}, "
+                f"currency={rec.currency}, total_amount={rec.total_amount}, "
+                f"issue_date={rec.issue_date}, due_date={rec.due_date}, "
+                f"reconciliation_ready={rec.is_reconciliation_ready}"
+            )
+        if result.validation_errors:
+            print(f"  Validation errors: {result.validation_errors}")
+
+        api_response = result.to_api_response()
+        assert api_response["document_id"] is not None
+        assert "extracted_data" in api_response
+        print("  API response serialization & Pydantic schema validation: OK")
+
     return 0
 
 

@@ -12,6 +12,7 @@ import type {
   DocumentProcessResponse,
   DocumentType,
   DocumentUploadResponse,
+  ExtractedData,
   FieldCorrectionRequest,
   HealthResponse,
   InvoiceReconciliationResponse,
@@ -723,6 +724,174 @@ function buildMinimalPdfBytes(lines: string[]): Uint8Array {
   return new TextEncoder().encode(pdf)
 }
 
+function inferMockDocumentType(
+  fileName: string,
+  hint?: DocumentType | string,
+): DocumentType | string {
+  if (hint && hint !== 'auto' && hint !== 'other') {
+    return hint
+  }
+  const lower = fileName.toLowerCase()
+  if (/\b(po|purchase[_-]?order)\b/.test(lower) || lower.startsWith('po-')) {
+    return 'purchase_order'
+  }
+  if (/\b(grn|goods[_-]?receipt)\b/.test(lower) || lower.startsWith('grn-')) {
+    return 'grn'
+  }
+  if (/\b(inv|invoice)\b/.test(lower) || lower.startsWith('inv-')) {
+    return 'invoice'
+  }
+  if (/\b(bank|statement|stmt)\b/.test(lower)) {
+    return 'bank_statement'
+  }
+  if (/\b(payment|advice|receipt|remittance|utr)\b/.test(lower) || lower.startsWith('rcpt-')) {
+    return 'payment_receipt'
+  }
+  if (/\b(dn|dc|delivery|challan)\b/.test(lower) || lower.startsWith('dn-') || lower.startsWith('dc-')) {
+    return 'delivery_note'
+  }
+  return 'other'
+}
+
+function buildTypedExtractedData(
+  docType: string,
+  rec: RecordDetailResponse | undefined,
+  txns: BankTransactionItem[],
+): ExtractedData {
+  if (docType === 'bank_statement') {
+    return {
+      schema_type: 'bank_statement',
+      bank_name: 'Demo Commercial Bank',
+      account_identification: 'XXXX-XXXX-8841',
+      account_holder: 'XYZ Components Pvt Ltd',
+      statement_period: '2026-12-01 to 2026-12-31',
+      currency: txns[0]?.currency ?? 'INR',
+      opening_balance: '142500.00',
+      closing_balance: '205000.00',
+      transactions: txns.map((t, idx) => ({
+        row_number: t.source_row_number ?? idx + 1,
+        transaction_date: t.transaction_date,
+        description: t.reference_text,
+        debit_amount: t.direction === 'debit' ? t.amount.toFixed(2) : null,
+        credit_amount: t.direction === 'credit' ? t.amount.toFixed(2) : null,
+        balance: null,
+        transaction_reference: t.external_reference,
+        sender_name: t.sender_name,
+        receiver_name: t.receiver_name,
+        currency: t.currency,
+      })),
+    }
+  }
+
+  if (docType === 'payment_receipt') {
+    const tx = txns[0]
+    return {
+      schema_type: 'payment_advice',
+      transaction_reference: tx?.external_reference ?? null,
+      transaction_date: tx?.transaction_date ?? null,
+      sender: tx?.sender_name ?? null,
+      receiver: tx?.receiver_name ?? null,
+      amount: tx ? tx.amount.toFixed(2) : null,
+      currency: tx?.currency ?? null,
+      direction: tx?.direction ?? 'unknown',
+      utr_reference: tx?.external_reference ?? null,
+      payment_description: tx?.reference_text ?? null,
+      remittance_details: tx?.reference_text ?? null,
+    }
+  }
+
+  if (!rec) {
+    return {
+      schema_type: 'unknown',
+      reason: 'Document could not be classified into a supported financial schema and requires human review.',
+      detected_summary: null,
+      candidate_types: [{ document_type: 'other', confidence: 0.35, rationale: 'Unrecognized layout' }],
+    }
+  }
+
+  const poRef = (rec.extraction_data.purchase_order_reference as string | undefined) ?? null
+  if (rec.record_type === 'purchase_order') {
+    return {
+      schema_type: 'purchase_order',
+      po_number: rec.record_number,
+      po_date: rec.issue_date,
+      buyer: rec.buyer_name,
+      seller: rec.seller_name,
+      currency: rec.currency,
+      line_items: rec.line_items.map((li) => ({
+        description: li.description,
+        ordered_quantity: li.quantity,
+        unit_price: li.unit_price,
+        line_total: li.line_total,
+      })),
+      subtotal: (rec.extraction_data.subtotal as string | number | undefined) ?? rec.total_amount,
+      tax_amount: (rec.extraction_data.tax_amount as string | number | undefined) ?? null,
+      tax_information: (rec.extraction_data.tax_information as string | undefined) ?? null,
+      total_amount: rec.total_amount,
+      delivery_terms: (rec.extraction_data.delivery_terms as string | undefined) ?? null,
+    }
+  }
+
+  if (rec.record_type === 'grn') {
+    const acc = (rec.extraction_data.accepted_quantity as string | number | undefined) ?? rec.line_items[0]?.quantity ?? null
+    const recQty = (rec.extraction_data.received_quantity as string | number | undefined) ?? acc
+    return {
+      schema_type: 'grn',
+      grn_number: rec.record_number,
+      associated_po_reference: poRef,
+      supplier: rec.seller_name,
+      buyer: rec.buyer_name,
+      receipt_date: rec.issue_date,
+      currency: rec.currency,
+      line_items: rec.line_items.map((li) => ({
+        description: li.description,
+        received_quantity: recQty ?? li.quantity,
+        accepted_quantity: acc ?? li.quantity,
+        rejected_quantity: '0',
+      })),
+    }
+  }
+
+  if (rec.record_type === 'delivery_note') {
+    return {
+      schema_type: 'delivery_note',
+      delivery_note_number: rec.record_number,
+      po_reference: poRef,
+      invoice_reference: (rec.extraction_data.invoice_reference as string | undefined) ?? null,
+      delivery_date: rec.issue_date,
+      supplier: rec.seller_name,
+      recipient: rec.buyer_name,
+      delivered_quantities: rec.line_items[0]?.quantity ?? null,
+      currency: rec.currency,
+      line_items: rec.line_items.map((li) => ({
+        description: li.description,
+        delivered_quantity: li.quantity,
+      })),
+    }
+  }
+
+  return {
+    schema_type: 'invoice',
+    invoice_number: rec.record_number,
+    invoice_date: rec.issue_date,
+    due_date: rec.due_date,
+    po_reference: poRef,
+    buyer: rec.buyer_name,
+    seller: rec.seller_name,
+    currency: rec.currency,
+    line_items: rec.line_items.map((li) => ({
+      description: li.description,
+      quantity: li.quantity,
+      unit_price: li.unit_price,
+      line_total: li.line_total,
+    })),
+    subtotal: (rec.extraction_data.subtotal as string | number | undefined) ?? rec.total_amount,
+    tax_amount: (rec.extraction_data.tax_amount as string | number | undefined) ?? null,
+    tax_details: (rec.extraction_data.tax_details as string | undefined) ?? null,
+    total_amount: rec.total_amount,
+  }
+}
+
 export const mockProvider: LedgerLensDataProvider = {
   mode: 'mock',
 
@@ -775,7 +944,7 @@ export const mockProvider: LedgerLensDataProvider = {
       const meta = state.documentMeta[doc.id]
       const rec = state.records.find((r) => r.document_id === doc.id)
       const txnCount =
-        doc.document_type === 'bank_statement'
+        doc.document_type === 'bank_statement' || doc.document_type === 'payment_receipt'
           ? state.bankTransactions.filter((t) => t.document_id === doc.id).length
           : 0
       return {
@@ -789,7 +958,11 @@ export const mockProvider: LedgerLensDataProvider = {
         record_number: rec?.record_number ?? meta?.record_number ?? null,
         extraction_status:
           rec?.extraction_status ??
-          (doc.processing_status === 'processed' ? 'extracted' : null),
+          (doc.document_type === 'other'
+            ? 'needs_review'
+            : doc.processing_status === 'processed'
+              ? 'extracted'
+              : null),
         transaction_count: txnCount,
       }
     })
@@ -827,8 +1000,13 @@ export const mockProvider: LedgerLensDataProvider = {
 
     const docId = crypto.randomUUID()
     const recId = crypto.randomUUID()
-    const resolvedType = (documentType || 'other') as DocumentType | string
+    const resolvedType = inferMockDocumentType(file.name, documentType)
     const now = new Date().toISOString()
+    const isRecordType =
+      resolvedType === 'delivery_note' ||
+      resolvedType === 'invoice' ||
+      resolvedType === 'purchase_order' ||
+      resolvedType === 'grn'
 
     const newDoc: DocumentDetailResponse = {
       id: docId,
@@ -837,7 +1015,7 @@ export const mockProvider: LedgerLensDataProvider = {
       mime_type: file.type || 'application/pdf',
       file_size_bytes: file.size || 162400,
       processing_status: 'processed',
-      record_ids: resolvedType === 'bank_statement' ? [] : [recId],
+      record_ids: isRecordType ? [recId] : [],
       error_message: null,
     }
 
@@ -848,19 +1026,18 @@ export const mockProvider: LedgerLensDataProvider = {
       record_number:
         resolvedType === 'delivery_note'
           ? 'DN-2026-088'
-          : file.name.replace(/\.[^.]+$/, '').toUpperCase(),
+          : isRecordType
+            ? file.name.replace(/\.[^.]+$/, '').toUpperCase()
+            : null,
     }
 
-    if (
-      resolvedType === 'delivery_note' ||
-      resolvedType === 'invoice' ||
-      resolvedType === 'purchase_order' ||
-      resolvedType === 'grn'
-    ) {
+    if (isRecordType) {
       const recNo =
         resolvedType === 'delivery_note'
           ? 'DN-2026-088'
           : file.name.replace(/\.[^.]+$/, '').toUpperCase()
+      const hasMonetaryTotals =
+        resolvedType === 'invoice' || resolvedType === 'purchase_order'
       const newRecord: RecordDetailResponse = {
         id: recId,
         document_id: docId,
@@ -869,20 +1046,21 @@ export const mockProvider: LedgerLensDataProvider = {
         buyer_name: 'ABC Manufacturing Pvt Ltd',
         seller_name: 'XYZ Components Pvt Ltd',
         issue_date: now.slice(0, 10),
-        due_date: null,
-        currency: 'INR',
-        total_amount: 100000.0,
+        due_date: resolvedType === 'invoice' ? now.slice(0, 10) : null,
+        currency: hasMonetaryTotals ? 'INR' : null,
+        total_amount: hasMonetaryTotals ? 100000.0 : null,
         line_items: [
           {
             description: 'Industrial Control Module',
             quantity: '100',
-            unit_price: 1000.0,
-            line_total: 100000.0,
+            unit_price: hasMonetaryTotals ? 1000.0 : 0,
+            line_total: hasMonetaryTotals ? 100000.0 : 0,
           },
         ],
         extraction_data: {
-          purchase_order_reference: 'PO-2026-041',
-          confidence_scores: { record_number: 0.92, buyer_name: 0.94 },
+          purchase_order_reference: resolvedType === 'purchase_order' ? null : 'PO-2026-041',
+          accepted_quantity: resolvedType === 'grn' ? '100' : undefined,
+          confidence_scores: { record_number: 0.94, buyer_name: 0.94 },
         },
         field_evidence: [
           {
@@ -931,6 +1109,52 @@ export const mockProvider: LedgerLensDataProvider = {
           }
         }
       }
+    } else if (resolvedType === 'bank_statement') {
+      state.bankTransactions.push(
+        {
+          id: crypto.randomUUID(),
+          document_id: docId,
+          source_file_name: file.name,
+          external_reference: `UTR-MOCK-${docId.slice(0, 6).toUpperCase()}-1`,
+          transaction_date: now.slice(0, 10),
+          amount: 15000.0,
+          currency: 'INR',
+          direction: 'credit',
+          sender_name: 'ABC Manufacturing Pvt Ltd',
+          receiver_name: 'XYZ Components Pvt Ltd',
+          reference_text: 'INV-1042 PARTIAL',
+          source_row_number: 1,
+        },
+        {
+          id: crypto.randomUUID(),
+          document_id: docId,
+          source_file_name: file.name,
+          external_reference: `UTR-MOCK-${docId.slice(0, 6).toUpperCase()}-2`,
+          transaction_date: now.slice(0, 10),
+          amount: 4200.0,
+          currency: 'INR',
+          direction: 'debit',
+          sender_name: 'XYZ Components Pvt Ltd',
+          receiver_name: 'Logistics Partner LLP',
+          reference_text: 'FREIGHT SETTLEMENT',
+          source_row_number: 2,
+        },
+      )
+    } else if (resolvedType === 'payment_receipt') {
+      state.bankTransactions.push({
+        id: crypto.randomUUID(),
+        document_id: docId,
+        source_file_name: file.name,
+        external_reference: `UTR-ADV-${docId.slice(0, 6).toUpperCase()}`,
+        transaction_date: now.slice(0, 10),
+        amount: 25000.0,
+        currency: 'INR',
+        direction: 'credit',
+        sender_name: 'ABC Manufacturing Pvt Ltd',
+        receiver_name: 'XYZ Components Pvt Ltd',
+        reference_text: 'PAYMENT ADVICE INV-1042',
+        source_row_number: 1,
+      })
     }
 
     state.auditTrail.unshift({
@@ -985,16 +1209,30 @@ export const mockProvider: LedgerLensDataProvider = {
     const doc = state.documents.find((d) => d.id === documentId)
     if (!doc) throw new Error(`Document ${documentId} not found`)
 
-    if (doc.document_type === 'bank_statement') {
+    if (doc.document_type === 'bank_statement' || doc.document_type === 'payment_receipt') {
       const txns = state.bankTransactions.filter(
         (t) => t.document_id === documentId,
       )
+      const typedData = buildTypedExtractedData(doc.document_type, undefined, txns)
+      const validationErrors =
+        txns.length === 0 ? ['No transactions extracted from banking document.'] : []
       return {
         document_id: documentId,
         document_type: doc.document_type,
-        extraction_status: 'extracted',
+        classification_confidence: 0.97,
+        classification_evidence: [
+          doc.document_type === 'bank_statement'
+            ? 'Bank Statement header and transaction table'
+            : 'Payment Advice transfer reference',
+        ],
+        candidate_types: [{ document_type: doc.document_type, confidence: 0.97 }],
+        extraction_status: validationErrors.length > 0 ? 'needs_review' : 'extracted',
+        extracted_data: typedData,
         extracted_fields: null,
         field_evidence: [],
+        validation_errors: validationErrors,
+        requires_review: validationErrors.length > 0,
+        warnings: validationErrors,
         records: [],
         bank_transactions: txns,
       }
@@ -1002,21 +1240,46 @@ export const mockProvider: LedgerLensDataProvider = {
 
     const rec = state.records.find((r) => r.document_id === documentId)
     if (!rec) {
+      const unknownData = buildTypedExtractedData('other', undefined, [])
+      const reason =
+        unknownData.schema_type === 'unknown'
+          ? unknownData.reason
+          : 'Document requires human review.'
       return {
         document_id: documentId,
         document_type: doc.document_type,
-        extraction_status: 'extracted',
+        classification_confidence: 0.35,
+        classification_evidence: [],
+        candidate_types: [{ document_type: 'other', confidence: 0.35 }],
+        extraction_status: 'needs_review',
+        extracted_data: unknownData,
         extracted_fields: null,
         field_evidence: [],
+        validation_errors: [reason],
+        requires_review: true,
+        warnings: [reason],
         records: [],
         bank_transactions: [],
       }
     }
 
+    const typedData = buildTypedExtractedData(doc.document_type, rec, [])
+    const needsReviewReason = rec.extraction_data.needs_review_reason as string | undefined
+    const validationErrors =
+      rec.extraction_status === 'needs_review' && needsReviewReason
+        ? [needsReviewReason]
+        : []
+
     return {
       document_id: documentId,
       document_type: doc.document_type,
+      classification_confidence: 0.96,
+      classification_evidence: [
+        rec.field_evidence[0]?.text ?? `${doc.document_type} header`,
+      ],
+      candidate_types: [{ document_type: doc.document_type, confidence: 0.96 }],
       extraction_status: rec.extraction_status,
+      extracted_data: typedData,
       extracted_fields: {
         record_type: rec.record_type,
         record_number: rec.record_number,
@@ -1033,7 +1296,10 @@ export const mockProvider: LedgerLensDataProvider = {
         extraction_data: rec.extraction_data,
       },
       field_evidence: rec.field_evidence,
-      records: [],
+      validation_errors: validationErrors,
+      requires_review: rec.extraction_status === 'needs_review',
+      warnings: validationErrors,
+      records: [rec as unknown as Record<string, unknown>],
       bank_transactions: [],
     }
   },

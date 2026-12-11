@@ -37,26 +37,55 @@ processed = process_document(
 
 ---
 
-## 2. Gemini Structured Extraction (`app.services.extraction`)
+## 2. Document Classification & Type-Specific Extraction (`app.services.extraction`)
 
 ### Configuration
 - `GEMINI_API_KEY`: API key for `google-genai` (not required when injecting `MockGeminiClient`).
-- `GEMINI_MODEL`: Model ID (defaults to `gemini-3.5-flash-lite`). Live structured-output extraction verified against `gemini-3.5-flash-lite`.
+- `GEMINI_MODEL`: Model ID (defaults to `gemini-3.5-flash-lite`).
+- `ClassificationConfig` (configurable via `Settings` / env vars):
+  - `CLASSIFICATION_CONFIDENCE_THRESHOLD` (default `0.75`): minimum confidence below which `requires_review=True`.
+  - `CLASSIFICATION_AMBIGUITY_MARGIN` (default `0.15`): minimum top-1 vs top-2 candidate score margin before flagging `is_ambiguous=True`.
+  - `CLASSIFICATION_MIN_EXTRACTION_CONFIDENCE` (default `0.50`): minimum confidence required to invoke typed extraction; below this enters human review directly.
+  - `CLASSIFICATION_OCR_CONFIDENCE_THRESHOLD` (default `0.60`): OCR confidence floor below which poor-quality scans flag `requires_review=True`.
 
-### `extract_document_data(...) -> DocumentExtractionResult`
+### Stage 1: `classify_document(...) -> DocumentClassificationResult`
 ```python
-from app.services.extraction import GeminiConfig, extract_document_data
+from app.services.extraction import ClassificationConfig, classify_document
+
+classification = classify_document(
+    processed,
+    llm_client=client,
+    classification_config=ClassificationConfig.from_env(),
+)
+```
+- Uses `ProcessedDocument` OCR/PDF text, layout top-lines, extraction methods, and OCR confidence — independent of uploader hints.
+- Supported types (normalized via `normalize_document_type`): `purchase_order`, `grn` (`goods_receipt_note`), `invoice`, `bank_statement`, `payment_receipt` (`payment_advice` / `bank_transaction`), `delivery_note`, `other` (`unknown` / `unsupported`).
+- Unknown, unsupported, or ambiguous documents NEVER default to `invoice` and NEVER invoke `GeminiInvoicePayload`.
+
+### Stage 2: Type-Specific Dispatcher (`extract_document_data(...) -> DocumentExtractionResult`)
+```python
+from app.services.extraction import ClassificationConfig, GeminiConfig, extract_document_data
 
 extraction = extract_document_data(
     processed,
     document_type_hint=document.document_type,
+    llm_client=client,
     gemini_config=GeminiConfig.from_env(),
+    classification_config=ClassificationConfig.from_env(),
 )
 ```
-- Returns `records: list[NormalizedFinancialRecord]` and/or `bank_transactions: list[NormalizedBankTransaction]`.
+- Dispatches to dedicated Gemini schemas & prompts (`TYPE_EXTRACTION_SCHEMAS`):
+  - `purchase_order` -> `GeminiPurchaseOrderPayload` -> `PurchaseOrderExtractedData` -> `NormalizedFinancialRecord(record_type="purchase_order")`
+  - `grn` -> `GeminiGRNPayload` -> `GRNExtractedData` -> `NormalizedFinancialRecord(record_type="grn")`
+  - `invoice` -> `GeminiInvoicePayload` -> `InvoiceExtractedData` -> `NormalizedFinancialRecord(record_type="invoice")`
+  - `delivery_note` -> `GeminiDeliveryNotePayload` -> `DeliveryNoteExtractedData` -> `NormalizedFinancialRecord(record_type="delivery_note")`
+  - `bank_statement` -> `GeminiBankStatementPayload` -> `BankStatementExtractedData` (masked `account_identification`, multi-row `transactions`) -> `list[NormalizedBankTransaction]` (0 `FinancialRecord`s)
+  - `payment_receipt` -> `GeminiPaymentAdvicePayload` -> `PaymentAdviceExtractedData` -> `list[NormalizedBankTransaction]` (0 `FinancialRecord`s)
+  - `other` / ambiguous / sub-threshold -> `UnknownDocumentExtractedData`, `requires_review=True`, `extraction_status="needs_review"` (0 `FinancialRecord`s, 0 `BankTransaction`s).
+- `DocumentExtractionResult.extracted_data` uses the Pydantic discriminated union `ExtractedDataPayload` (`discriminator="schema_type"`).
 - Uses `record_type`, `record_number`, `buyer_name`, `seller_name`, `issue_date`, `due_date`, `currency` (`Optional[str]`, never invented), `total_amount` (`Optional[Decimal]`, never `0` for unknown), `line_items`, `extraction_data`, and `field_evidence`.
 - Check `record.is_reconciliation_ready` before marking a persisted record ready for payment reconciliation (`currency` must be non-null; invoices also require `record_number` and `total_amount > 0`).
-- Call `extraction.to_api_response()` to serialize into the `GET /api/v1/documents/{document_id}/extraction` contract.
+- Call `extraction.to_api_response()` to serialize into the `GET /api/v1/documents/{document_id}/extraction` shared envelope (`document_id`, `document_type`, `classification_confidence`, `classification_evidence`, `candidate_types`, `extraction_status`, `extracted_data`, `extracted_fields`, `field_evidence`, `validation_errors`, `requires_review`, `warnings`, `records`, `bank_transactions`).
 - On transient `429`/`503` failures, retries with limited exponential backoff; if still failing, returns `extraction_status == "failed"` with `retryable=True`.
 
 ### `apply_field_corrections(...) -> NormalizedFinancialRecord`

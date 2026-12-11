@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 import logging
 from pathlib import Path
 import re
@@ -9,6 +10,7 @@ from typing import Any, Optional, Union
 from uuid import UUID, uuid4
 
 from fastapi import UploadFile
+from pydantic import TypeAdapter
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload, sessionmaker
@@ -38,14 +40,19 @@ from app.services.document_processing import (
     process_document,
 )
 from app.services.extraction import (
+    ClassificationConfig,
     GeminiConfig,
     StructuredLLMClient,
     extract_document_data,
 )
 from app.services.extraction.schemas import (
+    ClassificationCandidate,
     DocumentExtractionResult,
+    ExtractedDataPayload,
     FieldEvidence,
     NormalizedBankTransaction,
+    NormalizedFinancialRecord,
+    UnknownDocumentExtractedData,
 )
 
 from .linking_service import sync_record_links
@@ -89,7 +96,17 @@ async def upload_document_file(
     """Validate, deduplicate by SHA-256, store safely, and persist Document metadata."""
     resolved_type = "other"
     if document_type is not None and document_type.strip():
-        resolved_type = document_type.strip()
+        raw_hint = document_type.strip().lower()
+        hint_aliases = {
+            "auto": "other",
+            "auto_detect": "other",
+            "goods_receipt_note": "grn",
+            "payment_advice": "payment_receipt",
+            "bank_transaction": "payment_receipt",
+            "unknown": "other",
+            "unsupported": "other",
+        }
+        resolved_type = hint_aliases.get(raw_hint, document_type.strip())
         if resolved_type not in DOCUMENT_TYPES:
             raise ValidationAppError(
                 f"Unsupported document_type '{resolved_type}'. Allowed: {', '.join(DOCUMENT_TYPES)}."
@@ -206,6 +223,11 @@ def list_documents(
     total = db.scalar(select(func.count(Document.id)).where(*filters)) or 0
     rows = db.scalars(
         select(Document)
+        .options(
+            selectinload(Document.extraction),
+            selectinload(Document.bank_transactions),
+            selectinload(Document.financial_records),
+        )
         .where(*filters)
         .order_by(Document.uploaded_at.desc())
         .offset(offset)
@@ -268,14 +290,68 @@ def queue_document_processing(db: Session, document_id: UUID) -> Document:
     return doc
 
 
+_EXTRACTED_DATA_ADAPTER = TypeAdapter(ExtractedDataPayload)
+
+
+def _sync_record_into_extracted_data(
+    raw_extracted_data: Optional[dict[str, Any]],
+    record: Optional[NormalizedFinancialRecord],
+) -> Optional[ExtractedDataPayload]:
+    if not raw_extracted_data:
+        return None
+    merged = dict(raw_extracted_data)
+    if record is not None:
+        schema_type = merged.get("schema_type")
+        if schema_type == "purchase_order":
+            merged["po_number"] = record.record_number
+            merged["po_date"] = record.issue_date.isoformat() if record.issue_date else None
+            merged["buyer"] = record.buyer_name
+            merged["seller"] = record.seller_name
+            merged["currency"] = record.currency
+            merged["total_amount"] = str(record.total_amount) if record.total_amount is not None else None
+        elif schema_type == "grn":
+            merged["grn_number"] = record.record_number
+            merged["receipt_date"] = record.issue_date.isoformat() if record.issue_date else None
+            merged["buyer"] = record.buyer_name
+            merged["supplier"] = record.seller_name
+            merged["currency"] = record.currency
+            if "purchase_order_reference" in record.extraction_data:
+                merged["associated_po_reference"] = record.extraction_data.get("purchase_order_reference")
+        elif schema_type == "invoice":
+            merged["invoice_number"] = record.record_number
+            merged["invoice_date"] = record.issue_date.isoformat() if record.issue_date else None
+            merged["due_date"] = record.due_date.isoformat() if record.due_date else None
+            merged["buyer"] = record.buyer_name
+            merged["seller"] = record.seller_name
+            merged["currency"] = record.currency
+            merged["total_amount"] = str(record.total_amount) if record.total_amount is not None else None
+            if "purchase_order_reference" in record.extraction_data:
+                merged["po_reference"] = record.extraction_data.get("purchase_order_reference")
+        elif schema_type == "delivery_note":
+            merged["delivery_note_number"] = record.record_number
+            merged["delivery_date"] = record.issue_date.isoformat() if record.issue_date else None
+            merged["recipient"] = record.buyer_name
+            merged["supplier"] = record.seller_name
+            merged["currency"] = record.currency
+            if "purchase_order_reference" in record.extraction_data:
+                merged["po_reference"] = record.extraction_data.get("purchase_order_reference")
+    return _EXTRACTED_DATA_ADAPTER.validate_python(merged)
+
+
 def _upsert_document_extraction(
     db: Session,
     *,
     document_id: UUID,
     document_type: str,
+    classification_confidence: Optional[Decimal],
+    classification_evidence: list[str],
+    candidate_types: list[dict[str, Any]],
     extraction_status: str,
+    extracted_data: Optional[dict[str, Any]],
     raw_text: str,
     field_evidence: list[dict[str, Any]],
+    validation_errors: list[str],
+    requires_review: bool,
     warnings: list[str],
     payment_evidence: dict[str, Any],
     unpersisted_items: list[dict[str, Any]],
@@ -291,9 +367,15 @@ def _upsert_document_extraction(
         existing = DocumentExtraction(
             document_id=document_id,
             document_type=document_type,
+            classification_confidence=classification_confidence,
+            classification_evidence=classification_evidence,
+            candidate_types=candidate_types,
             extraction_status=extraction_status,
+            extracted_data=extracted_data,
             raw_text=raw_text,
             field_evidence=field_evidence,
+            validation_errors=validation_errors,
+            requires_review=requires_review,
             warnings=warnings,
             payment_evidence=payment_evidence,
             unpersisted_items=unpersisted_items,
@@ -305,9 +387,15 @@ def _upsert_document_extraction(
         db.add(existing)
     else:
         existing.document_type = document_type
+        existing.classification_confidence = classification_confidence
+        existing.classification_evidence = classification_evidence
+        existing.candidate_types = candidate_types
         existing.extraction_status = extraction_status
+        existing.extracted_data = extracted_data
         existing.raw_text = raw_text
         existing.field_evidence = field_evidence
+        existing.validation_errors = validation_errors
+        existing.requires_review = requires_review
         existing.warnings = warnings
         existing.payment_evidence = payment_evidence
         existing.unpersisted_items = unpersisted_items
@@ -325,8 +413,9 @@ def execute_document_processing(
     session_factory: sessionmaker[Session],
     llm_client: Optional[StructuredLLMClient] = None,
     gemini_config: Optional[GeminiConfig] = None,
+    classification_config: Optional[ClassificationConfig] = None,
 ) -> None:
-    """Execute OCR/PDF extraction, Gemini structured extraction, and PostgreSQL persistence."""
+    """Execute OCR/PDF extraction, document classification, type-specific extraction, and persistence."""
     with session_factory() as db:
         doc = db.scalars(select(Document).where(Document.id == document_id)).first()
         if doc is None:
@@ -355,9 +444,15 @@ def execute_document_processing(
                     db,
                     document_id=doc.id,
                     document_type=doc.document_type,
+                    classification_confidence=None,
+                    classification_evidence=[],
+                    candidate_types=[],
                     extraction_status="failed",
+                    extracted_data=None,
                     raw_text=processed.raw_text,
                     field_evidence=[],
+                    validation_errors=[doc.error_message],
+                    requires_review=True,
                     warnings=[],
                     payment_evidence={},
                     unpersisted_items=[],
@@ -386,6 +481,19 @@ def execute_document_processing(
                 document_type_hint=effective_hint,  # type: ignore[arg-type]
                 llm_client=llm_client,
                 gemini_config=cfg,
+                classification_config=classification_config,
+            )
+
+            cls_conf_dec = (
+                Decimal(str(round(extraction.classification_confidence, 4)))
+                if extraction.classification_confidence is not None
+                else None
+            )
+            serialized_candidates = [c.model_dump(mode="json") for c in extraction.candidate_types]
+            serialized_extracted_data = (
+                extraction.extracted_data.model_dump(mode="json")
+                if extraction.extracted_data is not None
+                else None
             )
 
             if extraction.extraction_status == "failed":
@@ -396,9 +504,15 @@ def execute_document_processing(
                     db,
                     document_id=doc.id,
                     document_type=extraction.document_type,
+                    classification_confidence=cls_conf_dec,
+                    classification_evidence=list(extraction.classification_evidence),
+                    candidate_types=serialized_candidates,
                     extraction_status="failed",
+                    extracted_data=serialized_extracted_data,
                     raw_text=extraction.raw_text,
                     field_evidence=[ev.model_dump(exclude_none=True) for ev in extraction.field_evidence],
+                    validation_errors=list(extraction.validation_errors),
+                    requires_review=True,
                     warnings=list(extraction.warnings),
                     payment_evidence={},
                     unpersisted_items=[],
@@ -410,10 +524,11 @@ def execute_document_processing(
                 db.commit()
                 return
 
-            if doc.document_type == "other" and extraction.document_type != "other":
-                doc.document_type = extraction.document_type
+            # Always update document_type to the classified document_type so wrong uploader
+            # hints never force an invoice label onto POs, GRNs, bank statements, or unknown docs.
+            doc.document_type = extraction.document_type
 
-            # Persist extracted financial records.
+            # Persist extracted financial records (only PO, GRN, Invoice, Delivery Note).
             created_records = 0
             for rec in extraction.records:
                 buyer_party = get_or_create_party(db, rec.buyer_name)
@@ -524,9 +639,15 @@ def execute_document_processing(
                 db,
                 document_id=doc.id,
                 document_type=extraction.document_type,
+                classification_confidence=cls_conf_dec,
+                classification_evidence=list(extraction.classification_evidence),
+                candidate_types=serialized_candidates,
                 extraction_status=extraction.extraction_status,
+                extracted_data=serialized_extracted_data,
                 raw_text=extraction.raw_text,
                 field_evidence=[ev.model_dump(exclude_none=True) for ev in extraction.field_evidence],
+                validation_errors=list(extraction.validation_errors),
+                requires_review=extraction.requires_review,
                 warnings=list(extraction.warnings),
                 payment_evidence=payment_evidence,
                 unpersisted_items=unpersisted_items,
@@ -608,17 +729,51 @@ def get_document_extraction_payload(db: Session, document_id: UUID) -> dict[str,
         doc_status = "verified"
     elif ext is not None and ext.extraction_status == "needs_review" and not records and not bank_transactions:
         doc_status = "needs_review"
+    elif ext is not None and ext.requires_review and not (records and all(r.extraction_status == "verified" for r in records)):
+        doc_status = "needs_review"
     else:
         doc_status = "extracted"
+
+    requires_review = doc_status in {"needs_review", "failed"} or (
+        bool(ext.requires_review)
+        if ext is not None and doc_status != "verified"
+        else False
+    )
+
+    candidate_types = [
+        ClassificationCandidate.model_validate(c)
+        for c in (ext.candidate_types if ext is not None else [])
+    ]
+    extracted_data: Optional[ExtractedDataPayload] = None
+    if ext is not None and ext.extracted_data:
+        extracted_data = _sync_record_into_extracted_data(
+            ext.extracted_data,
+            records[0] if records else None,
+        )
+    elif doc.document_type == "other" and not records and not bank_transactions:
+        extracted_data = UnknownDocumentExtractedData(
+            reason=(ext.error_message if ext and ext.error_message else "Unknown or unsupported document."),
+            candidate_types=candidate_types,
+        )
 
     result = DocumentExtractionResult(
         document_id=doc.id,
         document_type=doc.document_type,  # type: ignore[arg-type]
+        classification_confidence=(
+            float(ext.classification_confidence)
+            if ext is not None and ext.classification_confidence is not None
+            else None
+        ),
+        classification_evidence=list(ext.classification_evidence) if ext is not None else [],
+        candidate_types=candidate_types,
         extraction_status=doc_status,  # type: ignore[arg-type]
+        extracted_data=extracted_data,
         records=records,
         bank_transactions=bank_transactions,
         raw_text=ext.raw_text if ext is not None else "",
         field_evidence=all_evidence,
+        validation_errors=list(ext.validation_errors) if ext is not None else [],
+        requires_review=requires_review,
         warnings=list(ext.warnings) if ext is not None else [],
         error_code=ext.error_code if ext is not None else None,
         error_message=ext.error_message if ext is not None else doc.error_message,

@@ -55,6 +55,11 @@ class Settings(BaseSettings):
 
     auto_confirm_exact_reference: bool = True
 
+    classification_confidence_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
+    classification_ambiguity_margin: float = Field(default=0.15, ge=0.0, le=1.0)
+    classification_min_extraction_confidence: float = Field(default=0.50, ge=0.0, le=1.0)
+    classification_ocr_confidence_threshold: float = Field(default=0.60, ge=0.0, le=1.0)
+
     @field_validator("upload_dir", mode="before")
     @classmethod
     def _resolve_upload_dir(cls, value: str | Path) -> Path:
