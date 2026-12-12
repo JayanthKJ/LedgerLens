@@ -1,0 +1,83 @@
+/* Scoped styles for <VideoShowcase /> — relies on existing --ll-* design tokens */
+
+.ll-video-card {
+  border-radius: 1.25rem;
+  transition:
+    transform var(--duration-surface-enter, 280ms) var(--ease-state-change, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--duration-surface-enter, 280ms) var(--ease-state-change, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--duration-state-change, 180ms) ease;
+}
+
+.ll-video-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 24px 48px -20px rgba(15, 23, 42, 0.24),
+    0 0 36px -12px rgba(2, 132, 199, 0.22);
+}
+
+.dark .ll-video-card:hover {
+  box-shadow:
+    0 28px 56px -20px rgba(2, 6, 23, 0.96),
+    0 0 42px -12px rgba(34, 211, 238, 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.ll-video-stage:fullscreen,
+.ll-video-stage:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border-radius: 0;
+  background-color: #030712;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ll-video-stage:fullscreen video,
+.ll-video-stage:-webkit-full-screen video {
+  width: 100%;
+  height: 100%;
+  max-height: 100vh;
+  object-fit: contain;
+}
+
+.ll-video-play-btn {
+  transition:
+    transform 220ms var(--ease-state-change, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 220ms ease,
+    background-color 180ms ease;
+}
+
+.ll-video-play-btn:hover {
+  transform: scale(1.07);
+  box-shadow:
+    0 0 40px -4px rgba(34, 211, 238, 0.65),
+    0 14px 30px -10px rgba(2, 132, 199, 0.5);
+}
+
+.ll-video-play-btn:active {
+  transform: scale(0.97);
+}
+
+.ll-slider-track {
+  height: 5px;
+  transition: height 150ms ease;
+}
+
+.group\/slider:hover .ll-slider-track,
+.group\/slider:focus-visible .ll-slider-track {
+  height: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-video-card,
+  .ll-video-card:hover,
+  .ll-video-play-btn,
+  .ll-video-play-btn:hover,
+  .ll-video-play-btn:active,
+  .ll-slider-track {
+    transform: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
