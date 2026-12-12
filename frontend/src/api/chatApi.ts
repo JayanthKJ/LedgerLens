@@ -11,9 +11,11 @@ import type {
   ChatSseEvent,
 } from '@/types/chat'
 import { consumeChatSseStream } from './sseParser'
-
-const DEFAULT_BASE_URL = 'http://localhost:8000/api/v1'
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
+import {
+  clearAuthToken,
+  getApiBaseUrl,
+  getStoredAuthToken,
+} from '@/services/authToken'
 
 export class ChatApiError extends Error {
   readonly status: number
@@ -28,44 +30,13 @@ export class ChatApiError extends Error {
 }
 
 function getBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL as string | undefined
-  const raw = (configured && configured.trim() ? configured : DEFAULT_BASE_URL).replace(
-    /\/+$/,
-    '',
-  )
-
-  if (typeof window === 'undefined') {
-    return raw
-  }
-
-  const pageHost = window.location.hostname
-  if (!pageHost || LOOPBACK_HOSTS.has(pageHost.toLowerCase())) {
-    return raw
-  }
-
-  try {
-    const parsed = new URL(raw)
-    if (LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
-      return parsed.pathname.replace(/\/+$/, '') || '/api/v1'
-    }
-  } catch {
-    // Keep relative URLs untouched
-  }
-
-  return raw
+  return getApiBaseUrl()
 }
 
 function getAuthHeaders(): Record<string, string> {
-  if (typeof window === 'undefined') return {}
-  try {
-    const token =
-      localStorage.getItem('ledgerlens_auth_token') ??
-      sessionStorage.getItem('ledgerlens_auth_token')
-    if (token && token.trim()) {
-      return { Authorization: `Bearer ${token.trim()}` }
-    }
-  } catch {
-    // ignore storage access issues
+  const token = getStoredAuthToken()
+  if (token) {
+    return { Authorization: `Bearer ${token}` }
   }
   return {}
 }
@@ -103,6 +74,7 @@ async function parseErrorResponse(res: Response): Promise<ChatApiError> {
   }
 
   if (res.status === 401 && typeof window !== 'undefined') {
+    clearAuthToken()
     try {
       sessionStorage.removeItem('ledgerlens_seller_session_v1')
     } catch {

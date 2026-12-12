@@ -45,6 +45,7 @@ class ChatbotSettings(BaseSettings):
 
     # Bearer token signature secret (HS256) compatible with core auth or test tokens.
     chat_auth_secret: str = "dev-insecure-change-me-in-production"
+    chat_token_ttl_seconds: int = Field(default=86400, ge=300, le=604800)
     # When False, documents without an explicit organization_id are blocked in multi-tenant checks.
     # Set True only for single-tenant MVP demos where legacy documents have organization_id IS NULL.
     chat_allow_unscoped_mvp_documents: bool = False

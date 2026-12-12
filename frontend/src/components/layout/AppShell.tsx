@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '@/components/common/LanguageSelector'
-import { LedgerLogo } from '@/components/common/LedgerLogo'
+import { Logo } from '@/components/common/Logo'
 import { PageReveal } from '@/components/common/MotionPrimitives'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { CommandPalette } from '@/components/layout/CommandPalette'
@@ -220,14 +220,10 @@ export function AppShell({
               <>
                 <Link
                   to="/"
-                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-lg min-w-0 overflow-hidden"
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-lg min-w-0 overflow-hidden shrink"
                   title={t('nav.homeShowcase')}
                 >
-                  <LedgerLogo
-                    size="sm"
-                    subtitle={t('common.brandSubtitle')}
-                    wordmarkClassName="text-on-nav-rail"
-                  />
+                  <Logo variant="sidebar" priority />
                 </Link>
                 <button
                   type="button"
@@ -241,7 +237,14 @@ export function AppShell({
                 </button>
               </>
             ) : (
-              <div className="hidden lg:flex w-full justify-center">
+              <div className="hidden lg:flex flex-col items-center gap-2 w-full">
+                <Link
+                  to="/"
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-xl"
+                  title={t('nav.homeShowcase')}
+                >
+                  <Logo variant="sidebar" collapsed priority />
+                </Link>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -265,7 +268,7 @@ export function AppShell({
                 className="lg:hidden focus-visible:outline-none min-w-0"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <LedgerLogo size="sm" wordmarkClassName="text-on-nav-rail" />
+                <Logo variant="sidebar" priority />
               </Link>
             ) : null}
             <button

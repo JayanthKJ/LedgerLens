@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { LanguageSelector } from '@/components/common/LanguageSelector'
-import { LedgerLogo } from '@/components/common/LedgerLogo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,6 +24,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLedgerLens } from '@/hooks/useLedgerLens'
 import { useSceneTheme } from '@/hooks/useSceneTheme'
+import { clearAuthToken, loginWorkspaceAuth } from '@/services/authToken'
 import { cn } from '@/lib/utils'
 
 interface LocationState {
@@ -104,7 +104,11 @@ export function LoginPage() {
     },
   })
 
-  const completeSellerAuth = async (cleanUser: string, orgName?: string) => {
+  const completeSellerAuth = async (
+    cleanUser: string,
+    password: string,
+    orgName?: string,
+  ) => {
     if (role !== 'seller') {
       setServerError({ type: 'buyer_unsupported' })
       return
@@ -113,7 +117,17 @@ export function LoginPage() {
     setLoading(true)
     setServerError(null)
     try {
-      await provider.getHealth()
+      const resolvedOrgName = orgName?.trim() || settings.organisationName
+      if (provider.mode === 'api') {
+        await loginWorkspaceAuth({
+          username: cleanUser,
+          password,
+          organization_name: resolvedOrgName,
+          role: 'seller',
+        })
+      } else {
+        await provider.getHealth()
+      }
       if (orgName && orgName.trim()) {
         updateSettings({
           ...settings,
@@ -133,17 +147,19 @@ export function LoginPage() {
   }
 
   const onSignInSubmit = signInForm.handleSubmit(async (values) => {
-    await completeSellerAuth(values.username.trim())
+    await completeSellerAuth(values.username.trim(), values.password)
   })
 
   const onRegisterSubmit = registerForm.handleSubmit(async (values) => {
     await completeSellerAuth(
       values.username.trim(),
+      values.password,
       values.organisationName.trim(),
     )
   })
 
   const handleFallbackDemoSignIn = () => {
+    clearAuthToken()
     const cleanUser =
       (authTab === 'signin'
         ? signInForm.getValues('username')
@@ -166,7 +182,7 @@ export function LoginPage() {
   const translateErr = (msg?: string) => (msg ? t(msg, { defaultValue: msg }) : '')
 
   const renderServerErrorSlot = () => (
-    <div className="min-h-[52px] flex items-center">
+    <div className="min-h-[44px] flex items-center">
       {serverError ? (
         <div
           role="alert"
@@ -197,7 +213,7 @@ export function LoginPage() {
   )
 
   return (
-    <div className="min-h-screen relative z-10 flex flex-col justify-between px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5 ambient-radial">
+    <div className="min-h-screen relative z-10 flex flex-col justify-between px-4 py-2.5 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 ambient-radial">
       {/* Top Bar: Home link left + Language & Theme controls right */}
       <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-4">
         <Link
@@ -215,32 +231,29 @@ export function LoginPage() {
       </header>
 
       {/* Desktop: Login left half (centered horizontally & vertically) + 3D open right half */}
-      <main className="flex-1 flex items-center py-2 sm:py-3">
+      <main className="flex-1 flex items-center py-2">
         <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Half: Static Centered Auth Panel (Zero Movement) */}
           <div className="lg:col-span-6 flex items-center justify-center">
             <div
               className={cn(
-                'w-full max-w-[460px] glass-surface hairline-gradient rounded-2xl p-5 sm:p-6 shadow-2xl',
-                'flex flex-col gap-3',
+                'w-full max-w-[460px] glass-surface hairline-gradient rounded-2xl p-4 sm:p-5 shadow-2xl',
+                'flex flex-col gap-2.5',
                 'bg-surface/95 dark:bg-surface-elevated/88 backdrop-blur-xl',
               )}
             >
-              {/* Prominent Brand & Auth Heading */}
-              <div className="flex flex-col items-center text-center gap-1.5">
-                <Link
-                  to="/"
-                  className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
-                >
-                  <LedgerLogo size="md" subtitle={t('common.brandTagline')} />
-                </Link>
-                <div className="min-h-[42px] flex flex-col justify-center">
-                  <h1 className="font-display font-bold text-lg sm:text-xl text-on-surface leading-tight">
+              {/* Auth Heading */}
+              <div className="flex flex-col items-center text-center gap-1 pt-0.5">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                  {t('common.brandTagline')}
+                </span>
+                <div className="min-h-[40px] flex flex-col justify-center">
+                  <h1 className="font-display font-bold text-xl text-on-surface leading-tight">
                     {authTab === 'signin'
                       ? t('auth.signInTitle')
                       : t('auth.registerTitle')}
                   </h1>
-                  <p className="font-body text-xs text-on-surface-muted mt-0.5 line-clamp-1">
+                  <p className="font-body text-xs text-on-surface-muted line-clamp-1">
                     {authTab === 'signin'
                       ? t('auth.subtitleSignIn')
                       : t('auth.subtitleRegister')}
@@ -263,7 +276,7 @@ export function LoginPage() {
                     setServerError(null)
                   }}
                   className={cn(
-                    'h-[76px] text-left rounded-xl px-3 py-2 border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45',
+                    'h-[68px] text-left rounded-xl px-3 py-1.5 border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45',
                     role === 'seller'
                       ? 'border-blue-600/70 bg-blue-500/10 dark:border-cyan-400/70 dark:bg-gradient-to-br dark:from-blue-500/15 dark:to-cyan-500/10'
                       : 'border-outline-variant bg-surface-container-low/60 hover:border-blue-500/40',
@@ -294,7 +307,7 @@ export function LoginPage() {
                   aria-disabled="true"
                   disabled
                   title={t('auth.buyerUnsupported')}
-                  className="h-[76px] text-left rounded-xl px-3 py-2 border border-outline-variant/70 bg-surface-container-low/40 opacity-65 cursor-not-allowed flex flex-col justify-between"
+                  className="h-[68px] text-left rounded-xl px-3 py-1.5 border border-outline-variant/70 bg-surface-container-low/40 opacity-65 cursor-not-allowed flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <div className="w-6 h-6 rounded-md bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-on-surface-muted shrink-0">
@@ -322,13 +335,13 @@ export function LoginPage() {
                   setAuthTab(v as 'signin' | 'register')
                   setServerError(null)
                 }}
-                className="flex flex-col gap-3"
+                className="flex flex-col gap-2.5"
               >
-                <TabsList className="grid grid-cols-2 w-full h-10">
-                  <TabsTrigger value="signin" className="h-8 truncate px-2">
+                <TabsList className="grid grid-cols-2 w-full h-9">
+                  <TabsTrigger value="signin" className="h-7 truncate px-2 text-xs">
                     {t('auth.tabSignIn')}
                   </TabsTrigger>
-                  <TabsTrigger value="register" className="h-8 truncate px-2">
+                  <TabsTrigger value="register" className="h-7 truncate px-2 text-xs">
                     {t('auth.tabRegister')}
                   </TabsTrigger>
                 </TabsList>

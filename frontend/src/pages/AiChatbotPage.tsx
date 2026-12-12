@@ -19,7 +19,6 @@ import {
 import { ChatMessageList } from '@/components/chat/ChatMessageList'
 import { ChatSidebar } from '@/components/chat/ChatSidebar'
 import { useTranslation } from 'react-i18next'
-import { LedgerLogo } from '@/components/common/LedgerLogo'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -836,10 +835,9 @@ export function AiChatbotPage() {
             <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex flex-col items-center justify-center">
               <div className="max-w-2xl w-full space-y-6 text-center">
                 <div className="flex justify-center">
-                  <LedgerLogo
-                    size="lg"
-                    subtitle={t('common.brandTagline')}
-                  />
+                  <div className="w-12 h-12 rounded-2xl border border-primary/30 bg-primary/12 text-primary flex items-center justify-center shadow-[0_0_24px_-8px_rgba(37,99,235,0.45)]">
+                    <Sparkles className="w-6 h-6" aria-hidden="true" />
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <h2 className="type-page-heading text-2xl text-on-surface">

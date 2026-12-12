@@ -67,8 +67,7 @@ def build_grounded_prompt(
         f"{rag_section}\n\n"
         "=== USER QUESTION ===\n"
         f"{question}\n\n"
-        "Answer accurately using ONLY the authorized structured data and relevant document evidence above. "
-        "Cite the exact source identifiers (invoice numbers, payment references, or document labels). "
-        "Explicitly mention any missing or unavailable data."
+        "For questions about LedgerLens records or uploaded documents, answer strictly using the authorized structured data and relevant document evidence above, citing exact source identifiers (invoice numbers, payment references, or document labels) and explicitly mentioning any missing or unavailable data. "
+        "Only for general or external-knowledge questions not tied to private LedgerLens records, you may use general/public knowledge while keeping the same concise format and never fabricating private records or unavailable real-time facts."
     )
     return LEDGERLENS_SYSTEM_PROMPT, user_prompt

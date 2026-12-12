@@ -31,6 +31,7 @@ from .ingestion_service import (
 from .intent_service import IntentClassification, classify_intent
 from .prompt_service import build_grounded_prompt, build_recent_history
 from .retrieval_service import VectorRetrievalError, retrieve_hybrid_context
+from .source_attribution import select_used_sources
 
 __all__ = [
     "ChatGenerationResult",
@@ -61,6 +62,7 @@ __all__ = [
     "queue_document_index",
     "rename_conversation_service",
     "retrieve_hybrid_context",
+    "select_used_sources",
     "send_chat_message",
     "submit_feedback_service",
     "try_auto_index_on_extraction",

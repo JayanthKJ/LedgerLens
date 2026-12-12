@@ -27,7 +27,12 @@ from app.chatbot.services.gemini_service import (
 from app.chatbot.services.intent_service import classify_intent
 from app.chatbot.services.prompt_service import build_grounded_prompt, build_recent_history
 from app.chatbot.services.response_service import format_sse_event, serialize_sources_list
-from app.chatbot.services.retrieval_service import VectorRetrievalError, retrieve_hybrid_context
+from app.chatbot.services.retrieval_service import (
+    VectorRetrievalError,
+    _deduplicate_sources,
+    retrieve_hybrid_context,
+)
+from app.chatbot.services.source_attribution import select_used_sources
 from app.chatbot.tools.registry import execute_approved_tool, get_gemini_tool_declarations
 
 logger = logging.getLogger(__name__)
@@ -128,13 +133,19 @@ def send_chat_message(
         db.commit()
         raise
 
-    returned_sources = bundle.sources if include_sources else []
+    used_sources = select_used_sources(
+        answer_text=gen.text,
+        candidate_sources=_deduplicate_sources(bundle.sources),
+        settings=settings,
+        embedder=embedder,
+    )
+    returned_sources = used_sources if include_sources else []
     metadata = {
         "intent": classification.intent,
         "response_type": classification.response_type,
         "model": gen.model,
         "tools_used": list(dict.fromkeys([*bundle.tools_invoked, *gen.tool_calls_executed])),
-        "rag_chunks_used": len(bundle.rag_chunks),
+        "rag_chunks_used": sum(1 for src in used_sources if src.source_type == "document"),
     }
 
     assistant_msg = chat_repository.create_message(
@@ -144,7 +155,7 @@ def send_chat_message(
         content=gen.text,
         status="complete",
         metadata=metadata,
-        sources=bundle.sources,
+        sources=used_sources,
     )
     db.commit()
     db.refresh(assistant_msg)
@@ -275,7 +286,13 @@ def prepare_and_stream_chat_message(
                         status_code=502,
                     )
 
-                sources_to_emit = serialize_sources_list(bundle.sources) if include_sources else []
+                used_sources = select_used_sources(
+                    answer_text=full_content,
+                    candidate_sources=_deduplicate_sources(bundle.sources),
+                    settings=settings,
+                    embedder=embedder,
+                )
+                sources_to_emit = serialize_sources_list(used_sources) if include_sources else []
                 yield format_sse_event("sources", {"sources": sources_to_emit})
 
                 metadata = {
@@ -283,7 +300,7 @@ def prepare_and_stream_chat_message(
                     "response_type": classification.response_type,
                     "model": client.model_name,
                     "tools_used": list(dict.fromkeys(bundle.tools_invoked)),
-                    "rag_chunks_used": len(bundle.rag_chunks),
+                    "rag_chunks_used": sum(1 for src in used_sources if src.source_type == "document"),
                 }
                 chat_repository.finalize_assistant_message(
                     stream_db,
@@ -291,7 +308,7 @@ def prepare_and_stream_chat_message(
                     content=full_content,
                     status="complete",
                     metadata=metadata,
-                    sources=bundle.sources,
+                    sources=used_sources,
                 )
                 yield format_sse_event(
                     "message_complete",

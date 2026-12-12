@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '@/components/common/LanguageSelector'
-import { LedgerLogo } from '@/components/common/LedgerLogo'
+import { Logo } from '@/components/common/Logo'
 import {
   MagneticButton,
   TiltCard3D,
@@ -265,10 +265,7 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface/80 dark:bg-[#05070D]/75 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="shrink-0">
-            <LedgerLogo
-              size="sm"
-              subtitle={t('common.brandTagline')}
-            />
+            <Logo variant="navbar" priority />
           </Link>
 
           <nav
@@ -675,7 +672,7 @@ export function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-outline-variant py-8 px-4 sm:px-8 bg-surface/80 dark:bg-[#05070D]/75 backdrop-blur-md">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-muted">
-          <LedgerLogo size="sm" />
+          <Logo variant="footer" />
           <div className="flex flex-wrap items-center gap-5">
             <Link to="/login" className="hover:text-primary">
               {t('landing.signIn')}

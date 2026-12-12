@@ -1,5 +1,6 @@
 """Central export of FastAPI request and response Pydantic schemas."""
 
+from .auth import AuthLoginRequest, AuthPrincipalResponse, AuthTokenResponse
 from .common import ErrorDetail, ErrorEnvelope, HealthResponse, ReadinessResponse
 from .dashboard import (
     CurrencyDashboardSummary,
@@ -41,6 +42,9 @@ from .records import (
 from .verification import VerificationActionRequest, VerificationActionResponse
 
 __all__ = [
+    "AuthLoginRequest",
+    "AuthPrincipalResponse",
+    "AuthTokenResponse",
     "CurrencyDashboardSummary",
     "DashboardSummaryResponse",
     "DiscrepancyDetailResponse",

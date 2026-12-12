@@ -1,6 +1,7 @@
 """API router packages."""
 
 from . import (
+    auth,
     dashboard,
     discrepancies,
     documents,
@@ -13,6 +14,7 @@ from . import (
 )
 
 __all__ = [
+    "auth",
     "dashboard",
     "discrepancies",
     "documents",

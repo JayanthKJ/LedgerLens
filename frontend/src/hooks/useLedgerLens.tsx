@@ -7,6 +7,10 @@ import {
   type LedgerLensDataProvider,
 } from '@/services'
 import {
+  clearAuthToken,
+  hasValidStoredAuthToken,
+} from '@/services/authToken'
+import {
   applyThemeMode,
   loadWorkspaceSettings,
   saveWorkspaceSettings,
@@ -30,6 +34,12 @@ function loadSellerSession(): SellerSession | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<SellerSession>
     if (parsed.role === 'seller' && parsed.username) {
+      const settings = loadWorkspaceSettings()
+      if (settings.dataMode === 'api' && !hasValidStoredAuthToken()) {
+        sessionStorage.removeItem(SESSION_KEY)
+        clearAuthToken()
+        return null
+      }
       return {
         username: parsed.username,
         role: 'seller',
@@ -146,10 +156,19 @@ export function LedgerLensProvider({
       saveWorkspaceSettings(next)
       setSettings(next)
       setProvider(getActiveDataProvider())
+      if (next.dataMode === 'api' && sellerSession && !hasValidStoredAuthToken()) {
+        try {
+          sessionStorage.removeItem(SESSION_KEY)
+        } catch {
+          // ignore storage errors
+        }
+        clearAuthToken()
+        setSellerSession(null)
+      }
       setRevision((r) => r + 1)
       void queryClient.invalidateQueries()
     },
-    [queryClient],
+    [queryClient, sellerSession],
   )
 
   const signInSeller = React.useCallback(
@@ -179,6 +198,7 @@ export function LedgerLensProvider({
   )
 
   const signOutSeller = React.useCallback(() => {
+    clearAuthToken()
     try {
       sessionStorage.removeItem(SESSION_KEY)
     } catch {
